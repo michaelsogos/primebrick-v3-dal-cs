@@ -16,6 +16,8 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: michaelsogos/primebrick-v3-sdk-cs
+          ref: develop  # the standards tool lands on main only at first release —
+                        # until then develop IS the enforcement distribution channel
           path: sdk-cs-sibling
 
       - name: Setup .NET
