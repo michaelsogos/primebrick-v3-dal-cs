@@ -54,9 +54,333 @@ public sealed class VersionExtractionFrame
     public global::System.Collections.Generic.Dictionary<string, object?> RemainingPayload = null!;
 }
 
+/// <summary>Generated conversion of the reference class Repository — instance semantics mirror, see source fingerprint in the file header.</summary>
+public sealed class Repository
+{
+    /// <summary>Parameter-property field — expanded from the constructor sugar.</summary>
+    private readonly Queryable db;
+    /// <summary>Parameter-property field — expanded from the constructor sugar.</summary>
+    private readonly int bulkTimeoutMs;
+    /// <summary>Parameter-property field — expanded from the constructor sugar.</summary>
+    public readonly FieldKeyCustodyPort? fleCustody;
+    /// <summary>Instance field converted from the reference property.</summary>
+    internal global::System.Collections.Generic.List<EntityEventDraft>? eventBuffer;
+    private static readonly object? SEQ_SPEC_COLS = default!;
+
+    /// <summary>Constructor converted from the reference — parameter properties expanded, body verbatim-converted.</summary>
+    public Repository(Queryable db, object token, int bulkTimeoutMs = 1800000, FieldKeyCustodyPort? fleCustody = null)
+    {
+        if (token != RepoInternal)
+        {
+            throw new ValidationError("Repository construction is internal to dal-pg — use dal.entityService()/dal.tableAuditPort()");
+        }
+        this.db = db;
+        this.bulkTimeoutMs = bulkTimeoutMs;
+        this.fleCustody = fleCustody;
+    }
+
+    /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
+    private void EmitBulkEntityEvents(EntityClass entity, EntityPersistenceMeta meta, WriteOptions options, EntityWriteAction action, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> items, int affected)
+    {
+        if (affected == 0)
+        {
+            return;
+        }
+        if (!entityEventsEnabled(meta.Events, action))
+        {
+            return;
+        }
+        if (this.eventBuffer is null && options.events is null)
+        {
+            return;
+        }
+        var uuids = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(items, item => item["uuid"])).FindAll(u => u is string && u.Length > 0);
+        if (uuids.Count == 0)
+        {
+            return;
+        }
+        var entities = new global::PrimeBrick.Core.ExtJsonObject { ["batch"] = newUuidV7(), ["uuids"] = uuids };
+        foreach (var uuid in uuids)
+        {
+            this.emitEntityEvent(entity, meta, options, new global::PrimeBrick.Core.ExtJsonObject { ["action"] = action, ["uuid"] = uuid, ["before"] = null, ["after"] = null, ["delta"] = null, ["entities"] = entities });
+        }
+    }
+
+    /// <summary>Converted from the reference method assertBulkAlive — see the reference documentation in the source module.</summary>
+    private void AssertBulkAlive(int? deadline, string op)
+    {
+        if (deadline != null && Date.now() >= deadline)
+        {
+            throw new BulkTimeoutError($"{(op)}: exceeded bulk operation timeout — transaction rolled back");
+        }
+    }
+
+    /// <summary>Converted from the reference method bulkAbort — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task BulkAbort(PoolClient client)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.bulkAbort — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method findByUUID — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity, TResult>(EntityClass entity, string uuid, FindByUUIDOptions? options = null)
+        where TEntity : notnull
+    {
+        var throwIfNotFound = options?.ThrowIfNotFound ?? true;
+        if (!isUuidV7(uuid))
+        {
+            throw new ValidationError($"findByUUID on {(getEntityPersistenceMeta(entity).EntityClassName)}: expected a uuid v7 value, got {(uuid)}");
+        }
+        var meta = getEntityPersistenceMeta(entity);
+        var uuidCol = Object.values(meta.Columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName") == "uuid");
+        if (uuidCol is null)
+        {
+            throw new global::System.Exception($"Entity {(meta.EntityClassName)} has no uuid column");
+        }
+        var q = buildSelectQuery(new SelectQueryInput { Entity = entity, Filters = [Filter.fieldValue(field(entity, ((global::PrimeBrick.Core.ExtJsonObject)uuidCol).GetOrNull("propertyKey")), "=", uuid)], DeletedRecords = options?.DeletedRecords });
+        var r = await this.db.query(q.Text, q.Values);
+        var rows = hydrateEntityRows(meta, r.rows ?? []);
+        if (!throwIfNotFound)
+        {
+            return rows[0] ?? null;
+        }
+        if (rows.Count == 0)
+        {
+            throw new NotFoundError($"No {(meta.TableName)} found with uuid {(uuid)}");
+        }
+        if (rows.Count > 1)
+        {
+            throw new MultipleRowsError($"Expected exactly 1 row, got {(rows.Count)} for {(meta.TableName)} with uuid {(uuid)}");
+        }
+        return rows[0];
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity>(EntityClass entity, string uuid, FindByUUIDOptions? options = null)
+        where TEntity : notnull
+    {
+        return await FindByUUID<TEntity, TEntity>(entity, uuid, options);
+    }
+
+    /// <summary>Converted from the reference method find — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity, TResult>(EntityClass entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+        where TEntity : notnull
+    {
+        var throwIfNotFound = options?.ThrowIfNotFound ?? true;
+        var meta = getEntityPersistenceMeta(entity);
+        var q = buildSelectQuery(new SelectQueryInput { Entity = entity, Fields = fields ?? undefined, Joins = options?.Joins, Filters = options?.Filters, Sorting = options?.Sorting, DeletedRecords = options?.DeletedRecords, TableName = options?.TableName, GroupBy = options?.GroupBy, Having = options?.Having, Limit = 1 });
+        var r = await this.db.query(q.Text, q.Values);
+        var rows = hydrateEntityRows(meta, r.rows ?? []);
+        if (rows.Count == 0)
+        {
+            if (throwIfNotFound)
+            {
+                throw new NotFoundError($"No {(meta.TableName)} found matching filters");
+            }
+            return null;
+        }
+        return rows[0];
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity>(EntityClass entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+        where TEntity : notnull
+    {
+        return await Find<TEntity, TEntity>(entity, fields, options);
+    }
+
+    /// <summary>Converted from the reference method exists — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<bool> Exists<TEntity>(EntityClass entity, FindOptions? options = null)
+        where TEntity : notnull
+    {
+        var q = buildSelectQuery(new SelectQueryInput { Entity = entity, Joins = options?.Joins, Filters = options?.Filters, DeletedRecords = options?.DeletedRecords, TableName = options?.TableName, GroupBy = options?.GroupBy, Having = options?.Having, Exists = true });
+        var r = await this.db.query(q.Text, q.Values);
+        return ((global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)r.rows)[0]!).exists == true;
+    }
+
+    /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
+    private void SeqBoundColumns(EntityPersistenceMeta meta)
+    {
+        return Object.values(meta.Columns).FindAll(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("seqBound") != undefined);
+    }
+
+    /// <summary>Converted from the reference method enforceSecuredUniqueness — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task EnforceSecuredUniqueness(EntityClass entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<SecuredWriteValue> secured, string? excludeUuid = null)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.enforceSecuredUniqueness — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method poolBound — see the reference documentation in the source module.</summary>
+    private bool PoolBound()
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.poolBound — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method querySequenceSeries — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, Date at)
+    {
+        var table = getQualifiedTableName(SequenceEntity);
+        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}
+        WHERE \"binding_key\" = $1 AND \"deleted_at\" IS NULL
+          AND (\"default_from\" IS NULL OR \"default_from\" <= $2)
+        ORDER BY \"default_from\" DESC NULLS LAST
+        LIMIT 1", [binding_key, at]);
+        var row = r.rows[0];
+        if (row is null)
+        {
+            return null;
+        }
+        return this.sequenceRowSpec(row);
+    }
+
+    /// <summary>Converted from the reference method sequenceRowSpec — see the reference documentation in the source module.</summary>
+    private SequenceRowSpec SequenceRowSpec(SequenceRowSpecRaw row)
+    {
+        return new SequenceRowSpec { Uuid = row.Uuid, Name = row.Name, Pattern = parseSequencePattern(row.Pattern), Step = new global::System.Numerics.BigInteger((double)row.Step), Start = new global::System.Numerics.BigInteger((double)row.Start), Tz = row.Tz, Sez = row.Sez ?? null, Sez2 = row.Sez2 ?? null, Sez3 = row.Sez3 ?? null, Binding_key = row.Binding_key ?? null, Default_from = row.Default_from ?? null };
+    }
+
+    /// <summary>Converted from the reference method materializeSequenceRow — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeSequenceRow(Queryable q, string uuid, string name, SequenceDecl decl, string actor, string? binding_key = null)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.materializeSequenceRow — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method materializeExprSequence — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceBound bound, SequenceDecl decl, string actor, Date at)
+    {
+        var hash = sha256Hex($"{(decl.Pattern)}|{(decl.Step)}|{(decl.Start)}|{(decl.Tz ?? "")}").Substring(0, 16 - 0);
+        var binding_key = $"{(bound.Name)}@expr_{(hash)}".Substring(0, 130 - 0);
+        var found = await this.querySequenceSeries(q, binding_key, at);
+        if (found is not null)
+        {
+            return found;
+        }
+        var uuid = sequenceBoundUuid($"{(bound.Name)}|expr|{(hash)}");
+        var legacy = await this.querySequence(q, new SequenceRowSpec { Uuid = uuid });
+        if (legacy is not null)
+        {
+            return this.adoptSequenceRow(q, uuid, binding_key);
+        }
+        return this.materializeSequenceRow(q, uuid, binding_key.Substring(0, 100 - 0), decl, actor, binding_key);
+    }
+
+    /// <summary>Converted from the reference method adoptSequenceRow — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> AdoptSequenceRow(Queryable q, string uuid, string binding_key)
+    {
+        var table = getQualifiedTableName(SequenceEntity);
+        await q.query($"UPDATE {(table)} SET \"binding_key\" = $1,
+         \"default_from\" = COALESCE(\"default_from\", \"created_at\")
+       WHERE \"uuid\" = $2 AND \"binding_key\" IS NULL", [binding_key, uuid]);
+        var spec = await this.querySequence(q, new SequenceRowSpec { Uuid = uuid });
+        if (spec is null)
+        {
+            throw new SequenceNotFoundError(uuid);
+        }
+        return spec;
+    }
+
+    /// <summary>Converted from the reference method loadOrMaterializeBound — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceBound bound, string actor, Date at)
+    {
+        var found = await this.querySequenceSeries(q, bound.Name, at);
+        if (found is not null)
+        {
+            return found;
+        }
+        var legacy = await this.querySequence(q, new SequenceRowSpec { Uuid = bound.Uuid });
+        if (legacy is not null)
+        {
+            return this.adoptSequenceRow(q, bound.Uuid, bound.Name);
+        }
+        return this.materializeSequenceRow(q, bound.Uuid, bound.Name, bound, actor, bound.Name);
+    }
+
+    /// <summary>Converted from the reference method mergeSequencePartitions — see the reference documentation in the source module.</summary>
+    private SequencePartitions MergeSequencePartitions(SequenceRowSpec spec, SequencePartitions partitions)
+    {
+        global::System.Collections.Generic.Dictionary<string, string> merged = new global::PrimeBrick.Core.ExtJsonObject {  };
+        foreach (var slot in ["sez", "sez2", "sez3"])
+        {
+            var owned = spec[slot];
+            var given = partitions[slot];
+            if (owned != null)
+            {
+                if (given != undefined && given != owned)
+                {
+                    throw new ValidationError($"sequence.{(slot)}: row owns slot value \"{(owned)}\" — directives cannot override an owned slot");
+                }
+                merged[slot] = owned;
+            }
+            else if (given != undefined)
+            {
+                merged[slot] = given;
+            }
+        }
+        return merged;
+    }
+
+    /// <summary>Converted from the reference method buildGuardCte — see the reference documentation in the source module.</summary>
+    private string BuildGuardCte(string table, global::System.Collections.Generic.List<MatchCondition> matchConds, int condParamStart, string matchWhere, string op)
+    {
+        var matchObj = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, (c, i) => $"{(EscapeLiteral(c.SqlName))}, ${(condParamStart + i)}")));
+        return $"matched AS (
+  SELECT * FROM {(table)} WHERE {(matchWhere)}
+),
+guard AS (
+  SELECT public.pg_raise(
+    'ERR10',
+    {(EscapeLiteral($"{(op)}: identity match resolved to multiple rows"))},
+    jsonb_build_object(
+      'table', {(EscapeLiteral(table))},
+      'match', jsonb_build_object({(matchObj)})
+    )::text
+  ) AS _raised
+  WHERE (SELECT count(*) FROM matched) > 1
+)";
+    }
+
+    /// <summary>Converted from the reference method assertNoPartialIdentity — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task AssertNoPartialIdentity(string table, global::System.Collections.Generic.List<MatchCondition> conditions, string entityClassName)
+    {
+        if (conditions.Count < 2)
+        {
+            return;
+        }
+        foreach (var c in conditions)
+        {
+            var r = await this.db.query($"SELECT 1 FROM {(table)} WHERE {(quoteIdent(c.SqlName))} = $1 LIMIT 1", [jsValueToPgParam(c.Value, c.Hints)]);
+            if ((r.rowCount ?? 0) > 0)
+            {
+                throw new IdentityConflictError($"Entity {(entityClassName)}: identity mismatch — a row exists for {(c.SqlName)}={(String(c.Value))} but the supplied identity fields do not converge on it.");
+            }
+        }
+    }
+
+    /// <summary>Converted from the reference method constantDefaultSql — see the reference documentation in the source module.</summary>
+    private string? ConstantDefaultSql(string? defaultSql)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.constantDefaultSql — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method conflictErrCode — see the reference documentation in the source module.</summary>
+    private string ConflictErrCode(EntityClass entity, EntityPersistenceMeta meta, string deletedRef, string constraintRef)
+    {
+        var rev = getRelationFacet(entity) != undefined ? $" WHEN {(constraintRef)} = {(EscapeLiteral($"{(meta.TableName)}_pair_uq_reversed"))} THEN 'ERR11'" : "";
+        return $"CASE{(rev)} WHEN {(deletedRef)} IS NULL THEN 'ERR04' ELSE 'ERR05' END";
+    }
+
+    /// <summary>Converted from the reference method getClient — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<PoolClient> GetClient()
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.getClient — method body conversion pending");
+    }
+
+}
+
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static class RepositoryOps
 {
+    internal static readonly object RepoInternal = new object();
+
     /// <summary>
     /// Wire-sanitize a record for the entity-event payload/delta — BigInt
     /// values cannot cross JSON.stringify (throws) or the event wire, so they
@@ -285,4 +609,25 @@ public static class RepositoryOps
         return Math.min(1000, Math.floor(65535 / columnCount));
     }
 
+    private sealed class MatchCondition
+    {
+        public string PropertyKey;
+        public string SqlName;
+        public object? Value;
+        public object? Hints;
+    }
+    private sealed class SequenceRowSpec
+    {
+        public string Uuid;
+        public string Name;
+        public object? Pattern;
+        public object? Step;
+        public object? Start;
+        public object? Tz = "";
+        public object? Sez = "";
+        public object? Sez2 = "";
+        public object? Sez3 = "";
+        public object? Binding_key = "";
+        public object? Default_from = "";
+    }
 }
