@@ -30,6 +30,18 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- TRANSITIONAL (CS-W03 MG2): Generated/Repository.cs is pipeline-owned
+         and byte-identical-verified, but its conversion is MID-FLIGHT — the
+         signatures honestly reference the not-yet-converted dependency web
+         (EntityPersistenceMeta, MatchCondition, Queryable, EntityClass…).
+         The file stays OUT of compilation until the web converts; the
+         verify gate still judges every regeneration byte-identical, so the
+         exclusion never hides drift. Removal of this exclusion is part of
+         the MG2 closeout — tracked in the workspace plan ledger. -->
+    <Compile Remove="Generated\Repository.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- type-mapping shell dependencies (CS-W02 MG1): ExtJsonObject is the
          fabric order-preserving object representation (core-cs); BigDecimal
          is the arbitrary-precision decimal (decimal-cs). Sibling-source
