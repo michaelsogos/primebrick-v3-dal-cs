@@ -29,4 +29,13 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- type-mapping shell dependencies (CS-W02 MG1): ExtJsonObject is the
+         fabric order-preserving object representation (core-cs); BigDecimal
+         is the arbitrary-precision decimal (decimal-cs). Sibling-source
+         doctrine, never a copy. -->
+    <ProjectReference Include="..\..\..\primebrick-v3-core-cs\src\PrimeBrick.Core\PrimeBrick.Core.csproj" />
+    <ProjectReference Include="..\..\..\primebrick-decimal-cs\src\PrimeBrick.Decimal\PrimeBrick.Decimal.csproj" />
+  </ItemGroup>
+
 </Project>

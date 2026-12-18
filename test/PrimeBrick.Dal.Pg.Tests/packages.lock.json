@@ -129,7 +129,17 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "primebrick.core": {
+        "type": "Project"
+      },
       "primebrick.dal.pg": {
+        "type": "Project",
+        "dependencies": {
+          "PrimeBrick.Core": "[1.0.0, )",
+          "PrimeBrick.Decimal": "[1.0.0, )"
+        }
+      },
+      "primebrick.decimal": {
         "type": "Project"
       }
     }
