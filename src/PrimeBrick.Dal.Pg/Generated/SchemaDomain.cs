@@ -46,33 +46,33 @@ public sealed class OrderedSet<T> : global::System.Collections.Generic.IEnumerab
 public sealed class EntitySchemaMeta
 {
     /// <summary>Wire field tableSchema.</summary>
-    public string? TableSchema;
+    public string? tableSchema;
     /// <summary>Wire field tableName.</summary>
-    public string? TableName;
+    public string? tableName;
 }
 
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ entity?: string; schema?: string; allowed?: string[] }</c> — mutable fields, object-literal population.</summary>
 public sealed class SchemaDomainViolationDetails
 {
     /// <summary>Wire field entity.</summary>
-    public string? Entity;
+    public string? entity;
     /// <summary>Wire field schema.</summary>
-    public string? Schema;
+    public string? schema;
     /// <summary>Wire field allowed.</summary>
-    public global::System.Collections.Generic.List<string>? Allowed;
+    public global::System.Collections.Generic.List<string>? allowed;
 }
 
 /// <summary>Contract error converted from the reference class SchemaDomainViolationError — message text is byte-exact wire contract.</summary>
 public sealed class SchemaDomainViolationError : global::System.Exception
 {
     /// <summary>The stable machine-readable failure code.</summary>
-    public string Code { get; } = "SCHEMA_DOMAIN_VIOLATION";
+    public string code { get; } = "SCHEMA_DOMAIN_VIOLATION";
     /// <summary>Structured details carried by the violation.</summary>
-    public SchemaDomainViolationDetails? Details { get; }
+    public SchemaDomainViolationDetails? details { get; }
     /// <summary>Creates the error with its contractual message.</summary>
     public SchemaDomainViolationError(string message, SchemaDomainViolationDetails? details = null) : base(message)
     {
-        Details = details;
+        this.details = details;
     }
 }
 
@@ -82,15 +82,15 @@ public sealed class SchemaDomain
 
     /// <summary>Wire field allowed.</summary>
 
-    public OrderedSet<string> Allowed = null!;
+    public OrderedSet<string> allowed = null!;
 
     /// <summary>Wire field primary.</summary>
 
-    public string Primary = null!;
+    public string primary = null!;
 
     /// <summary>Wire field sharedTables.</summary>
 
-    public OrderedSet<string> SharedTables = null!;
+    public OrderedSet<string> sharedTables = null!;
 
 }
 
@@ -122,7 +122,7 @@ public static class SchemaDomainOps
         {
             throw new SchemaDomainViolationError($"DalConfig.sharedTables contains invalid name(s) [{(global::System.String.Join(", ", badTables))}] — must match {("/" + TableIdent + "/")}");
         }
-        Domain = new SchemaDomain { Allowed = new OrderedSet<string>(schemas), Primary = schemas[0]!, SharedTables = new OrderedSet<string>([.. PlatformSharedTables, .. sharedTables]) };
+        Domain = new SchemaDomain { allowed = new OrderedSet<string>(schemas), primary = schemas[0]!, sharedTables = new OrderedSet<string>([.. PlatformSharedTables, .. sharedTables]) };
         return Domain;
     }
 
@@ -147,12 +147,12 @@ public static class SchemaDomainOps
     /// </summary>
     public static string ResolveEntitySchema(EntitySchemaMeta meta, string fallback = "public")
     {
-        var effective = meta.TableSchema ?? Domain?.Primary ?? fallback;
-        if (Domain is not null && !Domain.Allowed.Contains(effective))
+        var effective = meta.tableSchema ?? Domain?.primary ?? fallback;
+        if (Domain is not null && !Domain.allowed.Contains(effective))
         {
-            if (meta.TableName is null || !Domain.SharedTables.Contains(meta.TableName))
+            if (meta.tableName is null || !Domain.sharedTables.Contains(meta.tableName))
             {
-                throw new SchemaDomainViolationError($"entity targets schema \"{(effective)}\" which is outside the declared domain [{(global::System.String.Join(", ", Domain.Allowed))}]", new SchemaDomainViolationDetails { Schema = effective, Allowed = [.. Domain.Allowed] });
+                throw new SchemaDomainViolationError($"entity targets schema \"{(effective)}\" which is outside the declared domain [{(global::System.String.Join(", ", Domain.allowed))}]", new SchemaDomainViolationDetails { schema = effective, allowed = [.. Domain.allowed] });
             }
         }
         return effective;
