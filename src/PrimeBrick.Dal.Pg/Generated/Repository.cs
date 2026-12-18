@@ -54,6 +54,17 @@ public sealed class VersionExtractionFrame
     public global::System.Collections.Generic.Dictionary<string, object?> remainingPayload = null!;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ from_uuid: string; to_uuid: string; name: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class RevivedLinkFrame
+{
+    /// <summary>Wire field from_uuid.</summary>
+    public string from_uuid = null!;
+    /// <summary>Wire field to_uuid.</summary>
+    public string to_uuid = null!;
+    /// <summary>Wire field name.</summary>
+    public string name = null!;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; literalSql: string }</c> — mutable fields, object-literal population.</summary>
 public sealed class EqualityLiteralFrame
 {
@@ -81,6 +92,205 @@ public sealed class ConflictPredicateFrame
     public string sql = null!;
     /// <summary>Frame field keyRefs.</summary>
     public global::System.Collections.Generic.List<KeyRefFrame> keyRefs = null!;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ tableName?: string }</c> — mutable fields.</summary>
+public sealed class TableNameOverrideFrame
+{
+    /// <summary>Frame field tableName.</summary>
+    public string? tableName;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ page?: number; page_size?: number; search?: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class AuditActorPageFrame
+{
+    /// <summary>Frame field page.</summary>
+    public int? page;
+    /// <summary>Wire field page_size.</summary>
+    public int? page_size;
+    /// <summary>Frame field search.</summary>
+    public string? search;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ uuid: string }</c> — mutable fields.</summary>
+public sealed class UuidFrame
+{
+    /// <summary>Frame field uuid.</summary>
+    public string uuid = null!;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ sequence_uuid: string; period_key: string; partition_key: string; count: number; step: bigint; start: bigint; actor: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class SeqAllocateSpec
+{
+    /// <summary>Wire field sequence_uuid.</summary>
+    public string sequence_uuid = null!;
+    /// <summary>Wire field period_key.</summary>
+    public string period_key = null!;
+    /// <summary>Wire field partition_key.</summary>
+    public string partition_key = null!;
+    /// <summary>Frame field count.</summary>
+    public int count;
+    /// <summary>Frame field step.</summary>
+    public global::System.Numerics.BigInteger step;
+    /// <summary>Frame field start.</summary>
+    public global::System.Numerics.BigInteger start;
+    /// <summary>Frame field actor.</summary>
+    public string actor = null!;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ seq: { uuid: string }; next: bigint; sez?: string | null; sez2?: string | null; sez3?: string | null; at?: Date; actor: string }</c> — nested frame member, mutable fields.</summary>
+public sealed class SeqSetSpec
+{
+    /// <summary>Frame field seq — nested uuid frame.</summary>
+    public UuidFrame seq = null!;
+    /// <summary>Frame field next.</summary>
+    public global::System.Numerics.BigInteger next;
+    /// <summary>Frame field sez.</summary>
+    public string? sez;
+    /// <summary>Frame field sez2.</summary>
+    public string? sez2;
+    /// <summary>Frame field sez3.</summary>
+    public string? sez3;
+    /// <summary>Frame field at.</summary>
+    public global::System.DateTimeOffset? at;
+    /// <summary>Frame field actor.</summary>
+    public string actor = null!;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ seq: { uuid: string }; table?: string; column?: string; sez?: string | null; sez2?: string | null; sez3?: string | null; at?: Date }</c> — nested frame member, mutable fields.</summary>
+public sealed class SeqAnalyzeSpec
+{
+    /// <summary>Frame field seq — nested uuid frame.</summary>
+    public UuidFrame seq = null!;
+    /// <summary>Frame field table.</summary>
+    public string? table;
+    /// <summary>Frame field column.</summary>
+    public string? column;
+    /// <summary>Frame field sez.</summary>
+    public string? sez;
+    /// <summary>Frame field sez2.</summary>
+    public string? sez2;
+    /// <summary>Frame field sez3.</summary>
+    public string? sez3;
+    /// <summary>Frame field at.</summary>
+    public global::System.DateTimeOffset? at;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ actor: string; now?: Date; only_uuid?: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class SeqReviveSpec
+{
+    /// <summary>Frame field actor.</summary>
+    public string actor = null!;
+    /// <summary>Frame field now.</summary>
+    public global::System.DateTimeOffset? now;
+    /// <summary>Wire field only_uuid.</summary>
+    public string? only_uuid;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ uuid: string; version: bigint; every?: string | null; grace?: string | null; expire_at: Date | null; switch_at: Date | null; bumpVersion: boolean; actor: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class SeqAxesUpdateSpec
+{
+    /// <summary>Frame field uuid.</summary>
+    public string uuid = null!;
+    /// <summary>Frame field version.</summary>
+    public global::System.Numerics.BigInteger version;
+    /// <summary>Frame field every — undefined axis untouched, null revive off.</summary>
+    public string? every;
+    /// <summary>Frame field grace — undefined axis untouched, null immediate switch at expire.</summary>
+    public string? grace;
+    /// <summary>Wire field expire_at.</summary>
+    public global::System.DateTimeOffset? expire_at;
+    /// <summary>Wire field switch_at.</summary>
+    public global::System.DateTimeOffset? switch_at;
+    /// <summary>Frame field bumpVersion.</summary>
+    public bool bumpVersion;
+    /// <summary>Frame field actor.</summary>
+    public string actor = null!;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ restartIdentity?: boolean; cascade?: boolean }</c> — mutable fields.</summary>
+public sealed class TruncateOptionsFrame
+{
+    /// <summary>Frame field restartIdentity.</summary>
+    public bool? restartIdentity;
+    /// <summary>Frame field cascade.</summary>
+    public bool? cascade;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ first: bigint; last: bigint }</c> — mutable fields.</summary>
+public sealed class SeqAllocationFrame
+{
+    /// <summary>Frame field first.</summary>
+    public global::System.Numerics.BigInteger first;
+    /// <summary>Frame field last.</summary>
+    public global::System.Numerics.BigInteger last;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ counter_uuid: string; period_key: string; partition_key: string; counter: bigint }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class SeqCounterRowFrame
+{
+    /// <summary>Wire field counter_uuid.</summary>
+    public string counter_uuid = null!;
+    /// <summary>Wire field period_key.</summary>
+    public string period_key = null!;
+    /// <summary>Wire field partition_key.</summary>
+    public string partition_key = null!;
+    /// <summary>Frame field counter.</summary>
+    public global::System.Numerics.BigInteger counter;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ revived: Array&lt;{ from_uuid: string; to_uuid: string; name: string }&gt;; switched: string[] }</c> — nested frame array, mutable fields.</summary>
+public sealed class SeqReviveResultFrame
+{
+    /// <summary>Frame field revived.</summary>
+    public global::System.Collections.Generic.List<RevivedLinkFrame> revived = null!;
+    /// <summary>Frame field switched.</summary>
+    public global::System.Collections.Generic.List<string> switched = null!;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ value: string; label: string; group: number }</c> — mutable fields.</summary>
+public sealed class AuditActorItemFrame
+{
+    /// <summary>Frame field value.</summary>
+    public string value = null!;
+    /// <summary>Frame field label.</summary>
+    public string label = null!;
+    /// <summary>Frame field group.</summary>
+    public int group;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ items: { value: string; label: string; group: number }[]; total: bigint }</c> — nested frame array, mutable fields.</summary>
+public sealed class AuditActorListFrame
+{
+    /// <summary>Frame field items.</summary>
+    public global::System.Collections.Generic.List<AuditActorItemFrame> items = null!;
+    /// <summary>Frame field total.</summary>
+    public global::System.Numerics.BigInteger total;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ table: string; column: string; in_use: bigint; max_value: bigint | null; suggested_start: bigint; next_proposed: string | null; next_in_use: boolean; conflicts_above: bigint | null; partitions: { partition_key: string; in_use: bigint; max_value: bigint | null }[]; ambiguous: string[] }</c> — snake_case wire names verbatim (D-CS5), nested frame array, mutable fields.</summary>
+public sealed class SeqAnalysisFrame
+{
+    /// <summary>Frame field table.</summary>
+    public string table = null!;
+    /// <summary>Frame field column.</summary>
+    public string column = null!;
+    /// <summary>Wire field in_use.</summary>
+    public global::System.Numerics.BigInteger in_use;
+    /// <summary>Wire field max_value — nullable bigint.</summary>
+    public global::System.Numerics.BigInteger? max_value;
+    /// <summary>Wire field suggested_start.</summary>
+    public global::System.Numerics.BigInteger suggested_start;
+    /// <summary>Wire field next_proposed.</summary>
+    public string? next_proposed;
+    /// <summary>Wire field next_in_use.</summary>
+    public bool next_in_use;
+    /// <summary>Wire field conflicts_above — nullable bigint.</summary>
+    public global::System.Numerics.BigInteger? conflicts_above;
+    /// <summary>Frame field partitions.</summary>
+    public global::System.Collections.Generic.List<SeqPartitionFrame> partitions = null!;
+    /// <summary>Frame field ambiguous.</summary>
+    public global::System.Collections.Generic.List<string> ambiguous = null!;
 }
 
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ name: string; sql: string; keys: string[] }</c> — mutable fields, object-literal population.</summary>
@@ -237,6 +447,184 @@ public sealed class Repository
         return ((global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)r.rows)[0]!).exists == true;
     }
 
+    /// <summary>Converted from the reference method count — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<global::System.Numerics.BigInteger> Count(EntityClass entity, TableNameOverrideFrame? options = null)
+    {
+        var table = options?.tableName is not null ? $"{(quoteIdent(getEntityPersistenceMeta(entity).tableSchema))}.{(quoteIdent(options.tableName))}" : getQualifiedTableName(entity);
+        var r = await this.db.query($"SELECT COUNT(*) AS n FROM {(table)}", []);
+        return ((global::PrimeBrick.Core.ExtJsonObject)r.rows[0]).GetOrNull("n") ?? global::System.Numerics.BigInteger.Zero;
+    }
+
+    /// <summary>Converted from the reference method sequenceAllocate — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<SeqAllocationFrame> SequenceAllocate(SeqAllocateSpec spec)
+    {
+        return this.sequenceAllocateOn(this.db, spec);
+    }
+
+    /// <summary>Converted from the reference method sequenceAllocateOn — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SeqAllocationFrame> SequenceAllocateOn(Queryable q, SeqAllocateSpec spec)
+    {
+        if (!Number.isInteger(spec.count) || spec.count < 1)
+        {
+            throw new ValidationError($"sequenceAllocate: count must be a positive integer, got {(spec.count)}");
+        }
+        if (spec.step == global::System.Numerics.BigInteger.Zero)
+        {
+            throw new ValidationError("sequenceAllocate: step must be non-zero");
+        }
+        var table = getQualifiedTableName(SequenceCounterEntity);
+        var r = await q.query($"INSERT INTO {(table)}
+         (uuid, sequence_uuid, period_key, partition_key, counter,
+          last_alloc_at, last_alloc_by, last_alloc_count,
+          created_at, created_by, updated_at, updated_by, version)
+       VALUES (uuidv7(), $1, $2, $3, $4::bigint + $5::bigint * $6::bigint,
+               now(), $7, $5::bigint, now(), $8, now(), $8, 1)
+       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE
+         SET counter = {(table)}.counter + $5::bigint * $6::bigint,
+             last_alloc_at = now(),
+             last_alloc_by = $7,
+             last_alloc_count = $5::bigint,
+             updated_at = now(),
+             updated_by = $8,
+             version = {(table)}.version + 1
+       RETURNING counter - $5::bigint * $6::bigint AS first,
+                 counter - $6::bigint AS last", [spec.sequence_uuid, spec.period_key, spec.partition_key, spec.start, spec.count, spec.step, spec.actor, spec.actor]);
+        var row = r.rows[0];
+        if (row is null)
+        {
+            throw new ValidationError("sequenceAllocate: claim returned no row — identity constraint unreachable");
+        }
+        return new global::PrimeBrick.Core.ExtJsonObject { ["first"] = row.first, ["last"] = row.last };
+    }
+
+    /// <summary>Converted from the reference method sequenceSet — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<SeqCounterRowFrame> SequenceSet(SeqSetSpec spec)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceSet — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method sequenceRevive — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<SeqReviveResultFrame> SequenceRevive(SeqReviveSpec spec)
+    {
+        var q = this.db;
+        var now = spec.now ?? global::System.DateTimeOffset.UtcNow;
+        var table = getQualifiedTableName(SequenceEntity);
+        global::System.Collections.Generic.List<RevivedLinkFrame> revived = [];
+        while (true)
+        {
+            var due = await q.query($"SELECT s.\"uuid\", s.\"name\", s.\"tz\", s.\"pattern\", s.\"sez\", s.\"sez2\", s.\"sez3\",
+                s.\"revive_every\", s.\"revive_grace\", s.\"revive_slot\",
+                s.\"expire_at\", s.\"binding_key\"
+           FROM {(table)} s
+          WHERE s.\"revive_every\" IS NOT NULL AND s.\"deleted_at\" IS NULL
+            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != undefined ? "$1" : "clock_timestamp()")}
+            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != undefined ? "$2" : "$1")}" : "")}
+            AND NOT EXISTS (
+              SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"
+            )
+          ORDER BY s.\"expire_at\"
+          LIMIT 1
+          FOR UPDATE OF s", spec.now != undefined ? spec.only_uuid is not null ? [now, spec.only_uuid] : [now] : spec.only_uuid is not null ? [spec.only_uuid] : []);
+            var prev = due.rows[0];
+            if (prev is null)
+            {
+                break;
+            }
+            var slot = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_slot");
+            var adv = reviveAdvanceSpec(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"), parseSequencePattern(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("pattern")).period_kind);
+            if (adv is null)
+            {
+                throw new ValidationError($"sequenceRevive: predecessor {(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"))} revive spec \"{(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"))}\" cannot advance — stored contract broken");
+            }
+            var nextSlotValue = derivePeriodLabel(prev[slot], $"{(((global::PrimeBrick.Core.ExtJsonObject)adv).GetOrNull("count"))} {(((global::PrimeBrick.Core.ExtJsonObject)adv).GetOrNull("unit"))}");
+            var nextSez = new global::PrimeBrick.Core.ExtJsonObject { ["sez"] = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez"), ["sez2"] = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez2"), ["sez3"] = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez3"), ["[slot]"] = nextSlotValue };
+            var tz = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("tz") ?? "UTC";
+            var pinned = parseReviveSpec(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"))?.kind == "at";
+            var graceLiteral = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_grace") && parseGraceSpec(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_grace"))?.kind == "at";
+            var succ_every = pinned ? null : ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every");
+            var succ_grace = pinned || graceLiteral is not null ? null : ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_grace");
+            var expire_at = pinned ? null : reviveExpireAt(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("expire_at"), ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"), tz);
+            var switch_at = succ_every is null || succ_grace is null ? expire_at : reviveAddInterval(expire_at, succ_grace, tz);
+            var baseName = new global::System.Text.RegularExpressions.Regex("#[^#]*$").Replace(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("name"), "", 1);
+            var label = global::System.String.Join("-", [nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3")].FindAll(v => v != null));
+            var name = $"{(baseName)}#{(label)}".Substring(0, 100 - 0);
+            var ins = await q.query($"INSERT INTO {(table)}
+           (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",
+            \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",
+            \"expire_at\",\"switch_at\",\"default_from\",
+            \"revived_from\",\"revived_at\",\"revived_by\",
+            \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")
+         SELECT uuidv7(), $1, \"pattern\", \"step\", \"start\", \"tz\", $2, $3, $4,
+                \"binding_key\", $13, $14, \"revive_slot\",
+                $5, $6, $7, $8, $9, $10,
+                clock_timestamp(), $11, clock_timestamp(), $11, 1
+           FROM {(table)} WHERE \"uuid\" = $12
+         RETURNING \"uuid\"", [name, nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3"), expire_at, switch_at, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("expire_at"), ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), now, spec.actor, spec.actor, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), succ_every, succ_grace]);
+            var to_uuid = ins.rows[0]?.uuid;
+            if (!to_uuid)
+            {
+                throw new ValidationError($"sequenceRevive: predecessor {(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"))} vanished mid-run");
+            }
+            revived.Add(new RevivedLinkFrame { from_uuid = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), to_uuid = to_uuid, name = name });
+        }
+        var switched = await q.query($"UPDATE {(table)} SET \"deleted_at\" = $1, \"deleted_by\" = $2
+        WHERE \"switch_at\" IS NOT NULL AND \"switch_at\" <= $1
+          AND \"deleted_at\" IS NULL
+        RETURNING \"uuid\"", [now, spec.actor]);
+        return new global::PrimeBrick.Core.ExtJsonObject { ["revived"] = revived, ["switched"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(switched.rows, r => r.uuid)) };
+    }
+
+    /// <summary>Converted from the reference method sequenceReviveAxesUpdate — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task SequenceReviveAxesUpdate(SeqAxesUpdateSpec spec)
+    {
+        var table = getQualifiedTableName(SequenceEntity);
+        var db = this.db;
+        var everyEdit = spec.every != undefined;
+        var graceEdit = spec.grace != undefined;
+        var cur = await db.query($"SELECT s.\"version\"::text AS version, s.\"expire_at\", s.\"switch_at\",
+              EXISTS(
+                SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"
+              ) AS has_successor
+         FROM {(table)} s
+        WHERE s.\"uuid\" = $1 AND s.\"deleted_at\" IS NULL
+        FOR UPDATE", [spec.uuid]);
+        var row = cur.rows[0];
+        if (row is null)
+        {
+            throw new NotFoundError($"SequenceEntity: row {(spec.uuid)} vanished (deleted) between read and revive-axis update");
+        }
+        if (global::System.Numerics.BigInteger.Parse(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("version"), global::System.Globalization.CultureInfo.InvariantCulture) != new global::System.Numerics.BigInteger((double)spec.version))
+        {
+            throw new OptimisticLockError($"SequenceEntity: optimistic concurrency violation — expected version {(spec.version)}, row is at version {(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("version"))}");
+        }
+        var closed = axis => { var err = new ValidationError("sequence: revive axis closed — the persisted moment already passed or a successor exists; the edit is out of tempo"); err.issues = [new global::PrimeBrick.Core.ExtJsonObject { ["path"] = axis, ["code"] = "schema_mismatch", ["message"] = "app.common.validation.sequence_revive_closed" }]; throw err;};
+        var now = Date.now();
+        if (everyEdit && !(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("expire_at") != null && ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("expire_at").getTime() > now && !((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("has_successor")))
+        {
+            closed("revive_every");
+        }
+        if (graceEdit && !(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("switch_at") != null && ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("switch_at").getTime() > now))
+        {
+            closed("revive_grace");
+        }
+        await db.query($"UPDATE {(table)} SET
+         \"revive_every\" = CASE WHEN $2 THEN $3 ELSE \"revive_every\" END,
+         \"revive_slot\"  = CASE WHEN $2 AND $3 IS NULL THEN NULL ELSE \"revive_slot\" END,
+         \"expire_at\"    = CASE WHEN $2 THEN $4 ELSE \"expire_at\" END,
+         \"revive_grace\" = CASE WHEN $5 THEN $6 ELSE \"revive_grace\" END,
+         \"switch_at\"    = CASE WHEN $2 OR $5 THEN $7 ELSE \"switch_at\" END,
+         \"updated_at\"   = clock_timestamp(),
+         \"updated_by\"   = $8,
+         \"version\"      = \"version\" + $9::int
+       WHERE \"uuid\" = $1", [spec.uuid, everyEdit, spec.every ?? null, spec.expire_at, graceEdit, spec.grace ?? null, spec.switch_at, spec.actor, spec.bumpVersion ? 1 : 0]);
+    }
+
+    /// <summary>Converted from the reference method sequenceAnalyze — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<SeqAnalysisFrame> SequenceAnalyze(SeqAnalyzeSpec spec)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceAnalyze — method body conversion pending");
+    }
+
     /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
     private void SeqBoundColumns(EntityPersistenceMeta meta)
     {
@@ -265,6 +653,20 @@ public sealed class Repository
         throw new global::System.NotImplementedException("unresolved conversion: Repository.poolBound — method body conversion pending");
     }
 
+    /// <summary>Converted from the reference method querySequence — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequence(Queryable q, UuidFrame by)
+    {
+        var table = getQualifiedTableName(SequenceEntity);
+        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}
+        WHERE \"uuid\" = $1 AND \"deleted_at\" IS NULL", [by.uuid]);
+        var row = r.rows[0];
+        if (row is null)
+        {
+            return null;
+        }
+        return this.sequenceRowSpec(row);
+    }
+
     /// <summary>Converted from the reference method querySequenceSeries — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, Date at)
     {
@@ -288,6 +690,17 @@ public sealed class Repository
         return new SequenceRowSpec { uuid = row.uuid, name = row.name, pattern = parseSequencePattern(row.pattern), step = new global::System.Numerics.BigInteger((double)row.step), start = new global::System.Numerics.BigInteger((double)row.start), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
     }
 
+    /// <summary>Converted from the reference method loadSequence — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadSequence(Queryable q, UuidFrame by)
+    {
+        var spec = await this.querySequence(q, by);
+        if (spec is null)
+        {
+            throw new SequenceNotFoundError(by.uuid);
+        }
+        return spec;
+    }
+
     /// <summary>Converted from the reference method materializeSequenceRow — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeSequenceRow(Queryable q, string uuid, string name, SequenceDecl decl, string actor, string? binding_key = null)
     {
@@ -304,7 +717,7 @@ public sealed class Repository
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
                clock_timestamp(),$17,clock_timestamp(),$17,1)
        ON CONFLICT (\"uuid\") DO NOTHING", [uuid, name, decl.pattern, decl.step, decl.start, decl.tz ?? null, decl.sez ?? null, decl.sez2 ?? null, decl.sez3 ?? null, binding_key, decl.revive_every ?? null, decl.revive_grace ?? null, decl.revive_slot ?? null, expire_at, switch_at, now, actor]);
-        var spec = await this.querySequence(q, new SequenceRowSpec { uuid = uuid });
+        var spec = await this.querySequence(q, new UuidFrame { uuid = uuid });
         if (spec is null)
         {
             throw new SequenceNotFoundError(uuid);
@@ -323,7 +736,7 @@ public sealed class Repository
             return found;
         }
         var uuid = sequenceBoundUuid($"{(bound.name)}|expr|{(hash)}");
-        var legacy = await this.querySequence(q, new SequenceRowSpec { uuid = uuid });
+        var legacy = await this.querySequence(q, new UuidFrame { uuid = uuid });
         if (legacy is not null)
         {
             return this.adoptSequenceRow(q, uuid, binding_key);
@@ -338,7 +751,7 @@ public sealed class Repository
         await q.query($"UPDATE {(table)} SET \"binding_key\" = $1,
          \"default_from\" = COALESCE(\"default_from\", \"created_at\")
        WHERE \"uuid\" = $2 AND \"binding_key\" IS NULL", [binding_key, uuid]);
-        var spec = await this.querySequence(q, new SequenceRowSpec { uuid = uuid });
+        var spec = await this.querySequence(q, new UuidFrame { uuid = uuid });
         if (spec is null)
         {
             throw new SequenceNotFoundError(uuid);
@@ -354,7 +767,7 @@ public sealed class Repository
         {
             return found;
         }
-        var legacy = await this.querySequence(q, new SequenceRowSpec { uuid = bound.uuid });
+        var legacy = await this.querySequence(q, new UuidFrame { uuid = bound.uuid });
         if (legacy is not null)
         {
             return this.adoptSequenceRow(q, bound.uuid, bound.name);
@@ -384,6 +797,53 @@ public sealed class Repository
             }
         }
         return merged;
+    }
+
+    /// <summary>Converted from the reference method distinctAuditActors — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<AuditActorListFrame> DistinctAuditActors(EntityClass entity, AuditActorPageFrame? opts = null)
+    {
+        var meta = getEntityPersistenceMeta(entity);
+        var actorCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(Object.values(meta.columns).FindAll(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.CREATED_BY || ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.UPDATED_BY || ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("deletableType") == DeletableFieldType.DELETED_BY), c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")));
+        if (actorCols.Count == 0)
+        {
+            return new global::PrimeBrick.Core.ExtJsonObject { ["items"] = [], ["total"] = global::System.Numerics.BigInteger.Zero };
+        }
+        var table = $"{(quoteIdent(meta.tableSchema))}.{(quoteIdent(meta.tableName))}";
+        var union = global::System.String.Join("\n    UNION\n    ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(actorCols, c => $"SELECT {(quoteIdent(c))} AS actor FROM {(table)} WHERE {(quoteIdent(c))} IS NOT NULL")));
+        var page = Math.max(1, opts?.page ?? 1);
+        var pageSize = Math.max(1, Math.min(500, opts?.page_size ?? 100));
+        var search = opts?.search.trim() || null;
+        var r = await this.db.query($"WITH resolved AS (
+         SELECT a.actor AS value,
+                COALESCE(up.\"display_name\", sr.\"name\", a.actor) AS label,
+                CASE
+                  WHEN COALESCE(up.\"display_name\", sr.\"name\") IS NOT NULL THEN 1
+                  WHEN a.actor !~ '^[0-9a-fA-F-]{{36}}$' THEN 2
+                  ELSE 3
+                END AS grp
+         FROM (
+           {(union)}
+         ) a
+         LEFT JOIN \"public\".\"user_profiles\" up
+           ON a.actor ~ '^[0-9a-fA-F-]{{36}}$' AND up.\"uuid\"::text = a.actor
+         LEFT JOIN \"public\".\"service_registry\" sr
+           ON sr.\"code\" = CASE WHEN a.actor LIKE 'system:%' THEN split_part(a.actor, ':', 2) END
+       )
+       SELECT value, label, grp AS \"group\", COUNT(*) OVER() AS total
+       FROM resolved
+       WHERE ($1::text IS NULL OR label ILIKE '%' || $1 || '%' OR value ILIKE '%' || $1 || '%')
+       ORDER BY grp ASC, label ASC
+       LIMIT $2 OFFSET $3", [search, pageSize, (page - 1) * pageSize]);
+        var rows = r.rows ?? [];
+        return new global::PrimeBrick.Core.ExtJsonObject { ["items"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, row => new AuditActorItemFrame { value = String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("value")), label = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label") == null || ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label") == undefined ? String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("value")) : String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label")), group = global::System.Convert.ToDouble(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("group")) })), ["total"] = rows.Count != 0 ? new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)rows[0]).GetOrNull("total")) : global::System.Numerics.BigInteger.Zero };
+    }
+
+    /// <summary>Converted from the reference method truncate — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task Truncate(EntityClass entity, TruncateOptionsFrame? options = null)
+    {
+        var table = getQualifiedTableName(entity);
+        var flags = $"{(options?.restartIdentity is not null ? " RESTART IDENTITY" : "")}{(options?.cascade is not null ? " CASCADE" : "")}";
+        await this.db.query($"TRUNCATE TABLE {(table)}{(flags)}");
     }
 
     /// <summary>Converted from the reference method buildGuardCte — see the reference documentation in the source module.</summary>
