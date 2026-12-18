@@ -38,4 +38,10 @@
     <ProjectReference Include="..\..\..\primebrick-decimal-cs\src\PrimeBrick.Decimal\PrimeBrick.Decimal.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- the ADO driver seam (CS-W02 MG1 ratified) — connection-session
+         configuration and live-PG behavior flow through it. -->
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
 </Project>
