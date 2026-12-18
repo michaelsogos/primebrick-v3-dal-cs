@@ -118,7 +118,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method bulkAbort — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task BulkAbort(PoolClient client)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.bulkAbort — method body conversion pending");
+        await client.query("ROLLBACK").catch(() => { });
     }
 
     /// <summary>Converted from the reference method findByUUID — see the reference documentation in the source module.</summary>
@@ -206,7 +206,17 @@ public sealed class Repository
     /// <summary>Converted from the reference method enforceSecuredUniqueness — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task EnforceSecuredUniqueness(EntityClass entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<SecuredWriteValue> secured, string? excludeUuid = null)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.enforceSecuredUniqueness — method body conversion pending");
+        var uniqueWrites = secured.FindAll(s => { var colMeta = meta.Columns[s.SqlName]; return ((global::PrimeBrick.Core.ExtJsonObject)colMeta).GetOrNull("fieldSecured") == true && ((global::PrimeBrick.Core.ExtJsonObject)colMeta).GetOrNull("isUnique") == true && ((global::PrimeBrick.Core.ExtJsonObject)colMeta).GetOrNull("securedHot") == true;});
+        if (uniqueWrites.Count == 0)
+        {
+            return;
+        }
+        if (this.fleCustody is null)
+        {
+            throw new FleCustodyNotConfiguredError($"secured uniqueness enforcement on {(meta.EntityClassName)} requires the custody port — writes fail closed, never skip the check");
+        }
+        var hotCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(Object.values(meta.Columns).FindAll(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("fieldSecured") == true && ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("securedHot") == true), c => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey"), ["sqlName"] = ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName"), ["pgType"] = ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("pgType") ?? ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("inferredPgType") }));
+        await assertSecuredUniqueValues(new AssertSecuredUniqueInput { Schema = meta.TableSchema, TableName = meta.TableName, EntityApiName = entityApiName(entity), IndexColumns = hotCols, Checks = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniqueWrites, s => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = s.PropertyKey, ["sqlName"] = s.SqlName, ["pgType"] = ((global::PrimeBrick.Core.ExtJsonObject)meta.Columns[s.SqlName]).GetOrNull("pgType") ?? ((global::PrimeBrick.Core.ExtJsonObject)meta.Columns[s.SqlName]).GetOrNull("inferredPgType"), ["value"] = s.Value, ["excludeUuid"] = excludeUuid })), Deletable = Object.values(meta.Columns).some(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("deletableType") == DeletableFieldType.DELETED_AT), Custody = this.fleCustody, Execute = (sql, @params) => this.db.query(sql, @params) });
     }
 
     /// <summary>Converted from the reference method poolBound — see the reference documentation in the source module.</summary>
@@ -241,7 +251,25 @@ public sealed class Repository
     /// <summary>Converted from the reference method materializeSequenceRow — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeSequenceRow(Queryable q, string uuid, string name, SequenceDecl decl, string actor, string? binding_key = null)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.materializeSequenceRow — method body conversion pending");
+        var table = getQualifiedTableName(SequenceEntity);
+        var now = global::System.DateTimeOffset.UtcNow;
+        var tz = decl.Tz ?? "UTC";
+        var expire_at = decl.Revive_every is not null ? reviveExpireAt(now, decl.Revive_every, tz) : null;
+        var switch_at = expire_at is not null ? decl.Revive_grace is not null ? reviveAddInterval(expire_at, decl.Revive_grace, tz) : expire_at : null;
+        await q.query($"INSERT INTO {(table)}
+         (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",
+          \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",
+          \"expire_at\",\"switch_at\",\"default_from\",
+          \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
+               clock_timestamp(),$17,clock_timestamp(),$17,1)
+       ON CONFLICT (\"uuid\") DO NOTHING", [uuid, name, decl.Pattern, decl.Step, decl.Start, decl.Tz ?? null, decl.Sez ?? null, decl.Sez2 ?? null, decl.Sez3 ?? null, binding_key, decl.Revive_every ?? null, decl.Revive_grace ?? null, decl.Revive_slot ?? null, expire_at, switch_at, now, actor]);
+        var spec = await this.querySequence(q, new SequenceRowSpec { Uuid = uuid });
+        if (spec is null)
+        {
+            throw new SequenceNotFoundError(uuid);
+        }
+        return spec;
     }
 
     /// <summary>Converted from the reference method materializeExprSequence — see the reference documentation in the source module.</summary>
@@ -358,7 +386,12 @@ guard AS (
     /// <summary>Converted from the reference method constantDefaultSql — see the reference documentation in the source module.</summary>
     private string? ConstantDefaultSql(string? defaultSql)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.constantDefaultSql — method body conversion pending");
+        if (defaultSql is null)
+        {
+            return undefined;
+        }
+        var s = defaultSql.trim();
+        return new global::System.Text.RegularExpressions.Regex("^'(?:[^']|'')*'$|^-?\\d+(\\.\\d+)?$|^(true|false|null)$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(s) ? s : undefined;
     }
 
     /// <summary>Converted from the reference method conflictErrCode — see the reference documentation in the source module.</summary>
@@ -371,7 +404,12 @@ guard AS (
     /// <summary>Converted from the reference method getClient — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<PoolClient> GetClient()
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.getClient — method body conversion pending");
+        if (this.poolBound())
+        {
+            return this.db.connect();
+        }
+        var client = this.db;
+        return Object.assign(client, new global::PrimeBrick.Core.ExtJsonObject { ["release"] = () => { } });
     }
 
 }
@@ -409,7 +447,56 @@ public static class RepositoryOps
     /// </summary>
     public static ReturningClauseFrame BuildReturningClause(EntityClass entity, global::System.Collections.Generic.List<FieldProjector>? fields = null)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: BuildReturningClause — unsupported construct: block-bodied closure in expression position — expression-bodied arrows convert as lambdas; block bodies belong to the restructuring idiom — no fragment ledger entry for structural hash 2c543dbf6bd9ee77");
+        var meta = getEntityPersistenceMeta(entity);
+        var pk = FindPkColumn(meta);
+        global::System.Collections.Generic.List<string> projections = [];
+        global::System.Collections.Generic.List<string> visibleKeys = [];
+        var emittedSqlNames = new OrderedSet<string>();
+        var rowKeyToSqlName = new global::System.Collections.Generic.Dictionary<string, string>();
+        var emit = (sqlName, alias, visible) => { projections.Add($"{(quoteIdent(sqlName))} AS {(quoteIdent(alias))}"); rowKeyToSqlName.set(alias, sqlName); if (visible) { visibleKeys.Add(alias); } emittedSqlNames.Add(sqlName);};
+        if (fields is not null && fields.Count > 0)
+        {
+            foreach (var f in fields)
+            {
+                if (f.Kind == "expr")
+                {
+                    projections.Add($"{(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("expr"))} AS {(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias")))}");
+                    rowKeyToSqlName.set(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias"), ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias"));
+                    visibleKeys.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias"));
+                }
+                else
+                {
+                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity != entity)
+                    {
+                        throw new ValidationError("returning: field projections must target the base entity — RETURNING cannot reference joined tables");
+                    }
+                    var sqlName = getColumnName(entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key);
+                    emit(sqlName, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias") ?? sqlName, true);
+                }
+            }
+            var versionCol = Object.values(meta.Columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.VERSION);
+            foreach (var sqlName in [pk?.SqlName, "uuid", ((global::PrimeBrick.Core.ExtJsonObject)versionCol).GetOrNull("sqlName")])
+            {
+                if (sqlName is not null && meta.Columns[sqlName] is not null && !emittedSqlNames.Contains(sqlName))
+                {
+                    emit(sqlName, sqlName, false);
+                }
+            }
+        }
+        else
+        {
+            var stripPk = pk != null && HasSurrogateId(meta);
+            foreach (var c in physicalBaseColumns(meta))
+            {
+                if (((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("writeMode") == "only")
+                {
+                    continue;
+                }
+                var isPk = stripPk && ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName") == pk!.SqlName;
+                emit(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName"), ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey"), !isPk);
+            }
+        }
+        return new ReturningClauseFrame { Clause = $"RETURNING {(global::System.String.Join(", ", projections))}", VisibleKeys = visibleKeys, RowKeyToSqlName = rowKeyToSqlName };
     }
 
     /// <summary>
