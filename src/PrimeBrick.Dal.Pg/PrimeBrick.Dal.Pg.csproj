@@ -39,6 +39,11 @@
          exclusion never hides drift. Removal of this exclusion is part of
          the MG2 closeout — tracked in the workspace plan ledger. -->
     <Compile Remove="Generated\Repository.cs" />
+    <!-- DalTypes.cs joins the same transitional state (CS-W03 batch 6): the
+         carriers reference the not-yet-converted dsl/metadata web types
+         (FilterExpr/FieldProjector/EntityEventPort/...) — compile resolution
+         lands with the web conversion, removal stays part of MG2 closeout. -->
+    <Compile Remove="Generated\DalTypes.cs" />
   </ItemGroup>
 
   <ItemGroup>
