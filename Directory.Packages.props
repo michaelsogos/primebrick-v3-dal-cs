@@ -6,5 +6,9 @@
     <!-- xunit.v3 4.0.4 — user-approved dev-only test framework
          (arch-polyglot-csharp-microservices.md section 8.4, ratified 2026-12-15). -->
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- Npgsql 10.0.3 — user-approved ADO driver (arch-polyglot-csharp-microservices.md
+         section 8.4, ratified for the DAL surfaces CS-W02). Pin: most mature 10.x
+         (90M downloads, 2026-05-27, zero vulnerabilities); 10.0.4/11.0.0 too fresh. -->
+    <PackageVersion Include="Npgsql" Version="10.0.3" />
   </ItemGroup>
 </Project>
