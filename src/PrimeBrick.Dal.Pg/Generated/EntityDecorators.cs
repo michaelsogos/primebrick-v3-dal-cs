@@ -106,7 +106,7 @@ public sealed class PartitionChildOfDeclFrame
     public string parentRefColumn = null!;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ name: string; columns: string[]; using: IndexMethod; opclass?: string; where?: string; sort?: ("asc" | "desc")[]; nulls?: ("first" | "last")[]; with?: Record<string, string | number>; expressions?: string[]; isUnique?: boolean }</c> — mutable fields, object-literal population.</summary>
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ name: string; columns: string[]; using: IndexMethod; opclass?: string; where?: string; sort?: ("asc" | "desc")[]; nulls?: ("first" | "last")[]; with?: Record&lt;string, string | number&gt;; expressions?: string[]; isUnique?: boolean }</c> — mutable fields, object-literal population.</summary>
 public sealed class IndexDeclFrame
 {
     /// <summary>Wire field name.</summary>
@@ -114,7 +114,7 @@ public sealed class IndexDeclFrame
     /// <summary>Wire field columns.</summary>
     public global::System.Collections.Generic.List<string> columns = null!;
     /// <summary>Wire field using.</summary>
-    public string using = null!;
+    public string @using = null!;
     /// <summary>Wire field opclass.</summary>
     public string? opclass;
     /// <summary>Wire field where.</summary>
@@ -163,13 +163,13 @@ public sealed class IndexGroupColFrame
     public string? nulls;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ cols: { sqlName: string; order: number; sort?: "asc" | "desc"; nulls?: "first" | "last" }[]; using: IndexMethod; opclass?: string; where?: string; with?: Record<string, string | number> }</c> — mutable fields, object-literal population.</summary>
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ cols: { sqlName: string; order: number; sort?: "asc" | "desc"; nulls?: "first" | "last" }[]; using: IndexMethod; opclass?: string; where?: string; with?: Record&lt;string, string | number&gt; }</c> — mutable fields, object-literal population.</summary>
 public sealed class IndexGroupFrame
 {
     /// <summary>Wire field cols.</summary>
     public global::System.Collections.Generic.List<IndexGroupColFrame> cols = null!;
     /// <summary>Wire field using.</summary>
-    public string using = null!;
+    public string @using = null!;
     /// <summary>Wire field opclass.</summary>
     public string? opclass;
     /// <summary>Wire field where.</summary>
@@ -947,7 +947,7 @@ public static class EntityDecorators
         }
         syncImplicitEntityColumns(ctor);
         global::System.Collections.Generic.List<string> keyCols = [];
-        foreach (var (, v) in CollectEntityColumnRegistrations(ctor))
+        foreach (var (_, v) in CollectEntityColumnRegistrations(ctor))
         {
             if (v.isKey)
             {
@@ -1334,7 +1334,7 @@ public static class EntityDecorators
             var o = reg.indexOpts;
             var name = o.name ?? $"{(tableName)}_{(reg.sqlName)}_idx";
             var g = indexGroups.MapGetOrNull(name) ?? new IndexGroupFrame { cols = [], @using = o.@using ?? "btree", opclass = o.opclass, where = o.where, with = o.with };
-            if (o.@using != null && o.@using != g.@using || o.where != null && o.where != g.where || o.opclass != null && o.opclass != g.opclass || o.with != null && (g.with == null || !Object.entries(o.with).every([k, v] => v == g.with![k]) || new global::System.Collections.Generic.List<string>(Spread.Enumerate(o.with).Keys).Count != new global::System.Collections.Generic.List<string>(Spread.Enumerate(g.with).Keys).Count))
+            if (o.@using != null && o.@using != g.@using || o.where != null && o.where != g.where || o.opclass != null && o.opclass != g.opclass || o.with != null && (g.with == null || !Object.entries(o.with).every(__pair => { var k = __pair.Key; var v = __pair.Value; return v == g.with![k];}) || new global::System.Collections.Generic.List<string>(Spread.Enumerate(o.with).Keys).Count != new global::System.Collections.Generic.List<string>(Spread.Enumerate(g.with).Keys).Count))
             {
                 throw new TypeError($"{(entityClassName)}.{(reg.sqlName)}: @Index group \"{(name)}\" has inconsistent using/opclass/where/with across its columns — declare them identically on every member");
             }
@@ -1357,7 +1357,7 @@ public static class EntityDecorators
             g.cols.Add(new IndexGroupColFrame { sqlName = reg.sqlName, order = o.order ?? 0, sort = o.sort, nulls = o.nulls });
             indexGroups[name] = g;
         }
-        var indexes = indexGroups.size != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. indexGroups.entries()], [name, g] => { var cols = g.cols.sort((a, b) => a.order - b.order || a.sqlName.localeCompare(b.sqlName)); return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), ["using"] = g.@using }, Spread.Enumerate(g.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = g.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = g.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(cols.some(c => c.sort != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(cols.some(c => c.nulls != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? (c.sort ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = g.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));})) : null;
+        var indexes = indexGroups.size != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. indexGroups.entries()], __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.sort((a, b) => a.order - b.order || a.sqlName.localeCompare(b.sqlName)); return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), ["using"] = g.@using }, Spread.Enumerate(g.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = g.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = g.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(cols.some(c => c.sort != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(cols.some(c => c.nulls != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? (c.sort ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = g.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));})) : null;
         var indexSpecDecls = new global::System.Collections.Generic.Dictionary<string, IndexSpec>();
         foreach (var m in CollectMetaChain(ctor))
         {
@@ -1406,7 +1406,7 @@ public static class EntityDecorators
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target \"{(targetMeta.tableSchema)}.{(targetMeta.tableName)}\" is a partitioned table — PostgreSQL requires every referenced unique constraint to include the partition key. Use @PartitionChildOf for partition-scoped children instead.");
             }
             var o = ((global::PrimeBrick.Core.ExtJsonObject)reg.foreignKey).GetOrNull("opts");
-            var refReg = [.. CollectEntityColumnRegistrations(target).entries()].find([, r] => o.column != null ? r.sqlName == o.column : r.isKey);
+            var refReg = [.. CollectEntityColumnRegistrations(target).entries()].find(__pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
             if (refReg is null)
             {
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey — target has no column {(o.column is not null ? $"\"{(o.column)}\"" : "marked @Key()")} to reference");

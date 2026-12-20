@@ -65,7 +65,7 @@ public sealed class SqlLiteralPair
     public string? value;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ clause: string; visibleKeys: string[]; rowKeyToSqlName: Map&lt;string, string&gt; }</c> — mutable fields, object-literal population.</summary>
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ clause: string; visibleKeys: string[]; rowKeyToSqlName: Map&amp;lt;string, string&amp;gt; }</c> — mutable fields, object-literal population.</summary>
 public sealed class ReturningClauseFrame
 {
     /// <summary>Wire field clause.</summary>
@@ -76,7 +76,7 @@ public sealed class ReturningClauseFrame
     public global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName = null!;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ visibleKeys: string[]; rowKeyToSqlName: Map&lt;string, string&gt; }</c> — mutable fields, object-literal population.</summary>
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ visibleKeys: string[]; rowKeyToSqlName: Map&amp;lt;string, string&amp;gt; }</c> — mutable fields, object-literal population.</summary>
 public sealed class ReturningRowFrame
 {
     /// <summary>Wire field visibleKeys.</summary>
@@ -85,7 +85,7 @@ public sealed class ReturningRowFrame
     public global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName = null!;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ expectedVersion: bigint; remainingPayload: Record&lt;string, unknown&gt; }</c> — mutable fields, object-literal population.</summary>
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ expectedVersion: bigint; remainingPayload: Record&amp;lt;string, unknown&amp;gt; }</c> — mutable fields, object-literal population.</summary>
 public sealed class VersionExtractionFrame
 {
     /// <summary>Wire field expectedVersion.</summary>
@@ -290,7 +290,7 @@ public sealed class SeqCounterRowFrame
     public global::System.Numerics.BigInteger counter;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ revived: Array&lt;{ from_uuid: string; to_uuid: string; name: string }&gt;; switched: string[] }</c> — nested frame array, mutable fields.</summary>
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ revived: Array&amp;lt;{ from_uuid: string; to_uuid: string; name: string }&amp;gt;; switched: string[] }</c> — nested frame array, mutable fields.</summary>
 public sealed class SeqReviveResultFrame
 {
     /// <summary>Frame field revived.</summary>
@@ -502,23 +502,7 @@ public sealed class Repository
     public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity, TResult>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
-        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
-        if (page <= 0)
-        {
-            throw new ValidationError("Cannot query with page number lower than 1");
-        }
-        if (recordsPerPage <= 0)
-        {
-            throw new ValidationError("Cannot query with records per page lower than 1");
-        }
-        var limit = recordsPerPage;
-        var offset = recordsPerPage * (page - 1);
-        var q = buildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = limit, offset = offset, includeTotalRecordsWindow = true });
-        var r = await this.db.query(q.text, q.values);
-        var rows = hydrateEntityRows(meta, r.rows ?? []);
-        var total_records = rows[0]._total_records ?? global::System.Numerics.BigInteger.Zero;
-        var entities = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, x => { var { _total_records, ...rest } = x; return rest;}));
-        return new global::PrimeBrick.Core.ExtJsonObject { ["entities"] = entities, ["total_records"] = total_records };
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.findByPage — method body conversion pending");
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
@@ -554,22 +538,7 @@ public sealed class Repository
             throw new ValidationError("sequenceAllocate: step must be non-zero");
         }
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
-        var r = await q.query($"INSERT INTO {(table)}
-         (uuid, sequence_uuid, period_key, partition_key, counter,
-          last_alloc_at, last_alloc_by, last_alloc_count,
-          created_at, created_by, updated_at, updated_by, version)
-       VALUES (uuidv7(), $1, $2, $3, $4::bigint + $5::bigint * $6::bigint,
-               now(), $7, $5::bigint, now(), $8, now(), $8, 1)
-       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE
-         SET counter = {(table)}.counter + $5::bigint * $6::bigint,
-             last_alloc_at = now(),
-             last_alloc_by = $7,
-             last_alloc_count = $5::bigint,
-             updated_at = now(),
-             updated_by = $8,
-             version = {(table)}.version + 1
-       RETURNING counter - $5::bigint * $6::bigint AS first,
-                 counter - $6::bigint AS last", [spec.sequence_uuid, spec.period_key, spec.partition_key, spec.start, spec.count, spec.step, spec.actor, spec.actor]);
+        var r = await q.query($"INSERT INTO {(table)}\n         (uuid, sequence_uuid, period_key, partition_key, counter,\n          last_alloc_at, last_alloc_by, last_alloc_count,\n          created_at, created_by, updated_at, updated_by, version)\n       VALUES (uuidv7(), $1, $2, $3, $4::bigint + $5::bigint * $6::bigint,\n               now(), $7, $5::bigint, now(), $8, now(), $8, 1)\n       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE\n         SET counter = {(table)}.counter + $5::bigint * $6::bigint,\n             last_alloc_at = now(),\n             last_alloc_by = $7,\n             last_alloc_count = $5::bigint,\n             updated_at = now(),\n             updated_by = $8,\n             version = {(table)}.version + 1\n       RETURNING counter - $5::bigint * $6::bigint AS first,\n                 counter - $6::bigint AS last", [spec.sequence_uuid, spec.period_key, spec.partition_key, spec.start, spec.count, spec.step, spec.actor, spec.actor]);
         var row = r.rows[0];
         if (row is null)
         {
@@ -591,18 +560,7 @@ public sealed class Repository
         var partition_key = sequencePartitionKey(s.pattern, parts);
         var period_key = derivePeriodKey(s.pattern.period_kind, spec.at ?? global::System.DateTimeOffset.UtcNow, s.tz ?? null);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
-        var r = await q.query($"INSERT INTO {(table)}
-         (uuid, sequence_uuid, period_key, partition_key, counter,
-          last_alloc_at, last_alloc_by, last_alloc_count,
-          created_at, created_by, updated_at, updated_by, version)
-       VALUES (uuidv7(), $1, $2, $3, $4::bigint, NULL, NULL, NULL,
-               now(), $5, now(), $5, 1)
-       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE
-         SET counter = $4::bigint,
-             updated_at = now(),
-             updated_by = $6,
-             version = {(table)}.version + 1
-       RETURNING uuid, counter", [s.uuid, period_key, partition_key, spec.next, spec.actor, spec.actor]);
+        var r = await q.query($"INSERT INTO {(table)}\n         (uuid, sequence_uuid, period_key, partition_key, counter,\n          last_alloc_at, last_alloc_by, last_alloc_count,\n          created_at, created_by, updated_at, updated_by, version)\n       VALUES (uuidv7(), $1, $2, $3, $4::bigint, NULL, NULL, NULL,\n               now(), $5, now(), $5, 1)\n       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE\n         SET counter = $4::bigint,\n             updated_at = now(),\n             updated_by = $6,\n             version = {(table)}.version + 1\n       RETURNING uuid, counter", [s.uuid, period_key, partition_key, spec.next, spec.actor, spec.actor]);
         var row = r.rows[0];
         if (row is null)
         {
@@ -620,19 +578,7 @@ public sealed class Repository
         global::System.Collections.Generic.List<RevivedLinkFrame> revived = [];
         while (true)
         {
-            var due = await q.query($"SELECT s.\"uuid\", s.\"name\", s.\"tz\", s.\"pattern\", s.\"sez\", s.\"sez2\", s.\"sez3\",
-                s.\"revive_every\", s.\"revive_grace\", s.\"revive_slot\",
-                s.\"expire_at\", s.\"binding_key\"
-           FROM {(table)} s
-          WHERE s.\"revive_every\" IS NOT NULL AND s.\"deleted_at\" IS NULL
-            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != null ? "$1" : "clock_timestamp()")}
-            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != null ? "$2" : "$1")}" : "")}
-            AND NOT EXISTS (
-              SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"
-            )
-          ORDER BY s.\"expire_at\"
-          LIMIT 1
-          FOR UPDATE OF s", spec.now != null ? spec.only_uuid is not null ? [now, spec.only_uuid] : [now] : spec.only_uuid is not null ? [spec.only_uuid] : []);
+            var due = await q.query($"SELECT s.\"uuid\", s.\"name\", s.\"tz\", s.\"pattern\", s.\"sez\", s.\"sez2\", s.\"sez3\",\n                s.\"revive_every\", s.\"revive_grace\", s.\"revive_slot\",\n                s.\"expire_at\", s.\"binding_key\"\n           FROM {(table)} s\n          WHERE s.\"revive_every\" IS NOT NULL AND s.\"deleted_at\" IS NULL\n            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != null ? "$1" : "clock_timestamp()")}\n            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != null ? "$2" : "$1")}" : "")}\n            AND NOT EXISTS (\n              SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"\n            )\n          ORDER BY s.\"expire_at\"\n          LIMIT 1\n          FOR UPDATE OF s", spec.now != null ? spec.only_uuid is not null ? [now, spec.only_uuid] : [now] : spec.only_uuid is not null ? [spec.only_uuid] : []);
             var prev = due.rows[0];
             if (prev is null)
             {
@@ -656,18 +602,7 @@ public sealed class Repository
             var baseName = new global::System.Text.RegularExpressions.Regex("#[^#]*$").Replace(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("name"), "", 1);
             var label = global::System.String.Join("-", [nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3")].FindAll(v => v != null));
             var name = $"{(baseName)}#{(label)}".Substring(0, 100 - 0);
-            var ins = await q.query($"INSERT INTO {(table)}
-           (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",
-            \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",
-            \"expire_at\",\"switch_at\",\"default_from\",
-            \"revived_from\",\"revived_at\",\"revived_by\",
-            \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")
-         SELECT uuidv7(), $1, \"pattern\", \"step\", \"start\", \"tz\", $2, $3, $4,
-                \"binding_key\", $13, $14, \"revive_slot\",
-                $5, $6, $7, $8, $9, $10,
-                clock_timestamp(), $11, clock_timestamp(), $11, 1
-           FROM {(table)} WHERE \"uuid\" = $12
-         RETURNING \"uuid\"", [name, nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3"), expire_at, switch_at, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("expire_at"), ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), now, spec.actor, spec.actor, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), succ_every, succ_grace]);
+            var ins = await q.query($"INSERT INTO {(table)}\n           (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\n            \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",\n            \"expire_at\",\"switch_at\",\"default_from\",\n            \"revived_from\",\"revived_at\",\"revived_by\",\n            \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")\n         SELECT uuidv7(), $1, \"pattern\", \"step\", \"start\", \"tz\", $2, $3, $4,\n                \"binding_key\", $13, $14, \"revive_slot\",\n                $5, $6, $7, $8, $9, $10,\n                clock_timestamp(), $11, clock_timestamp(), $11, 1\n           FROM {(table)} WHERE \"uuid\" = $12\n         RETURNING \"uuid\"", [name, nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3"), expire_at, switch_at, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("expire_at"), ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), now, spec.actor, spec.actor, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), succ_every, succ_grace]);
             var to_uuid = ins.rows[0]?.uuid;
             if (!to_uuid)
             {
@@ -675,10 +610,7 @@ public sealed class Repository
             }
             revived.Add(new RevivedLinkFrame { from_uuid = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), to_uuid = to_uuid, name = name });
         }
-        var switched = await q.query($"UPDATE {(table)} SET \"deleted_at\" = $1, \"deleted_by\" = $2
-        WHERE \"switch_at\" IS NOT NULL AND \"switch_at\" <= $1
-          AND \"deleted_at\" IS NULL
-        RETURNING \"uuid\"", [now, spec.actor]);
+        var switched = await q.query($"UPDATE {(table)} SET \"deleted_at\" = $1, \"deleted_by\" = $2\n        WHERE \"switch_at\" IS NOT NULL AND \"switch_at\" <= $1\n          AND \"deleted_at\" IS NULL\n        RETURNING \"uuid\"", [now, spec.actor]);
         return new global::PrimeBrick.Core.ExtJsonObject { ["revived"] = revived, ["switched"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(switched.rows, r => r.uuid)) };
     }
 
@@ -689,13 +621,7 @@ public sealed class Repository
         var db = this.db;
         var everyEdit = spec.every != null;
         var graceEdit = spec.grace != null;
-        var cur = await db.query($"SELECT s.\"version\"::text AS version, s.\"expire_at\", s.\"switch_at\",
-              EXISTS(
-                SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"
-              ) AS has_successor
-         FROM {(table)} s
-        WHERE s.\"uuid\" = $1 AND s.\"deleted_at\" IS NULL
-        FOR UPDATE", [spec.uuid]);
+        var cur = await db.query($"SELECT s.\"version\"::text AS version, s.\"expire_at\", s.\"switch_at\",\n              EXISTS(\n                SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"\n              ) AS has_successor\n         FROM {(table)} s\n        WHERE s.\"uuid\" = $1 AND s.\"deleted_at\" IS NULL\n        FOR UPDATE", [spec.uuid]);
         var row = cur.rows[0];
         if (row is null)
         {
@@ -715,16 +641,7 @@ public sealed class Repository
         {
             closed("revive_grace");
         }
-        await db.query($"UPDATE {(table)} SET
-         \"revive_every\" = CASE WHEN $2 THEN $3 ELSE \"revive_every\" END,
-         \"revive_slot\"  = CASE WHEN $2 AND $3 IS NULL THEN NULL ELSE \"revive_slot\" END,
-         \"expire_at\"    = CASE WHEN $2 THEN $4 ELSE \"expire_at\" END,
-         \"revive_grace\" = CASE WHEN $5 THEN $6 ELSE \"revive_grace\" END,
-         \"switch_at\"    = CASE WHEN $2 OR $5 THEN $7 ELSE \"switch_at\" END,
-         \"updated_at\"   = clock_timestamp(),
-         \"updated_by\"   = $8,
-         \"version\"      = \"version\" + $9::int
-       WHERE \"uuid\" = $1", [spec.uuid, everyEdit, spec.every ?? null, spec.expire_at, graceEdit, spec.grace ?? null, spec.switch_at, spec.actor, spec.bumpVersion ? 1 : 0]);
+        await db.query($"UPDATE {(table)} SET\n         \"revive_every\" = CASE WHEN $2 THEN $3 ELSE \"revive_every\" END,\n         \"revive_slot\"  = CASE WHEN $2 AND $3 IS NULL THEN NULL ELSE \"revive_slot\" END,\n         \"expire_at\"    = CASE WHEN $2 THEN $4 ELSE \"expire_at\" END,\n         \"revive_grace\" = CASE WHEN $5 THEN $6 ELSE \"revive_grace\" END,\n         \"switch_at\"    = CASE WHEN $2 OR $5 THEN $7 ELSE \"switch_at\" END,\n         \"updated_at\"   = clock_timestamp(),\n         \"updated_by\"   = $8,\n         \"version\"      = \"version\" + $9::int\n       WHERE \"uuid\" = $1", [spec.uuid, everyEdit, spec.every ?? null, spec.expire_at, graceEdit, spec.grace ?? null, spec.switch_at, spec.actor, spec.bumpVersion ? 1 : 0]);
     }
 
     /// <summary>Converted from the reference method sequenceAnalyze — see the reference documentation in the source module.</summary>
@@ -780,10 +697,7 @@ public sealed class Repository
         var qualified = $"\"{(schema)}\".\"{(table)}\"";
         var alive = hasDeletedAt ? " AND t.\"deleted_at\" IS NULL" : "";
         var slots = [.. pattern.sez_slots];
-        var scan = await q.query($"SELECT m FROM (
-         SELECT (regexp_match(t.\"{(column)}\", $1)) AS m
-           FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}
-       ) x", [rx]);
+        var scan = await q.query($"SELECT m FROM (\n         SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n           FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n       ) x", [rx]);
         var groups2 = new global::System.Collections.Generic.Dictionary<string, SeqPartitionFrame>();
         var in_use = global::System.Numerics.BigInteger.Zero;
         global::System.Numerics.BigInteger? max_value = null;
@@ -816,14 +730,10 @@ public sealed class Repository
             var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
             var period_key = derivePeriodKey(pattern.period_kind, at, s.tz ?? null);
             var counterTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
-            var crow = await q.query($"SELECT counter FROM {(counterTable)}
-          WHERE sequence_uuid = $1 AND period_key = $2 AND partition_key = $3", [s.uuid, period_key, partition_key]);
+            var crow = await q.query($"SELECT counter FROM {(counterTable)}\n          WHERE sequence_uuid = $1 AND period_key = $2 AND partition_key = $3", [s.uuid, period_key, partition_key]);
             var current = crow.rows[0] is not null ? new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)crow.rows[0]).GetOrNull("counter")) : s.start;
             next_proposed = renderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = s.tz ?? null, ["partitions"] = parts });
-            var [nextHit, conflicts] = await Promise.all([q.query($"SELECT 1 AS n FROM {(qualified)} t WHERE t.\"{(column)}\" = $1{(alive)} LIMIT 1", [next_proposed]), q.query($"SELECT count(*)::bigint AS n FROM (
-             SELECT (regexp_match(t.\"{(column)}\", $1)) AS m
-               FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}
-           ) x WHERE (m)[{(seqIdx)}]::bigint >= $2", [rx, current])]);
+            var [nextHit, conflicts] = await Promise.all([q.query($"SELECT 1 AS n FROM {(qualified)} t WHERE t.\"{(column)}\" = $1{(alive)} LIMIT 1", [next_proposed]), q.query($"SELECT count(*)::bigint AS n FROM (\n             SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n               FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n           ) x WHERE (m)[{(seqIdx)}]::bigint >= $2", [rx, current])]);
             next_in_use = nextHit.rows.Count > 0;
             conflicts_above = new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)conflicts.rows[0]!).GetOrNull("n"));
         }
@@ -883,8 +793,7 @@ public sealed class Repository
     private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequence(Queryable q, UuidFrame by)
     {
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}
-        WHERE \"uuid\" = $1 AND \"deleted_at\" IS NULL", [by.uuid]);
+        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}\n        WHERE \"uuid\" = $1 AND \"deleted_at\" IS NULL", [by.uuid]);
         var row = r.rows[0];
         if (row is null)
         {
@@ -897,11 +806,7 @@ public sealed class Repository
     private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, Date at)
     {
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}
-        WHERE \"binding_key\" = $1 AND \"deleted_at\" IS NULL
-          AND (\"default_from\" IS NULL OR \"default_from\" <= $2)
-        ORDER BY \"default_from\" DESC NULLS LAST
-        LIMIT 1", [binding_key, at]);
+        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}\n        WHERE \"binding_key\" = $1 AND \"deleted_at\" IS NULL\n          AND (\"default_from\" IS NULL OR \"default_from\" <= $2)\n        ORDER BY \"default_from\" DESC NULLS LAST\n        LIMIT 1", [binding_key, at]);
         var row = r.rows[0];
         if (row is null)
         {
@@ -935,14 +840,7 @@ public sealed class Repository
         var tz = decl.tz ?? "UTC";
         var expire_at = decl.revive_every is not null ? reviveExpireAt(now, decl.revive_every, tz) : null;
         var switch_at = expire_at is not null ? decl.revive_grace is not null ? reviveAddInterval(expire_at, decl.revive_grace, tz) : expire_at : null;
-        await q.query($"INSERT INTO {(table)}
-         (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",
-          \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",
-          \"expire_at\",\"switch_at\",\"default_from\",
-          \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
-               clock_timestamp(),$17,clock_timestamp(),$17,1)
-       ON CONFLICT (\"uuid\") DO NOTHING", [uuid, name, decl.pattern, decl.step, decl.start, decl.tz ?? null, decl.sez ?? null, decl.sez2 ?? null, decl.sez3 ?? null, binding_key, decl.revive_every ?? null, decl.revive_grace ?? null, decl.revive_slot ?? null, expire_at, switch_at, now, actor]);
+        await q.query($"INSERT INTO {(table)}\n         (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\n          \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",\n          \"expire_at\",\"switch_at\",\"default_from\",\n          \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")\n       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,\n               clock_timestamp(),$17,clock_timestamp(),$17,1)\n       ON CONFLICT (\"uuid\") DO NOTHING", [uuid, name, decl.pattern, decl.step, decl.start, decl.tz ?? null, decl.sez ?? null, decl.sez2 ?? null, decl.sez3 ?? null, binding_key, decl.revive_every ?? null, decl.revive_grace ?? null, decl.revive_slot ?? null, expire_at, switch_at, now, actor]);
         var spec = await this.querySequence(q, new UuidFrame { uuid = uuid });
         if (spec is null)
         {
@@ -974,9 +872,7 @@ public sealed class Repository
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> AdoptSequenceRow(Queryable q, string uuid, string binding_key)
     {
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        await q.query($"UPDATE {(table)} SET \"binding_key\" = $1,
-         \"default_from\" = COALESCE(\"default_from\", \"created_at\")
-       WHERE \"uuid\" = $2 AND \"binding_key\" IS NULL", [binding_key, uuid]);
+        await q.query($"UPDATE {(table)} SET \"binding_key\" = $1,\n         \"default_from\" = COALESCE(\"default_from\", \"created_at\")\n       WHERE \"uuid\" = $2 AND \"binding_key\" IS NULL", [binding_key, uuid]);
         var spec = await this.querySequence(q, new UuidFrame { uuid = uuid });
         if (spec is null)
         {
@@ -1028,7 +924,12 @@ public sealed class Repository
     /// <summary>Converted from the reference method allocateAndRender — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<string>> AllocateAndRender(Queryable q, Awaited<ReturnType<object?>> spec, double? colLength, int count, string actor)
     {
-        var { uuid, pattern, step, start, tz, partitions } = spec;
+        var uuid = spec.uuid;
+        var pattern = spec.pattern;
+        var step = spec.step;
+        var start = spec.start;
+        var tz = spec.tz;
+        var partitions = spec.partitions;
         var parts = validateSequencePartitions(pattern, partitions);
         var partition_key = sequencePartitionKey(pattern, parts);
         var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
@@ -1077,20 +978,7 @@ public sealed class Repository
     private string BuildGuardCte(string table, global::System.Collections.Generic.List<MatchCondition> matchConds, int condParamStart, string matchWhere, string op)
     {
         var matchObj = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, (c, i) => $"{(EscapeLiteral(c.sqlName))}, ${(condParamStart + i)}")));
-        return $"matched AS (
-  SELECT * FROM {(table)} WHERE {(matchWhere)}
-),
-guard AS (
-  SELECT public.pg_raise(
-    'ERR10',
-    {(EscapeLiteral($"{(op)}: identity match resolved to multiple rows"))},
-    jsonb_build_object(
-      'table', {(EscapeLiteral(table))},
-      'match', jsonb_build_object({(matchObj)})
-    )::text
-  ) AS _raised
-  WHERE (SELECT count(*) FROM matched) > 1
-)";
+        return $"matched AS (\n  SELECT * FROM {(table)} WHERE {(matchWhere)}\n),\nguard AS (\n  SELECT public.pg_raise(\n    'ERR10',\n    {(EscapeLiteral($"{(op)}: identity match resolved to multiple rows"))},\n    jsonb_build_object(\n      'table', {(EscapeLiteral(table))},\n      'match', jsonb_build_object({(matchObj)})\n    )::text\n  ) AS _raised\n  WHERE (SELECT count(*) FROM matched) > 1\n)";
     }
 
     /// <summary>Converted from the reference method assertNoPartialIdentity — see the reference documentation in the source module.</summary>
