@@ -197,7 +197,7 @@ public sealed class VectorSearchOptions<TEntity> where TEntity : notnull
 
     /// <summary>Wire field _entityBrand.</summary>
 
-    public TEntity _entityBrand;
+    public TEntity _entityBrand = default!;
 
 }
 
