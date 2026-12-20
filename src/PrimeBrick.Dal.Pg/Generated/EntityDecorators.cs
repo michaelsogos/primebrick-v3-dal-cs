@@ -286,14 +286,19 @@ public sealed class RetentionOptsFrame
 public static class AuditableFieldType
 {
 
+    /// <summary>Enum member CREATED_AT — verbatim string value.</summary>
     public const string CREATED_AT = "CREATED_AT";
 
+    /// <summary>Enum member CREATED_BY — verbatim string value.</summary>
     public const string CREATED_BY = "CREATED_BY";
 
+    /// <summary>Enum member UPDATED_AT — verbatim string value.</summary>
     public const string UPDATED_AT = "UPDATED_AT";
 
+    /// <summary>Enum member UPDATED_BY — verbatim string value.</summary>
     public const string UPDATED_BY = "UPDATED_BY";
 
+    /// <summary>Enum member VERSION — verbatim string value.</summary>
     public const string VERSION = "VERSION";
 
 }
@@ -302,8 +307,10 @@ public static class AuditableFieldType
 public static class DeletableFieldType
 {
 
+    /// <summary>Enum member DELETED_AT — verbatim string value.</summary>
     public const string DELETED_AT = "DELETED_AT";
 
+    /// <summary>Enum member DELETED_BY — verbatim string value.</summary>
     public const string DELETED_BY = "DELETED_BY";
 
 }
@@ -312,6 +319,7 @@ public static class DeletableFieldType
 public static class SynchronizableFieldType
 {
 
+    /// <summary>Enum member LAST_SYNCED_AT — verbatim string value.</summary>
     public const string LAST_SYNCED_AT = "LAST_SYNCED_AT";
 
 }
@@ -320,10 +328,13 @@ public static class SynchronizableFieldType
 public static class CloneFieldType
 {
 
+    /// <summary>Enum member CLONED_FROM — verbatim string value.</summary>
     public const string CLONED_FROM = "CLONED_FROM";
 
+    /// <summary>Enum member CLONED_AT — verbatim string value.</summary>
     public const string CLONED_AT = "CLONED_AT";
 
+    /// <summary>Enum member CLONED_BY — verbatim string value.</summary>
     public const string CLONED_BY = "CLONED_BY";
 
 }
@@ -332,8 +343,10 @@ public static class CloneFieldType
 public static class ColumnDefault
 {
 
+    /// <summary>Enum member UUID_V4_DEFAULT_GENERATED — verbatim string value.</summary>
     public const string UUID_V4_DEFAULT_GENERATED = "gen_random_uuid()";
 
+    /// <summary>Enum member UUID_V7_DEFAULT_GENERATED — verbatim string value.</summary>
     public const string UUID_V7_DEFAULT_GENERATED = "uuidv7()";
 
 }
@@ -846,7 +859,7 @@ public static class EntityDecorators
     /// </summary>
     public static bool HasAuditTrail(global::System.Type ctor)
     {
-        return getEntityPersistenceMeta(ctor).isAuditable == true;
+        return getEntityPersistenceMeta(ctor).isAuditable is true;
     }
 
     /// <summary>
@@ -857,7 +870,7 @@ public static class EntityDecorators
     public static bool IsClonableEntity(global::System.Type ctor)
     {
         var meta = getEntityPersistenceMeta(ctor);
-        return Object.values(meta.columns).some(c => c.isClone == true);
+        return Object.values(meta.columns).some(c => c.isClone is true);
     }
 
     /// <summary>
@@ -1020,7 +1033,7 @@ public static class EntityDecorators
             {
                 reg.defaultSql = ColumnDefault.UUID_V7_DEFAULT_GENERATED;
             }
-            var usePostgresIdentity = Boolean(reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && ["int2", "int4", "int8"].includes(inferredPgType));
+            var usePostgresIdentity = Boolean(reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && ["int2", "int4", "int8"].Contains(inferredPgType));
             EntityPersistenceColumnMeta entry = new EntityPersistenceColumnMeta { propertyKey = propertyKey, sqlName = reg.sqlName, isKey = reg.isKey, isUnique = reg.isUnique, inferredPgType = inferredPgType, usePostgresIdentity = usePostgresIdentity };
             if (reg.uniques != null)
             {
@@ -1134,18 +1147,18 @@ public static class EntityDecorators
             {
                 entry.retentionOpts = reg.retentionOpts;
             }
-            if (reg.fieldSecured == true)
+            if (reg.fieldSecured is true)
             {
                 entry.fieldSecured = true;
-                if (reg.securedHot == true)
+                if (reg.securedHot is true)
                 {
                     entry.securedHot = true;
                 }
-                if (reg.personalData == true)
+                if (reg.personalData is true)
                 {
                     entry.personalData = true;
                 }
-                if (reg.isUnique == true && reg.securedHot != true)
+                if (reg.isUnique is true && !(reg.securedHot is true))
                 {
                     throw new global::System.Exception($"entity: column \"{(reg.sqlName)}\" combines @Unique() + @FieldSecured() without hot — " + "uniqueness enforcement requires the RAM query plane; declare @FieldSecured({ hot: true }) or drop @Unique()");
                 }
@@ -1156,7 +1169,7 @@ public static class EntityDecorators
             }
             columns[reg.sqlName] = entry;
         }
-        var hasSecuredColumns = Object.values(columns).some(c => c.fieldSecured == true);
+        var hasSecuredColumns = Object.values(columns).some(c => c.fieldSecured is true);
         if (hasSecuredColumns && columns.GetOrNull("anonymized_at") == null)
         {
             columns.GetOrNull("anonymized_at") = new EntityPersistenceColumnMeta { propertyKey = "anonymized_at", sqlName = "anonymized_at", isKey = false, isUnique = false, inferredPgType = "timestamptz", usePostgresIdentity = false, nullable = true, writeMode = "once", jsType = "instant" };
@@ -1225,7 +1238,7 @@ public static class EntityDecorators
             {
                 throw new TypeError($"{(where)}: @ReasonOf requires text/varchar storage, got \"{(entry.inferredPgType)}\" — " + "the column persists the vocabulary row label_key verbatim");
             }
-            if (entry.nullable != true)
+            if (!(entry.nullable is true))
             {
                 throw new TypeError($"{(where)}: @ReasonOf requires a nullable column — " + "the reason is empty until the first change of the parent field");
             }
@@ -1261,7 +1274,7 @@ public static class EntityDecorators
         if (partitionCols.Count == 1)
         {
             var pc = partitionCols[0]!;
-            if (pc.nullable != false)
+            if (!(pc.nullable is false))
             {
                 throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be NOT NULL (RANGE partition keys cannot be null)");
             }
@@ -1446,7 +1459,7 @@ public static class EntityDecorators
                     throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))} — partial-index predicates may only use the table's own columns");
                 }
             }
-            if (spec.aliveOnly == true && !deletable)
+            if (spec.aliveOnly is true && !deletable)
             {
                 throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").aliveOnly is only meaningful on Deletable entities " + "(no \"deleted_at\" column to predicate on)");
             }
@@ -1474,7 +1487,7 @@ public static class EntityDecorators
     /// </summary>
     public static global::System.Collections.Generic.List<EntityPersistenceColumnMeta> PhysicalBaseColumns(EntityPersistenceMeta meta)
     {
-        return Object.values(meta.columns).FindAll(c => c.fieldSecured != true);
+        return Object.values(meta.columns).FindAll(c => !(c.fieldSecured is true));
     }
 
     private static ClassEntityMeta EnsureMeta(global::System.Type ctor)

@@ -45,6 +45,7 @@ public sealed class AuditWriteResult
 public interface AuditPort
 {
 
+    /// <summary>Port member writeAudit — behavioral contract member converted verbatim.</summary>
     global::System.Threading.Tasks.Task<AuditWriteResult> writeAudit(AuditParams @params);
 
 }
@@ -53,10 +54,13 @@ public interface AuditPort
 public interface LoggerPort
 {
 
+    /// <summary>Port member error — behavioral contract member converted verbatim.</summary>
     void error(string message, params object?[] args);
 
+    /// <summary>Port member warn — behavioral contract member converted verbatim.</summary>
     void warn(string message, params object?[] args);
 
+    /// <summary>Port member info — behavioral contract member converted verbatim.</summary>
     void info(string message, params object?[] args);
 
 }
@@ -65,18 +69,25 @@ public interface LoggerPort
 public static class AuditAction
 {
 
+    /// <summary>Enum member INSERT — verbatim string value.</summary>
     public const string INSERT = "INSERT";
 
+    /// <summary>Enum member UPDATE — verbatim string value.</summary>
     public const string UPDATE = "UPDATE";
 
+    /// <summary>Enum member SOFT_DELETE — verbatim string value.</summary>
     public const string SOFT_DELETE = "SOFT_DELETE";
 
+    /// <summary>Enum member HARD_DELETE — verbatim string value.</summary>
     public const string HARD_DELETE = "HARD_DELETE";
 
+    /// <summary>Enum member RESTORE — verbatim string value.</summary>
     public const string RESTORE = "RESTORE";
 
+    /// <summary>Enum member CLONE — verbatim string value.</summary>
     public const string CLONE = "CLONE";
 
+    /// <summary>Enum member ANONYMIZE — verbatim string value.</summary>
     public const string ANONYMIZE = "ANONYMIZE";
 
 }
@@ -269,7 +280,7 @@ public sealed class WriteOptions<TEntity> where TEntity : notnull
 
     /// <summary>Wire field reasons.</summary>
 
-    public Record<string, string>? reasons;
+    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
 
     /// <summary>Wire field returning.</summary>
 
@@ -313,7 +324,7 @@ public sealed class AuditableWriteOptions<TEntity> where TEntity : notnull
 
     /// <summary>Wire field reasons.</summary>
 
-    public Record<string, string>? reasons;
+    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
 
     /// <summary>Wire field returning.</summary>
 
@@ -421,7 +432,7 @@ public sealed class AuditParams
 
     /// <summary>Wire field delta.</summary>
 
-    public Record<string, object> delta = null!;
+    public global::System.Collections.Generic.Dictionary<string, object?> delta = null!;
 
     /// <summary>Wire field entity_updated_at.</summary>
 
