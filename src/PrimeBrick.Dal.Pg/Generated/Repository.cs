@@ -330,7 +330,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
-    private void EmitBulkEntityEvents(EntityClass entity, EntityPersistenceMeta meta, WriteOptions<object?> options, EntityWriteAction action, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> items, int affected)
+    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, EntityWriteAction action, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> items, int affected)
     {
         if (affected == 0)
         {
@@ -372,7 +372,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method findByUUID — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity, TResult>(EntityClass entity, string uuid, FindByUUIDOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity, TResult>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
         where TEntity : notnull
     {
         var throwIfNotFound = options?.throwIfNotFound ?? true;
@@ -386,7 +386,7 @@ public sealed class Repository
         {
             throw new global::System.Exception($"Entity {(meta.entityClassName)} has no uuid column");
         }
-        var q = buildSelectQuery(new SelectQueryInput { entity = entity, filters = [Filter.fieldValue(field(entity, ((global::PrimeBrick.Core.ExtJsonObject)uuidCol).GetOrNull("propertyKey")), "=", uuid)], deletedRecords = options?.deletedRecords });
+        var q = buildSelectQuery(new SelectQueryInput { entity = entity, filters = [Filter.fieldValue(global::PrimeBrick.Dal.Pg.Dsl.Field(entity, ((global::PrimeBrick.Core.ExtJsonObject)uuidCol).GetOrNull("propertyKey")), "=", uuid)], deletedRecords = options?.deletedRecords });
         var r = await this.db.query(q.text, q.values);
         var rows = hydrateEntityRows(meta, r.rows ?? []);
         if (!throwIfNotFound)
@@ -405,19 +405,19 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity>(EntityClass entity, string uuid, FindByUUIDOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
         where TEntity : notnull
     {
         return await FindByUUID<TEntity, TEntity>(entity, uuid, options);
     }
 
     /// <summary>Converted from the reference method find — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity, TResult>(EntityClass entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity, TResult>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         var throwIfNotFound = options?.throwIfNotFound ?? true;
         var meta = getEntityPersistenceMeta(entity);
-        var q = buildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? undefined, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = 1 });
+        var q = buildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = 1 });
         var r = await this.db.query(q.text, q.values);
         var rows = hydrateEntityRows(meta, r.rows ?? []);
         if (rows.Count == 0)
@@ -432,14 +432,14 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity>(EntityClass entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         return await Find<TEntity, TEntity>(entity, fields, options);
     }
 
     /// <summary>Converted from the reference method exists — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<bool> Exists<TEntity>(EntityClass entity, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<bool> Exists<TEntity>(global::System.Type entity, FindOptions? options = null)
         where TEntity : notnull
     {
         var q = buildSelectQuery(new SelectQueryInput { entity = entity, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, exists = true });
@@ -448,7 +448,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method findByPage — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity, TResult>(EntityClass entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity, TResult>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         var meta = getEntityPersistenceMeta(entity);
@@ -462,7 +462,7 @@ public sealed class Repository
         }
         var limit = recordsPerPage;
         var offset = recordsPerPage * (page - 1);
-        var q = buildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? undefined, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = limit, offset = offset, includeTotalRecordsWindow = true });
+        var q = buildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = limit, offset = offset, includeTotalRecordsWindow = true });
         var r = await this.db.query(q.text, q.values);
         var rows = hydrateEntityRows(meta, r.rows ?? []);
         var total_records = rows[0]._total_records ?? global::System.Numerics.BigInteger.Zero;
@@ -471,14 +471,14 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity>(EntityClass entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         return await FindByPage<TEntity, TEntity>(entity, page, recordsPerPage, fields, options);
     }
 
     /// <summary>Converted from the reference method count — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<global::System.Numerics.BigInteger> Count(EntityClass entity, TableNameOverrideFrame? options = null)
+    public async global::System.Threading.Tasks.Task<global::System.Numerics.BigInteger> Count(global::System.Type entity, TableNameOverrideFrame? options = null)
     {
         var table = options?.tableName is not null ? $"{(quoteIdent(getEntityPersistenceMeta(entity).tableSchema))}.{(quoteIdent(options.tableName))}" : getQualifiedTableName(entity);
         var r = await this.db.query($"SELECT COUNT(*) AS n FROM {(table)}", []);
@@ -547,14 +547,14 @@ public sealed class Repository
                 s.\"expire_at\", s.\"binding_key\"
            FROM {(table)} s
           WHERE s.\"revive_every\" IS NOT NULL AND s.\"deleted_at\" IS NULL
-            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != undefined ? "$1" : "clock_timestamp()")}
-            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != undefined ? "$2" : "$1")}" : "")}
+            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != null ? "$1" : "clock_timestamp()")}
+            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != null ? "$2" : "$1")}" : "")}
             AND NOT EXISTS (
               SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"
             )
           ORDER BY s.\"expire_at\"
           LIMIT 1
-          FOR UPDATE OF s", spec.now != undefined ? spec.only_uuid is not null ? [now, spec.only_uuid] : [now] : spec.only_uuid is not null ? [spec.only_uuid] : []);
+          FOR UPDATE OF s", spec.now != null ? spec.only_uuid is not null ? [now, spec.only_uuid] : [now] : spec.only_uuid is not null ? [spec.only_uuid] : []);
             var prev = due.rows[0];
             if (prev is null)
             {
@@ -609,8 +609,8 @@ public sealed class Repository
     {
         var table = getQualifiedTableName(SequenceEntity);
         var db = this.db;
-        var everyEdit = spec.every != undefined;
-        var graceEdit = spec.grace != undefined;
+        var everyEdit = spec.every != null;
+        var graceEdit = spec.grace != null;
         var cur = await db.query($"SELECT s.\"version\"::text AS version, s.\"expire_at\", s.\"switch_at\",
               EXISTS(
                 SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"
@@ -658,11 +658,11 @@ public sealed class Repository
     /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
     private void SeqBoundColumns(EntityPersistenceMeta meta)
     {
-        return Object.values(meta.columns).FindAll(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("seqBound") != undefined);
+        return Object.values(meta.columns).FindAll(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("seqBound") != null);
     }
 
     /// <summary>Converted from the reference method enforceSecuredUniqueness — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task EnforceSecuredUniqueness(EntityClass entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<SecuredWriteValue> secured, string? excludeUuid = null)
+    private async global::System.Threading.Tasks.Task EnforceSecuredUniqueness(global::System.Type entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<SecuredWriteValue> secured, string? excludeUuid = null)
     {
         var uniqueWrites = secured.FindAll(s => { var colMeta = meta.columns[s.sqlName]; return ((global::PrimeBrick.Core.ExtJsonObject)colMeta).GetOrNull("fieldSecured") == true && ((global::PrimeBrick.Core.ExtJsonObject)colMeta).GetOrNull("isUnique") == true && ((global::PrimeBrick.Core.ExtJsonObject)colMeta).GetOrNull("securedHot") == true;});
         if (uniqueWrites.Count == 0)
@@ -815,13 +815,13 @@ public sealed class Repository
             var given = partitions[slot];
             if (owned != null)
             {
-                if (given != undefined && given != owned)
+                if (given != null && given != owned)
                 {
                     throw new ValidationError($"sequence.{(slot)}: row owns slot value \"{(owned)}\" — directives cannot override an owned slot");
                 }
                 merged[slot] = owned;
             }
-            else if (given != undefined)
+            else if (given != null)
             {
                 merged[slot] = given;
             }
@@ -836,12 +836,12 @@ public sealed class Repository
         var parts = validateSequencePartitions(pattern, partitions);
         var partition_key = sequencePartitionKey(pattern, parts);
         var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
-        var period_key = derivePeriodKey(pattern.period_kind, at, tz ?? undefined);
+        var period_key = derivePeriodKey(pattern.period_kind, at, tz ?? null);
         var claim = await this.sequenceAllocateOn(q, new SeqAllocateSpec { sequence_uuid = uuid, period_key = period_key, partition_key = partition_key, count = count, step = step, start = start, actor = actor });
-        var rendered = count == 1 ? [renderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? undefined, ["partitions"] = parts })] : renderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? undefined, ["partitions"] = parts });
+        var rendered = count == 1 ? [renderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts })] : renderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts });
         foreach (var value in rendered)
         {
-            if (colLength != undefined && value.Length > colLength)
+            if (colLength != null && value.Length > colLength)
             {
                 throw new ValidationError($"sequence value exceeds column length {(colLength)}: {(value.Length)} chars rendered by pattern \"{(pattern.source)}\"");
             }
@@ -850,7 +850,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method distinctAuditActors — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<AuditActorListFrame> DistinctAuditActors(EntityClass entity, AuditActorPageFrame? opts = null)
+    public async global::System.Threading.Tasks.Task<AuditActorListFrame> DistinctAuditActors(global::System.Type entity, AuditActorPageFrame? opts = null)
     {
         var meta = getEntityPersistenceMeta(entity);
         var actorCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(Object.values(meta.columns).FindAll(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.CREATED_BY || ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.UPDATED_BY || ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("deletableType") == DeletableFieldType.DELETED_BY), c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")));
@@ -885,11 +885,11 @@ public sealed class Repository
        ORDER BY grp ASC, label ASC
        LIMIT $2 OFFSET $3", [search, pageSize, (page - 1) * pageSize]);
         var rows = r.rows ?? [];
-        return new global::PrimeBrick.Core.ExtJsonObject { ["items"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, row => new AuditActorItemFrame { value = String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("value")), label = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label") == null || ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label") == undefined ? String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("value")) : String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label")), group = global::System.Convert.ToDouble(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("group")) })), ["total"] = rows.Count != 0 ? new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)rows[0]).GetOrNull("total")) : global::System.Numerics.BigInteger.Zero };
+        return new global::PrimeBrick.Core.ExtJsonObject { ["items"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, row => new AuditActorItemFrame { value = String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("value")), label = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label") == null || ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label") == null ? String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("value")) : String(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("label")), group = global::System.Convert.ToDouble(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("group")) })), ["total"] = rows.Count != 0 ? new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)rows[0]).GetOrNull("total")) : global::System.Numerics.BigInteger.Zero };
     }
 
     /// <summary>Converted from the reference method truncate — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task Truncate(EntityClass entity, TruncateOptionsFrame? options = null)
+    public async global::System.Threading.Tasks.Task Truncate(global::System.Type entity, TruncateOptionsFrame? options = null)
     {
         var table = getQualifiedTableName(entity);
         var flags = $"{(options?.restartIdentity is not null ? " RESTART IDENTITY" : "")}{(options?.cascade is not null ? " CASCADE" : "")}";
@@ -897,7 +897,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method add — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(EntityClass entity, Partial<object?, object?> row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(global::System.Type entity, Partial<object?, object?> row, WriteOptions<object?> options)
         where TEntity : notnull
     {
         var meta = getEntityPersistenceMeta(entity);
@@ -914,7 +914,7 @@ public sealed class Repository
         var seqCols = this.seqBoundColumns(meta);
         if (seqCols.Count > 0)
         {
-            if (actor == undefined)
+            if (actor == null)
             {
                 throw new ValidationError($"add: seq-bound write on {(meta.entityClassName)} requires options.actor — the counter claim is audited");
             }
@@ -925,7 +925,7 @@ public sealed class Repository
             await this.resolveSeqColumns(this.db, meta, (global::PrimeBrick.Core.ExtJsonObject)row!, "create", actor);
         }
         var rec = (global::PrimeBrick.Core.ExtJsonObject)row!;
-        var keys = Object.keys(rec).FindAll(k => rec[k] != undefined);
+        var keys = Object.keys(rec).FindAll(k => rec[k] != null);
         if (pk is not null && ((global::PrimeBrick.Core.ExtJsonObject)meta.columns[pk.sqlName]).GetOrNull("usePostgresIdentity"))
         {
             keys = keys.FindAll(k => k != pk!.propertyKey);
@@ -952,14 +952,14 @@ public sealed class Repository
             {
                 throw new FleSubjectRequiredError($"add: {(meta.entityClassName)} declares secured fields but has no uuid column — the key subject cannot exist");
             }
-            if (rec[((global::PrimeBrick.Core.ExtJsonObject)uidColMeta).GetOrNull("propertyKey")] == undefined)
+            if (rec[((global::PrimeBrick.Core.ExtJsonObject)uidColMeta).GetOrNull("propertyKey")] == null)
             {
                 rec[((global::PrimeBrick.Core.ExtJsonObject)uidColMeta).GetOrNull("propertyKey")] = newUuidV7();
                 keys = [((global::PrimeBrick.Core.ExtJsonObject)uidColMeta).GetOrNull("propertyKey"), .. keys.FindAll(k => k != ((global::PrimeBrick.Core.ExtJsonObject)uidColMeta).GetOrNull("propertyKey"))];
             }
         }
         var uidCol = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName") == "uuid");
-        if (uidCol is not null && rec[((global::PrimeBrick.Core.ExtJsonObject)uidCol).GetOrNull("propertyKey")] != undefined)
+        if (uidCol is not null && rec[((global::PrimeBrick.Core.ExtJsonObject)uidCol).GetOrNull("propertyKey")] != null)
         {
             AssertUuidV7Value(meta.entityClassName, ((global::PrimeBrick.Core.ExtJsonObject)uidCol).GetOrNull("propertyKey"), rec[((global::PrimeBrick.Core.ExtJsonObject)uidCol).GetOrNull("propertyKey")]);
         }
@@ -989,7 +989,7 @@ public sealed class Repository
             @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
             attemptedParam.set(k, $"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
         }
-        if (auditable && actor != undefined)
+        if (auditable && actor != null)
         {
             var createdAtCol = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.CREATED_AT);
             var createdByCol = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.CREATED_BY);
@@ -1079,12 +1079,12 @@ SELECT ins.* FROM ins WHERE NOT EXISTS (SELECT 1 FROM raised)";
         }
         var result = await this.db.query(sql, values);
         var insertedRawRow = (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)result.rows)[0]!;
-        var inserted = insertedRawRow is not null ? hydrateEntityRow(meta, insertedRawRow, ret.rowKeyToSqlName) : undefined;
+        var inserted = insertedRawRow is not null ? hydrateEntityRow(meta, insertedRawRow, ret.rowKeyToSqlName) : null;
         if (inserted is null && reporting)
         {
             throw new DuplicateRecordError($"add: unique constraint violation on {(meta.entityClassName)} — conflicting row not identifiable");
         }
-        var insertedRecord = inserted is not null ? RemapReturningRow(inserted, ret.rowKeyToSqlName) : undefined;
+        var insertedRecord = inserted is not null ? RemapReturningRow(inserted, ret.rowKeyToSqlName) : null;
         SealedExtValues? fleSealed;
         if (insertedRecord is not null && fleSecured.Count > 0)
         {
@@ -1094,7 +1094,7 @@ SELECT ins.* FROM ins WHERE NOT EXISTS (SELECT 1 FROM raised)";
             await writeExtRow(new global::PrimeBrick.Core.ExtJsonObject { ["schema"] = meta.tableSchema, ["tableName"] = options.tableName ?? meta.tableName, ["subject"] = subject, ["sealed"] = fleSealed, ["execute"] = execute });
             ramIndexWriteThrough(meta.tableSchema, options.tableName ?? meta.tableName, subject, Object.fromEntries(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fleSecured, s => [s.propertyKey, s.value]))), global::System.Numerics.BigInteger.One);
         }
-        if (insertedRecord is not null && auditable && options.audit is not null && pk is not null && actor != undefined)
+        if (insertedRecord is not null && auditable && options.audit is not null && pk is not null && actor != null)
         {
             var entityId = AuditEntityId(insertedRecord);
             var entityUuid = insertedRecord["uuid"] ?? "";
@@ -1103,7 +1103,7 @@ SELECT ins.* FROM ins WHERE NOT EXISTS (SELECT 1 FROM raised)";
             {
                 foreach (var (prop, cipher) in fleSealed.byPropertyKey)
                 {
-                    delta[prop] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = undefined, ["new"] = cipher };
+                    delta[prop] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = null, ["new"] = cipher };
                 }
             }
             ApplyWriteOnlyAuditDelta(meta, delta, Object.keys((global::PrimeBrick.Core.ExtJsonObject)row!));
@@ -1114,11 +1114,11 @@ SELECT ins.* FROM ins WHERE NOT EXISTS (SELECT 1 FROM raised)";
             var safe = eventSafeRecord(insertedRecord);
             this.emitEntityEvent(entity, meta, options, new global::PrimeBrick.Core.ExtJsonObject { ["action"] = "create", ["uuid"] = insertedRecord["uuid"] ?? "", ["version"] = insertedRecord["version"] ?? global::System.Numerics.BigInteger.One, ["before"] = null, ["after"] = insertedRecord, ["delta"] = calculateDelta(new global::PrimeBrick.Core.ExtJsonObject {  }, safe) });
         }
-        return inserted == undefined ? undefined : finalizeReturningRow(meta, ret, inserted);
+        return inserted == null ? null : finalizeReturningRow(meta, ret, inserted);
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity>(EntityClass entity, Partial<object?, object?> row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity>(global::System.Type entity, Partial<object?, object?> row, WriteOptions<object?> options)
         where TEntity : notnull
     {
         return await Add<TEntity, TEntity>(entity, row, options);
@@ -1166,16 +1166,16 @@ guard AS (
     {
         if (defaultSql is null)
         {
-            return undefined;
+            return null;
         }
         var s = defaultSql.trim();
-        return new global::System.Text.RegularExpressions.Regex("^'(?:[^']|'')*'$|^-?\\d+(\\.\\d+)?$|^(true|false|null)$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(s) ? s : undefined;
+        return new global::System.Text.RegularExpressions.Regex("^'(?:[^']|'')*'$|^-?\\d+(\\.\\d+)?$|^(true|false|null)$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(s) ? s : null;
     }
 
     /// <summary>Converted from the reference method conflictErrCode — see the reference documentation in the source module.</summary>
-    private string ConflictErrCode(EntityClass entity, EntityPersistenceMeta meta, string deletedRef, string constraintRef)
+    private string ConflictErrCode(global::System.Type entity, EntityPersistenceMeta meta, string deletedRef, string constraintRef)
     {
-        var rev = getRelationFacet(entity) != undefined ? $" WHEN {(constraintRef)} = {(EscapeLiteral($"{(meta.tableName)}_pair_uq_reversed"))} THEN 'ERR11'" : "";
+        var rev = getRelationFacet(entity) != null ? $" WHEN {(constraintRef)} = {(EscapeLiteral($"{(meta.tableName)}_pair_uq_reversed"))} THEN 'ERR11'" : "";
         return $"CASE{(rev)} WHEN {(deletedRef)} IS NULL THEN 'ERR04' ELSE 'ERR05' END";
     }
 
@@ -1203,10 +1203,10 @@ guard AS (
     }
 
     /// <summary>Converted from the reference method uniqueConflictPredicates — see the reference documentation in the source module.</summary>
-    private global::System.Collections.Generic.List<ConflictPredicateFrame> UniqueConflictPredicates(EntityClass entity, EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string> attemptedParam, global::System.Collections.Generic.List<string>? conflictKeys)
+    private global::System.Collections.Generic.List<ConflictPredicateFrame> UniqueConflictPredicates(global::System.Type entity, EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string> attemptedParam, global::System.Collections.Generic.List<string>? conflictKeys)
     {
         var groups = this.uniqueConflictGroups(meta);
-        if (conflictKeys != undefined)
+        if (conflictKeys != null)
         {
             var wanted = new OrderedSet<string>();
             foreach (var pk in conflictKeys)
@@ -1235,7 +1235,7 @@ guard AS (
             var bindable = true;
             foreach (var c in ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"))
             {
-                var @ref = attemptedParam.get(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")) ?? this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql") is not null ? undefined : "NULL";
+                var @ref = attemptedParam.get(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")) ?? this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql") is not null ? null : "NULL";
                 if (@ref is null)
                 {
                     bindable = false;
@@ -1249,7 +1249,7 @@ guard AS (
                 refs.Add(nullsNotDistinct ? $"t.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")))} IS NOT DISTINCT FROM {(@ref)}" : $"t.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")))} IS NOT DISTINCT FROM {(@ref)} AND {(@ref)} IS NOT NULL");
                 keyRefs.Add(new KeyRefFrame { sqlName = ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName"), @ref = @ref });
             }
-            if (bindable && spec?.where != undefined)
+            if (bindable && spec?.where != null)
             {
                 var terms = this.parseEqualityLiteralWhereTerms(spec.where, meta);
                 if (terms == null)
@@ -1261,7 +1261,7 @@ guard AS (
                     foreach (var term in terms)
                     {
                         var col = meta.columns[term.sqlName]!;
-                        var @ref = attemptedParam.get(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ?? this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? undefined : "NULL";
+                        var @ref = attemptedParam.get(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ?? this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? null : "NULL";
                         if (@ref is null)
                         {
                             bindable = false;
@@ -1277,13 +1277,13 @@ guard AS (
             }
         }
         var rel = getRelationFacet(entity);
-        if (rel != undefined)
+        if (rel != null)
         {
-            var relRef = propKey => { var col = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == propKey); if (col is null) { return undefined; } var @ref = attemptedParam.get(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ?? this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? undefined : "NULL"; if (@ref is null || @ref == "NULL") { return undefined; } return new KeyRefFrame { sqlName = ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName"), @ref = @ref };};
+            var relRef = propKey => { var col = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == propKey); if (col is null) { return null; } var @ref = attemptedParam.get(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ?? this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? null : "NULL"; if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName"), @ref = @ref };};
             var p = relRef(rel.parent_field);
             var c = relRef(rel.child_field);
-            var t = rel.type_field != undefined ? relRef(rel.type_field) : undefined;
-            if (p is not null && c is not null && (rel.type_field == undefined || t != undefined))
+            var t = rel.type_field != null ? relRef(rel.type_field) : null;
+            if (p is not null && c is not null && (rel.type_field == null || t != null))
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
                 var typeClause = t is not null ? $" AND t.{(quoteIdent(t.sqlName))} IS NOT DISTINCT FROM {(t.@ref)}" : "";
@@ -1296,10 +1296,10 @@ guard AS (
     }
 
     /// <summary>Converted from the reference method bulkConflictPredicates — see the reference documentation in the source module.</summary>
-    private global::System.Collections.Generic.List<BulkConflictPredicateFrame> BulkConflictPredicates(EntityClass entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<string> payloadProps, string tmpName, global::System.Collections.Generic.List<string>? conflictKeys)
+    private global::System.Collections.Generic.List<BulkConflictPredicateFrame> BulkConflictPredicates(global::System.Type entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<string> payloadProps, string tmpName, global::System.Collections.Generic.List<string>? conflictKeys)
     {
         var groups = this.uniqueConflictGroups(meta);
-        if (conflictKeys != undefined)
+        if (conflictKeys != null)
         {
             var wanted = new OrderedSet<string>();
             foreach (var pk in conflictKeys)
@@ -1328,7 +1328,7 @@ guard AS (
             var bindable = true;
             foreach (var c in ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"))
             {
-                var @ref = inPayload.Contains(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")) ? $"tmp.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")))}" : (this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql") is not null ? undefined : "NULL");
+                var @ref = inPayload.Contains(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")) ? $"tmp.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")))}" : (this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("defaultSql") is not null ? null : "NULL");
                 if (@ref is null || @ref == "NULL" && !nullsNotDistinct)
                 {
                     bindable = false;
@@ -1336,7 +1336,7 @@ guard AS (
                 }
                 refs.Add(nullsNotDistinct ? $"t.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")))} IS NOT DISTINCT FROM {(@ref)}" : $"t.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName")))} IS NOT DISTINCT FROM {(@ref)} AND {(@ref)} IS NOT NULL");
             }
-            if (bindable && spec?.where != undefined)
+            if (bindable && spec?.where != null)
             {
                 var terms = this.parseEqualityLiteralWhereTerms(spec.where, meta);
                 if (terms == null)
@@ -1348,7 +1348,7 @@ guard AS (
                     foreach (var term in terms)
                     {
                         var col = meta.columns[term.sqlName]!;
-                        var @ref = inPayload.Contains(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ? $"tmp.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName")))}" : (this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? undefined : "NULL");
+                        var @ref = inPayload.Contains(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ? $"tmp.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName")))}" : (this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? null : "NULL");
                         if (@ref is null)
                         {
                             bindable = false;
@@ -1364,16 +1364,16 @@ guard AS (
             }
         }
         var rel = getRelationFacet(entity);
-        if (rel != undefined)
+        if (rel != null)
         {
-            var relRef = propKey => { var col = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == propKey); if (col is null) { return undefined; } var @ref = inPayload.Contains(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ? $"tmp.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName")))}" : (this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? undefined : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : undefined;};
+            var relRef = propKey => { var col = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("propertyKey")) ? $"tmp.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName")))}" : (this.constantDefaultSql(((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql")) ?? ((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("defaultSql") is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
             var pCol = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == rel.parent_field);
             var cCol = Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == rel.child_field);
-            var tCol = rel.type_field != undefined ? Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == rel.type_field) : undefined;
+            var tCol = rel.type_field != null ? Object.values(meta.columns).find(c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey") == rel.type_field) : null;
             var pRef = relRef(rel.parent_field);
             var cRef = relRef(rel.child_field);
-            var tRef = rel.type_field != undefined ? relRef(rel.type_field) : undefined;
-            if (pCol is not null && cCol is not null && pRef is not null && cRef is not null && (rel.type_field == undefined || tCol is not null && tRef is not null))
+            var tRef = rel.type_field != null ? relRef(rel.type_field) : null;
+            if (pCol is not null && cCol is not null && pRef is not null && cRef is not null && (rel.type_field == null || tCol is not null && tRef is not null))
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
                 var typeClause = tCol is not null && tRef is not null ? $" AND t.{(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)tCol).GetOrNull("sqlName")))} IS NOT DISTINCT FROM {(tRef)}" : "";
@@ -1429,7 +1429,7 @@ public static class RepositoryOps
     /// <summary>
     /// Converted from the reference export buildReturningClause — undocumented in the reference source.
     /// </summary>
-    public static ReturningClauseFrame BuildReturningClause(EntityClass entity, global::System.Collections.Generic.List<FieldProjector>? fields = null)
+    public static ReturningClauseFrame BuildReturningClause(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null)
     {
         var meta = getEntityPersistenceMeta(entity);
         var pk = FindPkColumn(meta);
@@ -1550,7 +1550,7 @@ public static class RepositoryOps
 
     private static bool HasSurrogateId(ReturnType<object?> meta)
     {
-        return meta.columns["id"] != undefined;
+        return meta.columns["id"] != null;
     }
 
     private static void AssertUuidV7Value(string entityName, string propertyKey, object? value)
@@ -1566,7 +1566,7 @@ public static class RepositoryOps
         foreach (var r in records)
         {
             var v = r["id"];
-            if (v != undefined && v != null)
+            if (v != null && v != null)
             {
                 return v;
             }
@@ -1602,7 +1602,7 @@ public static class RepositoryOps
             return null;
         }
         var versionValue = payload[versionCol.propertyKey];
-        if (versionValue == undefined || versionValue == null)
+        if (versionValue == null || versionValue == null)
         {
             throw new MissingVersionError($"Auditable entity write requires a 'version' field; entity {(entityClassName)} is auditable but no version was provided.");
         }
@@ -1636,7 +1636,7 @@ public static class RepositoryOps
 
     private static void AssertWriteActor(ReturnType<object?> meta, object? actor)
     {
-        if (isAuditableEntity(meta) && actor == undefined)
+        if (isAuditableEntity(meta) && actor == null)
         {
             throw new ValidationError($"Write on auditable entity {(meta.entityClassName)} requires options.actor — audit columns cannot be stamped without it");
         }
@@ -1651,12 +1651,12 @@ public static class RepositoryOps
             {
                 if (delta.ContainsKey(key))
                 {
-                    delta[key] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = undefined, ["new"] = undefined };
+                    delta[key] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = null, ["new"] = null };
                 }
             }
             if (touchedProps.includes(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")) && !delta.ContainsKey(((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")))
             {
-                delta[((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = undefined, ["new"] = undefined };
+                delta[((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("propertyKey")] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = null, ["new"] = null };
             }
         }
     }
