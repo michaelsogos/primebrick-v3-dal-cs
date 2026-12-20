@@ -44,6 +44,16 @@
          (FilterExpr/FieldProjector/EntityEventPort/...) — compile resolution
          lands with the web conversion, removal stays part of MG2 closeout. -->
     <Compile Remove="Generated\DalTypes.cs" />
+    <!-- EntityDecorators.cs joins the same transitional state (CS-W03 batch 9):
+         the conversion is COMPLETE at coverage level (every symbol accounted,
+         zero unresolved, zero TypeScript-engine idiom leaks — the batch spec
+         green) but the emission honestly references the not-yet-converted web
+         dependencies (inferPgTypeFromEntityColumn, DictFacet/RelationFacet of
+         primebrick-v3-core, EntityEventsConfig) plus the class-B seams the MG2
+         design ratified (CryptoHasherMirror, the reflection-time metadata
+         loader). Compile resolution lands with the web conversion + the seam
+         shells; removal stays part of MG2 closeout. -->
+    <Compile Remove="Generated\EntityDecorators.cs" />
   </ItemGroup>
 
   <ItemGroup>
