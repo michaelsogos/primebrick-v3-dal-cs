@@ -381,13 +381,13 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
-    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, EntityWriteAction action, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> items, int affected)
+    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, string action, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> items, int affected)
     {
         if (affected == 0)
         {
             return;
         }
-        if (!entityEventsEnabled(meta.events, action))
+        if (!global::PrimeBrick.Dal.Pg.EntityEvents.EntityEventsEnabled(meta.events, action))
         {
             return;
         }
@@ -495,7 +495,7 @@ public sealed class Repository
     {
         var q = buildSelectQuery(new SelectQueryInput { entity = entity, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, exists = true });
         var r = await this.db.query(q.text, q.values);
-        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!).exists == true;
+        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!).exists is true;
     }
 
     /// <summary>Converted from the reference method findByPage — see the reference documentation in the source module.</summary>
@@ -703,7 +703,7 @@ public sealed class Repository
         global::System.Numerics.BigInteger? max_value = null;
         foreach (var r in scan.rows)
         {
-            var m = ((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("m");
+            var m = (global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("m");
             var n = global::System.Numerics.BigInteger.Parse(m[seqIdx - 1], global::System.Globalization.CultureInfo.InvariantCulture);
             in_use += global::System.Numerics.BigInteger.One;
             if (max_value == null || n > max_value)
@@ -770,7 +770,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method enforceSecuredUniqueness — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task EnforceSecuredUniqueness(global::System.Type entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<SecuredWriteValue> secured, string? excludeUuid = null)
     {
-        var uniqueWrites = secured.FindAll(s => { var colMeta = meta.columns[s.sqlName]; return colMeta?.fieldSecured == true && colMeta?.isUnique == true && colMeta?.securedHot == true;});
+        var uniqueWrites = secured.FindAll(s => { var colMeta = meta.columns[s.sqlName]; return colMeta?.fieldSecured is true && colMeta?.isUnique is true && colMeta?.securedHot is true;});
         if (uniqueWrites.Count == 0)
         {
             return;
@@ -779,7 +779,7 @@ public sealed class Repository
         {
             throw new FleCustodyNotConfiguredError($"secured uniqueness enforcement on {(meta.entityClassName)} requires the custody port — writes fail closed, never skip the check");
         }
-        var hotCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(Object.values(meta.columns).FindAll(c => c.fieldSecured == true && c.securedHot == true), c => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = c.propertyKey, ["sqlName"] = c.sqlName, ["pgType"] = c.pgType ?? c.inferredPgType }));
+        var hotCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(Object.values(meta.columns).FindAll(c => c.fieldSecured is true && c.securedHot is true), c => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = c.propertyKey, ["sqlName"] = c.sqlName, ["pgType"] = c.pgType ?? c.inferredPgType }));
         await assertSecuredUniqueValues(new AssertSecuredUniqueInput { schema = meta.tableSchema, tableName = meta.tableName, entityApiName = entityApiName(entity), indexColumns = hotCols, checks = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniqueWrites, s => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = s.propertyKey, ["sqlName"] = s.sqlName, ["pgType"] = meta.columns[s.sqlName]?.pgType ?? meta.columns[s.sqlName]?.inferredPgType, ["value"] = s.value, ["excludeUuid"] = excludeUuid })), deletable = Object.values(meta.columns).some(c => c.deletableType == DeletableFieldType.DELETED_AT), custody = this.fleCustody, execute = (sql, @params) => this.db.query(sql, @params) });
     }
 
@@ -1055,7 +1055,7 @@ public sealed class Repository
         foreach (var g in groups)
         {
             var spec = specByName.MapGetOrNull(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("name"));
-            var nullsNotDistinct = spec?.nullsNotDistinct == true;
+            var nullsNotDistinct = spec?.nullsNotDistinct is true;
             global::System.Collections.Generic.List<string> refs = [];
             global::System.Collections.Generic.List<KeyRefFrame> keyRefs = [];
             var bindable = true;
@@ -1149,7 +1149,7 @@ public sealed class Repository
         foreach (var g in groups)
         {
             var spec = specByName.MapGetOrNull(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("name"));
-            var nullsNotDistinct = spec?.nullsNotDistinct == true;
+            var nullsNotDistinct = spec?.nullsNotDistinct is true;
             global::System.Collections.Generic.List<string> refs = [];
             var bindable = true;
             foreach (var c in ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"))
@@ -1249,7 +1249,7 @@ public static class RepositoryOps
     /// </summary>
     public static bool IsAuditableEntity(ReturnType<object?> meta)
     {
-        return meta.isAuditable == true || Object.values(meta.columns).some(c => c.isAuditable);
+        return meta.isAuditable is true || Object.values(meta.columns).some(c => c.isAuditable);
     }
 
     /// <summary>
@@ -1472,7 +1472,7 @@ public static class RepositoryOps
                     delta[key] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = null, ["new"] = null };
                 }
             }
-            if (touchedProps.includes(c.propertyKey) && !delta.ContainsKey(c.propertyKey))
+            if (touchedProps.Contains(c.propertyKey) && !delta.ContainsKey(c.propertyKey))
             {
                 delta[c.propertyKey] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = null, ["new"] = null };
             }
