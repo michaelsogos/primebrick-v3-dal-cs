@@ -52,7 +52,6 @@
          design ratified (CryptoHasherMirror, the reflection-time metadata
          loader). Compile resolution lands with the web conversion + the seam
          shells; removal stays part of MG2 closeout. -->
-    <Compile Remove="Generated\EntityDecorators.cs" />
   </ItemGroup>
 
   <ItemGroup>
