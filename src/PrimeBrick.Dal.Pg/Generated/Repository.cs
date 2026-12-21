@@ -628,7 +628,7 @@ public sealed class Repository
         }
         var hasDeletedAt = ((global::PrimeBrick.Core.ExtJsonObject)(await q.query("SELECT count(*)::int AS n FROM information_schema.columns\n        WHERE table_schema = $1 AND table_name = $2 AND column_name = 'deleted_at'", [schema, table])).rows[0]!).GetOrNull("n") > 0;
         global::System.Func<string, string> esc = t => new global::System.Text.RegularExpressions.Regex("[.*+?^${}()|[\\]\\\\]").Replace(t, "\\$&");
-        global::System.Collections.Generic.Dictionary<string, string> DATE_W = new global::PrimeBrick.Core.ExtJsonObject { ["yyyy"] = "4", ["yy"] = "2", ["MM"] = "2", ["dd"] = "2", ["q"] = "1" };
+        global::System.Collections.Generic.Dictionary<string, string> DATE_W = new global::System.Collections.Generic.Dictionary<string, string> { ["yyyy"] = "4", ["yy"] = "2", ["MM"] = "2", ["dd"] = "2", ["q"] = "1" };
         var seqIdx = 0;
         var sezIdx = new global::System.Collections.Generic.Dictionary<string, double>();
         var groups = 0;
@@ -829,11 +829,11 @@ public sealed class Repository
     /// <summary>Converted from the reference method mergeSequencePartitions — see the reference documentation in the source module.</summary>
     private SequencePartitions MergeSequencePartitions(SequenceRowSpec spec, SequencePartitions partitions)
     {
-        global::System.Collections.Generic.Dictionary<string, string> merged = new global::System.Collections.Generic.Dictionary<string, string>();
-        foreach (var slot in ["sez", "sez2", "sez3"])
+        global::System.Collections.Generic.Dictionary<string, string> merged = new global::System.Collections.Generic.Dictionary<string, string> {  };
+        foreach (var slot in new string[] { "sez", "sez2", "sez3" })
         {
             var owned = spec[slot];
-            var given = partitions[slot];
+            var given = partitions.MapGetOrNull((string)slot!);
             if (owned != null)
             {
                 if (given != null && given != owned)
@@ -1267,7 +1267,7 @@ public static partial class RepositoryOps
     private static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(ReturnType<object?> meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
     {
         global::System.Collections.Generic.List<SqlLiteralPair> @out = [];
-        foreach (var (field, value) in reasons ?? new global::PrimeBrick.Core.ExtJsonObject {  })
+        foreach (var (field, value) in reasons ?? new global::System.Collections.Generic.Dictionary<string, string?>())
         {
             var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.reasonOf == field);
             if (col is null)
@@ -1312,7 +1312,7 @@ public static partial class RepositoryOps
     {
         foreach (var r in records)
         {
-            var v = r["id"];
+            var v = r.MapGetOrNull((string)"id"!)!;
             if (v != null && v != null)
             {
                 return v;
