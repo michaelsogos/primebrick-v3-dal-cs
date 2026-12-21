@@ -531,7 +531,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceAllocateOn — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SeqAllocationFrame> SequenceAllocateOn(Queryable q, SeqAllocateSpec spec)
     {
-        if (!Number.isInteger(spec.count) || spec.count < 1)
+        if (!global::System.Double.IsInteger(spec.count) || spec.count < 1)
         {
             throw new ValidationError($"sequenceAllocate: count must be a positive integer, got {(spec.count)}");
         }
