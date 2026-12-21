@@ -1057,7 +1057,7 @@ public static class EntityDecorators
                     reg.defaultSql = "1";
                 }
             }
-            var inferredPgType = inferPgTypeFromEntityColumn(new EntityColumnTypeHints { sqlName = reg.sqlName, propertyKey = propertyKey, isKey = reg.isKey, explicitPgType = reg.pgType, length = reg.length, precision = reg.precision, scale = reg.scale, auditableType = reg.auditableType, deletableType = reg.deletableType, synchronizableType = reg.synchronizableType, keyGenerated = reg.keyGenerated, jsType = reg.jsType });
+            var inferredPgType = global::PrimeBrick.Dal.Pg.EntityTsToPg.InferPgTypeFromEntityColumn(new EntityColumnTypeHints { sqlName = reg.sqlName, propertyKey = propertyKey, isKey = reg.isKey, explicitPgType = reg.pgType, length = reg.length, precision = reg.precision, scale = reg.scale, auditableType = reg.auditableType, deletableType = reg.deletableType, synchronizableType = reg.synchronizableType, keyGenerated = reg.keyGenerated, jsType = reg.jsType });
             if (reg.defaultSql == null && inferredPgType == "uuid" && (reg.isKey || reg.isUnique && reg.uniques == null))
             {
                 reg.defaultSql = ColumnDefault.UUID_V7_DEFAULT_GENERATED;
