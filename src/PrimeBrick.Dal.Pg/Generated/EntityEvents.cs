@@ -121,7 +121,7 @@ public static class EntityEvents
         {
             return true;
         }
-        return !((global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)cfg).GetOrNull("except") ?? []).Contains(action);
+        return !global::System.Linq.Enumerable.Contains((global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)cfg).GetOrNull("except") ?? [], action);
     }
 
 }
