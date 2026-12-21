@@ -932,7 +932,7 @@ public static class EntityDecorators
         var table = m.tableName!;
         if (global::PrimeBrick.Dal.Pg.SchemaDomainOps.GetSchemaDomain() is not null)
         {
-            return $"\"{(global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(m))}\".\"{(table)}\"";
+            return $"\"{(global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(new EntitySchemaMeta { tableSchema = m.tableSchema, tableName = m.tableName }))}\".\"{(table)}\"";
         }
         if (m.tableSchema is not null)
         {
@@ -1036,7 +1036,7 @@ public static class EntityDecorators
         var fn = ctor;
         SyncImplicitEntityColumns(fn);
         var classMeta = Meta.MapGetOrNull(fn)!;
-        var effectiveSchema = global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(classMeta, tableSchema ?? "public");
+        var effectiveSchema = global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(new EntitySchemaMeta { tableSchema = classMeta.tableSchema, tableName = classMeta.tableName }, tableSchema ?? "public");
         var tableName = classMeta.tableName!;
         var entityClassName = fn.Name;
         global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>();
