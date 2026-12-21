@@ -45,6 +45,13 @@ public static class EntityMetaLoader
             if (member is not PropertyInfo && member is not FieldInfo) continue;
             var propertyKey = member.Name;
 
+            // calculated is the FIRST family in the fixture-canonical order —
+            // before key/column — the reference materialization applies it
+            // first so a later physical registration can only conflict by
+            // deliberate authoring (the refusal case measures exactly that).
+            var calculated = member.GetCustomAttribute<CalculatedAttribute>();
+            if (calculated is not null) EntityDecorators.RegisterCalculated(type, propertyKey, calculated);
+
             var key = member.GetCustomAttribute<KeyAttribute>();
             if (key is not null) EntityDecorators.RegisterKey(type, propertyKey, key);
 
@@ -83,12 +90,30 @@ public static class EntityMetaLoader
             var ownership = member.GetCustomAttribute<OwnershipEdgeAttribute>();
             if (ownership is not null) EntityDecorators.RegisterOwnershipEdge(type, propertyKey, ownership);
 
+            var partition = member.GetCustomAttribute<PartitionAttribute>();
+            if (partition is not null) EntityDecorators.RegisterPartition(type, propertyKey, partition);
+
+            var retention = member.GetCustomAttribute<RetentionAttribute>();
+            if (retention is not null) EntityDecorators.RegisterRetention(type, propertyKey, retention);
+
+            var index = member.GetCustomAttribute<IndexAttribute>();
+            if (index is not null) EntityDecorators.RegisterIndex(type, propertyKey, index);
+
             var reasonOf = member.GetCustomAttribute<ReasonOfAttribute>();
             if (reasonOf is not null) EntityDecorators.RegisterReasonOf(type, propertyKey, reasonOf);
         }
 
-        // class-level declarations after all property-level facets — @Entity
-        // last, the reference evaluation order.
+        // class-level declarations after all property-level facets — unique
+        // indexes repeatable, audit-trail, then @Entity last, the reference
+        // evaluation order.
+        foreach (var uniqueIndex in type.GetCustomAttributes<UniqueIndexAttribute>())
+        {
+            EntityDecorators.RegisterUniqueIndex(type, uniqueIndex);
+        }
+
+        var auditTrail = type.GetCustomAttribute<AuditTrailAttribute>();
+        if (auditTrail is not null) EntityDecorators.RegisterAuditTrail(type, auditTrail);
+
         var entity = type.GetCustomAttribute<EntityAttribute>();
         if (entity is not null) EntityDecorators.RegisterEntity(type, entity);
     }

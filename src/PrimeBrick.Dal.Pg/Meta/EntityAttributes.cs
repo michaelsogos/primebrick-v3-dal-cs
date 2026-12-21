@@ -41,6 +41,15 @@ public sealed class EntityAttribute : Attribute
 
     /// <summary>Mirror of `EntityOptions.schema`.</summary>
     public string? Schema { get; set; }
+
+    /// <summary>Mirror of `events:false` — the full opt-out half of the
+    /// `false | {except}` union. Mutually exclusive with EventsExcept by the
+    /// reference type; the registration never combines them.</summary>
+    public bool EventsDisabled { get; set; }
+
+    /// <summary>Mirror of `events:{except:[…]}` — the silenced write actions.
+    /// Attribute arrays carry the list verbatim; null means unauthored.</summary>
+    public string[]? EventsExcept { get; set; }
 }
 
 /// <summary>
@@ -322,4 +331,259 @@ public sealed class AuditableFieldAttribute : Attribute
 
     /// <summary>The auditable field type constant.</summary>
     public string What { get; }
+}
+
+/// <summary>
+/// Property-level partition-key declaration — mirror of `@Partition(opts?)`.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class PartitionAttribute : Attribute
+{
+    private string? _interval;
+    private bool? _keepTable;
+    private int? _premake;
+
+    /// <summary>Mirror of `PartitionOptions.interval` — pg_partman interval.</summary>
+    public string? Interval { get => _interval; set => _interval = value; }
+
+    /// <summary>Mirror of `PartitionOptions.keepTable` — presence caveat as Length.</summary>
+    public bool KeepTable { get => _keepTable ?? false; set => _keepTable = value; }
+
+    /// <summary>Mirror of `PartitionOptions.premake` — presence caveat as Length.</summary>
+    public int Premake { get => _premake ?? 0; set => _premake = value; }
+
+    internal string? IntervalOpt => _interval;
+    internal bool? KeepTableOpt => _keepTable;
+    internal int? PremakeOpt => _premake;
+}
+
+/// <summary>
+/// Property-level retention declaration — mirror of `@Retention(duration)`:
+/// marks the retention axis of a partitioned entity.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class RetentionAttribute : Attribute
+{
+    /// <summary>Mirror of the positional `@Retention(duration)`.</summary>
+    /// <param name="duration">The retention duration expression, verbatim.</param>
+    public RetentionAttribute(string duration) { Duration = duration; }
+
+    /// <summary>The retention duration expression.</summary>
+    public string Duration { get; }
+}
+
+/// <summary>
+/// Property-level index membership — mirror of the property form `@Index()`
+/// and `@Index(opts)`. Columns sharing the same `name` form a composite index.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class IndexAttribute : Attribute
+{
+    private string? _name;
+    private int? _order;
+    private string? _using;
+    private string? _opclass;
+    private string? _where;
+    private string? _sort;
+    private string? _nulls;
+
+    /// <summary>Mirror of `IndexOptions.name`.</summary>
+    public string? Name { get => _name; set => _name = value; }
+
+    /// <summary>Mirror of `IndexOptions.order` — presence caveat as Length.</summary>
+    public int Order { get => _order ?? 0; set => _order = value; }
+
+    /// <summary>Mirror of `IndexOptions.using`.</summary>
+    public string? Using { get => _using; set => _using = value; }
+
+    /// <summary>Mirror of `IndexOptions.opclass`.</summary>
+    public string? Opclass { get => _opclass; set => _opclass = value; }
+
+    /// <summary>Mirror of `IndexOptions.where`.</summary>
+    public string? Where { get => _where; set => _where = value; }
+
+    /// <summary>Mirror of `IndexOptions.sort`.</summary>
+    public string? Sort { get => _sort; set => _sort = value; }
+
+    /// <summary>Mirror of `IndexOptions.nulls`.</summary>
+    public string? Nulls { get => _nulls; set => _nulls = value; }
+
+    internal string? NameOpt => _name;
+    internal int? OrderOpt => _order;
+    internal string? UsingOpt => _using;
+    internal string? OpclassOpt => _opclass;
+    internal string? WhereOpt => _where;
+    internal string? SortOpt => _sort;
+    internal string? NullsOpt => _nulls;
+}
+
+/// <summary>
+/// Property-level calculated-column declaration — mirror of
+/// `@Calculated(expr, opts?)`: a SQL-projected read-only expression, never a
+/// physical column.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class CalculatedAttribute : Attribute
+{
+    private string? _sqlName;
+    private string? _pgType;
+    private bool? _nullable;
+
+    /// <summary>Mirror of the positional `@Calculated(expr)`.</summary>
+    /// <param name="expr">The SQL projection expression, verbatim.</param>
+    public CalculatedAttribute(string expr) { Expr = expr; }
+
+    /// <summary>The SQL projection expression.</summary>
+    public string Expr { get; }
+
+    /// <summary>Mirror of `CalculatedOptions.sqlName`.</summary>
+    public string? SqlName { get => _sqlName; set => _sqlName = value; }
+
+    /// <summary>Mirror of `CalculatedOptions.pgType`.</summary>
+    public string? PgType { get => _pgType; set => _pgType = value; }
+
+    /// <summary>Mirror of `CalculatedOptions.nullable` — presence caveat as Length.</summary>
+    public bool Nullable { get => _nullable ?? false; set => _nullable = value; }
+
+    internal string? SqlNameOpt => _sqlName;
+    internal string? PgTypeOpt => _pgType;
+    internal bool? NullableOpt => _nullable;
+}
+
+/// <summary>
+/// Class-level unique-index declaration — mirror of `@UniqueIndex(spec)`.
+/// Repeatable: one attribute per index.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = true)]
+public sealed class UniqueIndexAttribute : Attribute
+{
+    private string? _where;
+    private bool? _aliveOnly;
+    private bool? _nullsNotDistinct;
+
+    /// <summary>Mirror of the spec `name` — positional, mandatory in the reference.</summary>
+    /// <param name="name">The deterministic index name.</param>
+    public UniqueIndexAttribute(string name) { Name = name; }
+
+    /// <summary>The deterministic index name.</summary>
+    public string Name { get; }
+
+    /// <summary>Mirror of the spec `where` — partial-index predicate.</summary>
+    public string? Where { get => _where; set => _where = value; }
+
+    /// <summary>Mirror of the spec `aliveOnly` — presence caveat as Length.</summary>
+    public bool AliveOnly { get => _aliveOnly ?? false; set => _aliveOnly = value; }
+
+    /// <summary>Mirror of the spec `nullsNotDistinct` — presence caveat as Length.</summary>
+    public bool NullsNotDistinct { get => _nullsNotDistinct ?? false; set => _nullsNotDistinct = value; }
+
+    internal string? WhereOpt => _where;
+    internal bool? AliveOnlyOpt => _aliveOnly;
+    internal bool? NullsNotDistinctOpt => _nullsNotDistinct;
+}
+
+/// <summary>
+/// Class-level audit-trail declaration — mirror of `@AuditTrail(options?)`.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
+public sealed class AuditTrailAttribute : Attribute
+{
+    /// <summary>Mirror of `options.retention`.</summary>
+    public string? Retention { get; set; }
+}
+
+/// <summary>
+/// Property-level sequence-bound declaration — mirror of `@SequenceField(decl)`.
+/// step/start are bigints in the reference; attribute properties cannot carry
+/// bigint, so the decimal-string wire form carries them (exactly the shape the
+/// conformance documents use) and the registration parses — same bytes, same
+/// semantics.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class SequenceFieldAttribute : Attribute
+{
+    private string? _step;
+    private string? _start;
+    private string? _tz;
+
+    /// <summary>Mirror of the decl `pattern` — mandatory positional.</summary>
+    /// <param name="pattern">The sequence pattern, verbatim.</param>
+    public SequenceFieldAttribute(string pattern) { Pattern = pattern; }
+
+    /// <summary>The sequence pattern.</summary>
+    public string Pattern { get; }
+
+    /// <summary>Mirror of the decl `step` — decimal digits of the bigint.</summary>
+    public string? Step { get => _step; set => _step = value; }
+
+    /// <summary>Mirror of the decl `start` — decimal digits of the bigint.</summary>
+    public string? Start { get => _start; set => _start = value; }
+
+    /// <summary>Mirror of the decl `tz` — the IANA zone or null.</summary>
+    public string? Tz { get => _tz; set => _tz = value; }
+
+    internal string? StepOpt => _step;
+    internal string? StartOpt => _start;
+    internal string? TzOpt => _tz;
+}
+
+/// <summary>
+/// Property-level foreign-key declaration — mirror of `@ForeignKey(target, opts?)`.
+/// The reference carries a lazy class thunk; attributes carry the target Type
+/// directly and the registration wraps it in the thunk — the mirror is exact
+/// because the reference thunk never does anything but return the class.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class ForeignKeyAttribute : Attribute
+{
+    private string? _column;
+    private string? _onDelete;
+    private string? _onUpdate;
+    private string? _name;
+
+    /// <summary>Mirror of the positional `@ForeignKey(target)`.</summary>
+    /// <param name="target">The target entity type.</param>
+    public ForeignKeyAttribute(global::System.Type target) { Target = target; }
+
+    /// <summary>The target entity type.</summary>
+    public global::System.Type Target { get; }
+
+    /// <summary>Mirror of `ForeignKeyOptions.column`.</summary>
+    public string? Column { get => _column; set => _column = value; }
+
+    /// <summary>Mirror of `ForeignKeyOptions.onDelete`.</summary>
+    public string? OnDelete { get => _onDelete; set => _onDelete = value; }
+
+    /// <summary>Mirror of `ForeignKeyOptions.onUpdate`.</summary>
+    public string? OnUpdate { get => _onUpdate; set => _onUpdate = value; }
+
+    /// <summary>Mirror of `ForeignKeyOptions.name`.</summary>
+    public string? Name { get => _name; set => _name = value; }
+
+    internal string? ColumnOpt => _column;
+    internal string? OnDeleteOpt => _onDelete;
+    internal string? OnUpdateOpt => _onUpdate;
+    internal string? NameOpt => _name;
+}
+
+/// <summary>
+/// Class-level partition-child declaration — mirror of `@PartitionChildOf(opts)`:
+/// binds the entity as a child of a partitioned parent.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
+public sealed class PartitionChildOfAttribute : Attribute
+{
+    /// <summary>Mirror of `opts.parent` + `opts.ref` — both positional in spirit.</summary>
+    /// <param name="parent">The parent entity type.</param>
+    /// <param name="refField">The child-side reference column.</param>
+    public PartitionChildOfAttribute(global::System.Type parent, string refField) { Parent = parent; Ref = refField; }
+
+    /// <summary>The parent entity type.</summary>
+    public global::System.Type Parent { get; }
+
+    /// <summary>Mirror of `opts.ref` — the child-side reference column.</summary>
+    public string Ref { get; }
+
+    /// <summary>Mirror of `opts.parentRef` — the parent-side target column.</summary>
+    public string? ParentRef { get; set; }
 }
