@@ -1238,7 +1238,7 @@ public static class EntityDecorators
             }
             var propertyKey = propKey;
             var where = $"{(entityClassName)}.{(propertyKey)}";
-            var entry = columns.MapGetOrNull(reg.sqlName);
+            var entry = columns.MapGetOrNull(reg.sqlName)!;
             if (reg.seqBound != null)
             {
                 throw new TypeError($"{(where)}: @IanaOf cannot combine with @SequenceField — " + "a column is either sequence-generated or a user-picked zone, never both");
@@ -1257,7 +1257,7 @@ public static class EntityDecorators
             {
                 throw new TypeError($"{(where)}: @IanaOf(\"{(reg.ianaOf)}\") names no column on the entity class — " + "the partner is referenced by its class property name");
             }
-            var partnerEntry = columns.MapGetOrNull(partnerReg.sqlName);
+            var partnerEntry = columns.MapGetOrNull(partnerReg.sqlName)!;
             if (!partnerEntry.inferredPgType.StartsWith("timestamptz"))
             {
                 throw new TypeError($"{(where)}: @IanaOf partner \"{(reg.ianaOf)}\" must be a timestamptz instant column, " + $"got \"{(partnerEntry.inferredPgType)}\" — a wall-clock pick resolves to a UTC instant");
@@ -1279,7 +1279,7 @@ public static class EntityDecorators
             }
             var propertyKey = propKey;
             var where = $"{(entityClassName)}.{(propertyKey)}";
-            var entry = columns.MapGetOrNull(reg.sqlName);
+            var entry = columns.MapGetOrNull(reg.sqlName)!;
             if (reg.seqBound != null)
             {
                 throw new TypeError($"{(where)}: @ReasonOf cannot combine with @SequenceField — " + "a column is either sequence-generated or a user-captured reason, never both");
@@ -1402,7 +1402,7 @@ public static class EntityDecorators
             var o = reg.indexOpts;
             var name = o.name ?? $"{(tableName)}_{(reg.sqlName)}_idx";
             var g = indexGroups.MapGetOrNull(name) ?? new IndexGroupFrame { cols = [], @using = o.@using ?? "btree", opclass = o.opclass, where = o.where, with = o.with };
-            if (o.@using != null && o.@using != g.@using || o.where != null && o.where != g.where || o.opclass != null && o.opclass != g.opclass || o.with != null && (g.with == null || !global::System.Linq.Enumerable.All(o.with, __pair => { var k = __pair.Key; var v = __pair.Value; return v == g.with!.MapGetOrNull(k);}) || new global::System.Collections.Generic.List<string>(Spread.Enumerate(o.with).Keys).Count != new global::System.Collections.Generic.List<string>(Spread.Enumerate(g.with).Keys).Count))
+            if (o.@using != null && o.@using != g.@using || o.where != null && o.where != g.where || o.opclass != null && o.opclass != g.opclass || o.with != null && (g.with == null || !global::System.Linq.Enumerable.All(o.with, __pair => { var k = __pair.Key; var v = __pair.Value; return v == g.with!.MapGetOrNull(k)!;}) || new global::System.Collections.Generic.List<string>(Spread.Enumerate(o.with).Keys).Count != new global::System.Collections.Generic.List<string>(Spread.Enumerate(g.with).Keys).Count))
             {
                 throw new TypeError($"{(entityClassName)}.{(reg.sqlName)}: @Index group \"{(name)}\" has inconsistent using/opclass/where/with across its columns — declare them identically on every member");
             }
@@ -1425,7 +1425,7 @@ public static class EntityDecorators
             g.cols.Add(new IndexGroupColFrame { sqlName = reg.sqlName, order = o.order ?? 0, sort = o.sort, nulls = o.nulls });
             indexGroups[name] = g;
         }
-        var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups, __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.sort((a, b) => a.order - b.order || a.sqlName.localeCompare(b.sqlName)); return new IndexDeclFrame { name = name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = g.@using, opclass = g.opclass != null ? g.opclass : null, where = g.where != null ? g.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = g.with != null ? g.with : null };})) : null;
+        var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups, __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.SortChain((a, b) => a.order - b.order != 0 ? a.order - b.order : global::System.String.CompareOrdinal(a.sqlName, b.sqlName)); return new IndexDeclFrame { name = name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = g.@using, opclass = g.opclass != null ? g.opclass : null, where = g.where != null ? g.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = g.with != null ? g.with : null };})) : null;
         var indexSpecDecls = new global::System.Collections.Generic.Dictionary<string, IndexSpec>();
         foreach (var m in CollectMetaChain(ctor))
         {
@@ -1640,13 +1640,13 @@ public static class EntityDecorators
             {
                 foreach (var u in c.uniques)
                 {
-                    (groups.MapGetOrNull(u.name) ?? (groups[u.name] = new OrderedSet<string>()).MapGetOrNull(u.name)!).Add(c.sqlName);
+                    (groups.MapGetOrNull(u.name) ?? groups.MapSetChain(u.name, new OrderedSet<string>()).MapGetOrNull(u.name)!).Add(c.sqlName);
                 }
             }
             else
             {
                 var g = $"__single__:{(c.sqlName)}";
-                (groups.MapGetOrNull(g) ?? (groups[g] = new OrderedSet<string>()).MapGetOrNull(g)!).Add(c.sqlName);
+                (groups.MapGetOrNull(g) ?? groups.MapSetChain(g, new OrderedSet<string>()).MapGetOrNull(g)!).Add(c.sqlName);
             }
         }
         return groups;

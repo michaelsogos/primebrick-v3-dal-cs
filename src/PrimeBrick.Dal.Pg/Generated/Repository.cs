@@ -632,7 +632,7 @@ public sealed class Repository
         var seqIdx = 0;
         var sezIdx = new global::System.Collections.Generic.Dictionary<string, double>();
         var groups = 0;
-        var rx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(pattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { seqIdx = ++groups; return $"([0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}})"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!))}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } var v = spec[((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")]; if (v != null && v != null && v != "") { return esc(v); } sezIdx[((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")] = ++groups; return "([A-Za-z0-9][A-Za-z0-9_.\\-/]*)";}))) + "$";
+        var rx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(pattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { seqIdx = ++groups; return $"([0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}})"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!)!)}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } var v = spec[((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")]; if (v != null && v != null && v != "") { return esc(v); } sezIdx[((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")] = ++groups; return "([A-Za-z0-9][A-Za-z0-9_.\\-/]*)";}))) + "$";
         var qualified = $"\"{(schema)}\".\"{(table)}\"";
         var alive = hasDeletedAt ? " AND t.\"deleted_at\" IS NULL" : "";
         var slots = [.. pattern.sez_slots];
@@ -690,7 +690,7 @@ public sealed class Repository
             {
                 continue;
             }
-            var orx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(opattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { return $"[0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!))}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } return "[A-Za-z0-9][A-Za-z0-9_.\\-/]*";}))) + "$";
+            var orx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(opattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { return $"[0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!)!)}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } return "[A-Za-z0-9][A-Za-z0-9_.\\-/]*";}))) + "$";
             var hit = await q.query($"SELECT 1 FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)} LIMIT 1", [orx]);
             if (((global::System.Collections.Generic.List<object?>)hit.rows).Count > 0)
             {
@@ -948,7 +948,7 @@ public sealed class Repository
             var eq = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*=\\s*(true|false|-?\\d+(?:\\.\\d+)?|'(?:[^']|'')*')\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).exec(term);
             var bare = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).exec(term);
             var sqlName = (eq[1] ?? bare[1])?.ToLowerInvariant();
-            if (sqlName is null || meta.columns.MapGetOrNull(sqlName) is null)
+            if (sqlName is null || meta.columns.MapGetOrNull(sqlName)! is null)
             {
                 return null;
             }
@@ -967,7 +967,7 @@ public sealed class Repository
             foreach (var pk in conflictKeys)
             {
                 var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, pk);
-                if (meta.columns.MapGetOrNull(sqlName) is null)
+                if (meta.columns.MapGetOrNull(sqlName)! is null)
                 {
                     throw new UnknownColumnError($"add: conflictKeys — unknown column/property {(pk)}");
                 }
@@ -1015,7 +1015,7 @@ public sealed class Repository
                 {
                     foreach (var term in terms)
                     {
-                        var col = meta.columns.MapGetOrNull(term.sqlName)!;
+                        var col = meta.columns.MapGetOrNull(term.sqlName)!!;
                         var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
                         if (@ref is null)
                         {
@@ -1060,7 +1060,7 @@ public sealed class Repository
             foreach (var pk in conflictKeys)
             {
                 var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, pk);
-                if (meta.columns.MapGetOrNull(sqlName) is null)
+                if (meta.columns.MapGetOrNull(sqlName)! is null)
                 {
                     throw new UnknownColumnError($"addMany: conflictKeys — unknown column/property {(pk)}");
                 }
@@ -1102,7 +1102,7 @@ public sealed class Repository
                 {
                     foreach (var term in terms)
                     {
-                        var col = meta.columns.MapGetOrNull(term.sqlName)!;
+                        var col = meta.columns.MapGetOrNull(term.sqlName)!!;
                         var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(quoteIdent(col.sqlName))}" : this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
                         if (@ref is null)
                         {
@@ -1216,7 +1216,7 @@ public static class RepositoryOps
             var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
             foreach (var sqlName in [pk?.sqlName, "uuid", versionCol?.sqlName])
             {
-                if (sqlName is not null && meta.columns.MapGetOrNull(sqlName) is not null && !emittedSqlNames.Contains(sqlName))
+                if (sqlName is not null && meta.columns.MapGetOrNull(sqlName)! is not null && !emittedSqlNames.Contains(sqlName))
                 {
                     emit(sqlName, sqlName, false);
                 }
@@ -1305,7 +1305,7 @@ public static class RepositoryOps
 
     private static bool HasSurrogateId(ReturnType<object?> meta)
     {
-        return meta.columns.MapGetOrNull((string)"id"!) != null;
+        return meta.columns.MapGetOrNull((string)"id"!)! != null;
     }
 
     private static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>?> records)
