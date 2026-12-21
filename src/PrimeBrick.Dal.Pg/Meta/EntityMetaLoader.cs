@@ -57,6 +57,34 @@ public static class EntityMetaLoader
             {
                 EntityDecorators.RegisterUnique(type, propertyKey, unique);
             }
+
+            // round-1 families in the fixture-canonical order — field-secured,
+            // iana, ref, auditable, clone, deletable, ownership, reason. The
+            // order across families is contract (the fixture materializes in
+            // this exact sequence); within each the bodies are order-free.
+            var fieldSecured = member.GetCustomAttribute<FieldSecuredAttribute>();
+            if (fieldSecured is not null) EntityDecorators.RegisterFieldSecured(type, propertyKey, fieldSecured);
+
+            var ianaOf = member.GetCustomAttribute<IanaOfAttribute>();
+            if (ianaOf is not null) EntityDecorators.RegisterIanaOf(type, propertyKey, ianaOf);
+
+            var refAttr = member.GetCustomAttribute<RefAttribute>();
+            if (refAttr is not null) EntityDecorators.RegisterRef(type, propertyKey, refAttr);
+
+            var auditable = member.GetCustomAttribute<AuditableFieldAttribute>();
+            if (auditable is not null) EntityDecorators.RegisterAuditableField(type, propertyKey, auditable);
+
+            var clone = member.GetCustomAttribute<CloneFieldAttribute>();
+            if (clone is not null) EntityDecorators.RegisterCloneField(type, propertyKey, clone);
+
+            var deletable = member.GetCustomAttribute<DeletableFieldAttribute>();
+            if (deletable is not null) EntityDecorators.RegisterDeletableField(type, propertyKey, deletable);
+
+            var ownership = member.GetCustomAttribute<OwnershipEdgeAttribute>();
+            if (ownership is not null) EntityDecorators.RegisterOwnershipEdge(type, propertyKey, ownership);
+
+            var reasonOf = member.GetCustomAttribute<ReasonOfAttribute>();
+            if (reasonOf is not null) EntityDecorators.RegisterReasonOf(type, propertyKey, reasonOf);
         }
 
         // class-level declarations after all property-level facets — @Entity

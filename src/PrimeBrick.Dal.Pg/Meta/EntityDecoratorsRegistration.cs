@@ -126,6 +126,88 @@ public static partial class EntityDecorators
         }
     }
 
+    /// <summary>Mirror of the `@ReasonOf(parentField)` decorator body —
+    /// validation texts byte-exact, the oracle measures refusals.</summary>
+    public static void RegisterReasonOf(global::System.Type ctor, string propertyKey, ReasonOfAttribute attr)
+    {
+        var where = $"{ctor.Name}.{propertyKey}";
+        if (attr.ParentField is null || attr.ParentField.Trim() == "")
+        {
+            throw new TypeError($"{where}: @ReasonOf requires the parent field property name");
+        }
+        if (attr.ParentField == propertyKey)
+        {
+            throw new TypeError($"{where}: @ReasonOf cannot bind the column to itself");
+        }
+        TouchColumnForRegistration(ctor, propertyKey).reasonOf = attr.ParentField;
+    }
+
+    /// <summary>Mirror of the `@IanaOf(instantField)` decorator body.</summary>
+    public static void RegisterIanaOf(global::System.Type ctor, string propertyKey, IanaOfAttribute attr)
+    {
+        var where = $"{ctor.Name}.{propertyKey}";
+        if (attr.InstantField is null || attr.InstantField.Trim() == "")
+        {
+            throw new TypeError($"{where}: @IanaOf requires the instant partner property name");
+        }
+        if (attr.InstantField == propertyKey)
+        {
+            throw new TypeError($"{where}: @IanaOf cannot bind the column to itself");
+        }
+        TouchColumnForRegistration(ctor, propertyKey).ianaOf = attr.InstantField;
+    }
+
+    /// <summary>Mirror of the `@Ref(entity)` decorator body.</summary>
+    public static void RegisterRef(global::System.Type ctor, string propertyKey, RefAttribute attr)
+    {
+        TouchColumnForRegistration(ctor, propertyKey).refEntity = attr.Entity;
+    }
+
+    /// <summary>Mirror of the `@OwnershipEdge(entity)` decorator body.</summary>
+    public static void RegisterOwnershipEdge(global::System.Type ctor, string propertyKey, OwnershipEdgeAttribute attr)
+    {
+        TouchColumnForRegistration(ctor, propertyKey).ownershipEdge = attr.Entity;
+    }
+
+    /// <summary>Mirror of the `@CloneField(what?)` decorator body — the type
+    /// defaults to CLONED_FROM, nullable is forced true, only the CLONED_FROM
+    /// type sets the isClone flag.</summary>
+    public static void RegisterCloneField(global::System.Type ctor, string propertyKey, CloneFieldAttribute? attr = null)
+    {
+        var col = TouchColumnForRegistration(ctor, propertyKey);
+        var type = attr?.WhatOpt ?? CloneFieldType.CLONED_FROM;
+        col.cloneType = type;
+        col.nullable = true;
+        if (type == CloneFieldType.CLONED_FROM) col.isClone = true;
+    }
+
+    /// <summary>Mirror of the `@DeletableField(what?)` decorator body.</summary>
+    public static void RegisterDeletableField(global::System.Type ctor, string propertyKey, DeletableFieldAttribute? attr = null)
+    {
+        var col = TouchColumnForRegistration(ctor, propertyKey);
+        col.isDeletable = true;
+        col.deletableType = attr?.WhatOpt ?? DeletableFieldType.DELETED_AT;
+        col.nullable = true;
+    }
+
+    /// <summary>Mirror of the `@FieldSecured(opts?)` decorator body — each flag
+    /// copies only when strictly true, exactly like the reference.</summary>
+    public static void RegisterFieldSecured(global::System.Type ctor, string propertyKey, FieldSecuredAttribute? attr = null)
+    {
+        var col = TouchColumnForRegistration(ctor, propertyKey);
+        col.fieldSecured = true;
+        if (attr?.HotOpt is true) col.securedHot = true;
+        if (attr?.PersonalDataOpt is true) col.personalData = true;
+    }
+
+    /// <summary>Mirror of the `@AuditableField(what)` decorator body.</summary>
+    public static void RegisterAuditableField(global::System.Type ctor, string propertyKey, AuditableFieldAttribute attr)
+    {
+        var col = TouchColumnForRegistration(ctor, propertyKey);
+        col.isAuditable = true;
+        col.auditableType = attr.What;
+    }
+
     // ——— class-level registration ——————————————————————————————————
 
     /// <summary>Mirror of the `@Entity(tableName?, schemaOrOptions?)` decorator

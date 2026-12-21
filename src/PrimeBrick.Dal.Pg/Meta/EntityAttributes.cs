@@ -182,3 +182,144 @@ public sealed class UniqueAttribute : Attribute
     internal string? IndexNameOpt => _indexName;
     internal int? OrderPriorityOpt => _orderPriority;
 }
+
+/// <summary>
+/// Property-level reason-companion binding — mirror of `@ReasonOf(parentField)`:
+/// binds the reason column to its parent deletable field. Validation semantics
+/// (non-empty, never self-binding) live in the registration core.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class ReasonOfAttribute : Attribute
+{
+    /// <summary>Mirror of the positional `@ReasonOf(parentField)`.</summary>
+    /// <param name="parentField">The parent field property name, verbatim.</param>
+    public ReasonOfAttribute(string parentField) { ParentField = parentField; }
+
+    /// <summary>The parent field property name.</summary>
+    public string ParentField { get; }
+}
+
+/// <summary>
+/// Property-level iana-timezone binding — mirror of `@IanaOf(instantField)`:
+/// binds the timezone column to its instant partner. Validation semantics live
+/// in the registration core.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class IanaOfAttribute : Attribute
+{
+    /// <summary>Mirror of the positional `@IanaOf(instantField)`.</summary>
+    /// <param name="instantField">The instant partner property name, verbatim.</param>
+    public IanaOfAttribute(string instantField) { InstantField = instantField; }
+
+    /// <summary>The instant partner property name.</summary>
+    public string InstantField { get; }
+}
+
+/// <summary>
+/// Property-level ref-dictionary binding — mirror of `@Ref(entity)`.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class RefAttribute : Attribute
+{
+    /// <summary>Mirror of the positional `@Ref(entity)`.</summary>
+    /// <param name="entity">The ref entity name, verbatim.</param>
+    public RefAttribute(string entity) { Entity = entity; }
+
+    /// <summary>The ref entity name.</summary>
+    public string Entity { get; }
+}
+
+/// <summary>
+/// Property-level ownership-edge binding — mirror of `@OwnershipEdge(entity)`.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class OwnershipEdgeAttribute : Attribute
+{
+    /// <summary>Mirror of the positional `@OwnershipEdge(entity)`.</summary>
+    /// <param name="entity">The owned entity name, verbatim.</param>
+    public OwnershipEdgeAttribute(string entity) { Entity = entity; }
+
+    /// <summary>The owned entity name.</summary>
+    public string Entity { get; }
+}
+
+/// <summary>
+/// Property-level clone-field declaration — mirror of `@CloneField(what?)`.
+/// The type falls back to CLONED_FROM inside the registration, exactly like
+/// the reference body (`what ?? CloneFieldType.CLONED_FROM`).
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class CloneFieldAttribute : Attribute
+{
+    private readonly string? _what;
+
+    /// <summary>Bare form — the type defaults in the registration.</summary>
+    public CloneFieldAttribute() { }
+
+    /// <summary>Typed form — the CloneFieldType constant value.</summary>
+    /// <param name="what">The clone field type constant, verbatim.</param>
+    public CloneFieldAttribute(string what) { _what = what; }
+
+    /// <summary>The declared clone type — null on the bare form.</summary>
+    public string? What => _what;
+
+    internal string? WhatOpt => _what;
+}
+
+/// <summary>
+/// Property-level deletable-field declaration — mirror of `@DeletableField(what?)`.
+/// The type falls back to DELETED_AT inside the registration.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class DeletableFieldAttribute : Attribute
+{
+    private readonly string? _what;
+
+    /// <summary>Bare form — the type defaults in the registration.</summary>
+    public DeletableFieldAttribute() { }
+
+    /// <summary>Typed form — the DeletableFieldType constant value.</summary>
+    /// <param name="what">The deletable field type constant, verbatim.</param>
+    public DeletableFieldAttribute(string what) { _what = what; }
+
+    /// <summary>The declared deletable type — null on the bare form.</summary>
+    public string? What => _what;
+
+    internal string? WhatOpt => _what;
+}
+
+/// <summary>
+/// Property-level field-security declaration — mirror of
+/// `@FieldSecured({hot?, personal_data?})`. Presence mirrors exactly: the
+/// reference copies each flag only when strictly true.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class FieldSecuredAttribute : Attribute
+{
+    private bool? _hot;
+    private bool? _personalData;
+
+    /// <summary>Mirror of `hot` — hot-cache eligibility of the secured value.</summary>
+    public bool Hot { get => _hot ?? false; set => _hot = value; }
+
+    /// <summary>Mirror of `personal_data`.</summary>
+    public bool PersonalData { get => _personalData ?? false; set => _personalData = value; }
+
+    internal bool? HotOpt => _hot;
+    internal bool? PersonalDataOpt => _personalData;
+}
+
+/// <summary>
+/// Property-level auditable-field declaration — mirror of `@AuditableField(what)`.
+/// The type is mandatory in the reference (positional argument).
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+public sealed class AuditableFieldAttribute : Attribute
+{
+    /// <summary>Mirror of the positional `@AuditableField(what)`.</summary>
+    /// <param name="what">The AuditableFieldType constant value, verbatim.</param>
+    public AuditableFieldAttribute(string what) { What = what; }
+
+    /// <summary>The auditable field type constant.</summary>
+    public string What { get; }
+}
