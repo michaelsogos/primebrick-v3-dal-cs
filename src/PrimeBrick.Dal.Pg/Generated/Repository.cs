@@ -558,9 +558,9 @@ public sealed class Repository
         }
         var q = this.db;
         var s = await this.loadSequence(q, spec.seq);
-        var parts = validateSequencePartitions(s.pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject {  }), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject {  })));
-        var partition_key = sequencePartitionKey(s.pattern, parts);
-        var period_key = derivePeriodKey(s.pattern.period_kind, spec.at ?? global::System.DateTimeOffset.UtcNow, s.tz ?? null);
+        var parts = global::PrimeBrick.Core.SequenceMeta.ValidateSequencePartitions(s.pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject {  }), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject {  })));
+        var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(s.pattern, parts);
+        var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(s.pattern.period_kind, spec.at ?? global::System.DateTimeOffset.UtcNow, s.tz ?? null);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
         var r = await q.query($"INSERT INTO {(table)}\n         (uuid, sequence_uuid, period_key, partition_key, counter,\n          last_alloc_at, last_alloc_by, last_alloc_count,\n          created_at, created_by, updated_at, updated_by, version)\n       VALUES (uuidv7(), $1, $2, $3, $4::bigint, NULL, NULL, NULL,\n               now(), $5, now(), $5, 1)\n       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE\n         SET counter = $4::bigint,\n             updated_at = now(),\n             updated_by = $6,\n             version = {(table)}.version + 1\n       RETURNING uuid, counter", [s.uuid, period_key, partition_key, spec.next, spec.actor, spec.actor]);
         var row = r.rows[0];
@@ -664,14 +664,14 @@ public sealed class Repository
         global::System.Numerics.BigInteger? conflicts_above = null;
         if (pattern.sez_slots.Count == 0 || fullyPartitioned)
         {
-            var parts = validateSequencePartitions(pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject {  }), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject {  })));
-            var partition_key = sequencePartitionKey(pattern, parts);
+            var parts = global::PrimeBrick.Core.SequenceMeta.ValidateSequencePartitions(pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject {  }), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject {  })));
+            var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(pattern, parts);
             var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
-            var period_key = derivePeriodKey(pattern.period_kind, at, s.tz ?? null);
+            var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(pattern.period_kind, at, s.tz ?? null);
             var counterTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
             var crow = await q.query($"SELECT counter FROM {(counterTable)}\n          WHERE sequence_uuid = $1 AND period_key = $2 AND partition_key = $3", [s.uuid, period_key, partition_key]);
             var current = crow.rows[0] is not null ? new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)crow.rows[0]).GetOrNull("counter")) : s.start;
-            next_proposed = renderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = s.tz ?? null, ["partitions"] = parts });
+            next_proposed = global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = s.tz ?? null, ["partitions"] = parts });
             var [nextHit, conflicts] = await Promise.all([q.query($"SELECT 1 AS n FROM {(qualified)} t WHERE t.\"{(column)}\" = $1{(alive)} LIMIT 1", [next_proposed]), q.query($"SELECT count(*)::bigint AS n FROM (\n             SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n               FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n           ) x WHERE (m)[{(seqIdx)}]::bigint >= $2", [rx, current])]);
             next_in_use = nextHit.rows.Count > 0;
             conflicts_above = new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)conflicts.rows[0]!).GetOrNull("n"));
@@ -684,7 +684,7 @@ public sealed class Repository
             SequencePattern opattern;
             try
             {
-                opattern = parseSequencePattern(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("pattern"));
+                opattern = global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("pattern"));
             }
             catch
             {
@@ -747,7 +747,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceRowSpec — see the reference documentation in the source module.</summary>
     private SequenceRowSpec SequenceRowSpec(SequenceRowSpecRaw row)
     {
-        return new SequenceRowSpec { uuid = row.uuid, name = row.name, pattern = parseSequencePattern(row.pattern), step = new global::System.Numerics.BigInteger((double)row.step), start = new global::System.Numerics.BigInteger((double)row.start), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
+        return new SequenceRowSpec { uuid = row.uuid, name = row.name, pattern = global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(row.pattern), step = new global::System.Numerics.BigInteger((double)row.step), start = new global::System.Numerics.BigInteger((double)row.start), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
     }
 
     /// <summary>Converted from the reference method loadSequence — see the reference documentation in the source module.</summary>
@@ -767,8 +767,8 @@ public sealed class Repository
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
         var now = global::System.DateTimeOffset.UtcNow;
         var tz = decl.tz ?? "UTC";
-        var expire_at = decl.revive_every is not null ? reviveExpireAt(now, decl.revive_every, tz) : null;
-        var switch_at = expire_at is not null ? decl.revive_grace is not null ? reviveAddInterval(expire_at, decl.revive_grace, tz) : expire_at : null;
+        var expire_at = decl.revive_every is not null ? global::PrimeBrick.Core.SequenceMeta.ReviveExpireAt(now, decl.revive_every, tz) : null;
+        var switch_at = expire_at is not null ? decl.revive_grace is not null ? global::PrimeBrick.Core.SequenceMeta.ReviveAddInterval(expire_at, decl.revive_grace, tz) : expire_at : null;
         await q.query($"INSERT INTO {(table)}\n         (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\n          \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",\n          \"expire_at\",\"switch_at\",\"default_from\",\n          \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")\n       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,\n               clock_timestamp(),$17,clock_timestamp(),$17,1)\n       ON CONFLICT (\"uuid\") DO NOTHING", [uuid, name, decl.pattern, decl.step, decl.start, tz, decl.sez ?? null, decl.sez2 ?? null, decl.sez3 ?? null, binding_key, decl.revive_every ?? null, decl.revive_grace ?? null, decl.revive_slot ?? null, expire_at, switch_at, now, actor]);
         var spec = await this.querySequence(q, new UuidFrame { uuid = uuid });
         if (spec is null)
@@ -859,12 +859,12 @@ public sealed class Repository
         var start = spec.start;
         var tz = spec.tz;
         var partitions = spec.partitions;
-        var parts = validateSequencePartitions(pattern, partitions);
-        var partition_key = sequencePartitionKey(pattern, parts);
+        var parts = global::PrimeBrick.Core.SequenceMeta.ValidateSequencePartitions(pattern, partitions);
+        var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(pattern, parts);
         var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
-        var period_key = derivePeriodKey(pattern.period_kind, at, tz ?? null);
+        var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(pattern.period_kind, at, tz ?? null);
         var claim = await this.sequenceAllocateOn(q, new SeqAllocateSpec { sequence_uuid = uuid, period_key = period_key, partition_key = partition_key, count = count, step = step, start = start, actor = actor });
-        var rendered = count == 1 ? [renderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts })] : renderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts });
+        var rendered = count == 1 ? [global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts })] : global::PrimeBrick.Core.SequenceMeta.RenderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts });
         foreach (var value in rendered)
         {
             if (colLength != null && value.Length > colLength)
