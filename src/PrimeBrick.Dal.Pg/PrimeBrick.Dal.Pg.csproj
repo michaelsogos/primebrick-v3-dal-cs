@@ -53,14 +53,6 @@
          loader). Compile resolution lands with the web conversion + the seam
          shells; removal stays part of MG2 closeout. -->
     <Compile Remove="Generated\EntityDecorators.cs" />
-    <!-- EntityTsToPg.cs joins the same transitional state (CS-W03 batch 12):
-         the module entered conversion mid-batch (user decision S1 — the
-         dependency of entity-decorators is conversion material, never a
-         hand-written shell). Coverage closed 15/15 (13 converted + 2
-         excluded-justified); the compile census iterates against the
-         dictionary-key typing and nullable-flow families. Removal stays
-         part of the batch-12 closeout exactly like the sibling file. -->
-    <Compile Remove="Generated\EntityTsToPg.cs" />
   </ItemGroup>
 
   <ItemGroup>

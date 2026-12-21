@@ -1145,7 +1145,7 @@ public static class EntityDecorators
                     throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @SequenceField requires text/varchar storage, got \"{(inferredPgType)}\"");
                 }
                 var boundName = $"{(tableName)}.{(reg.sqlName)}";
-                entry.seqBound = Spread.Merge(Spread.Enumerate(reg.seqBound), new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = boundName, ["uuid"] = SequenceBoundUuid(boundName) });
+                entry.seqBound = new SequenceDecl { pattern = reg.seqBound.pattern, step = reg.seqBound.step, start = reg.seqBound.start, tz = reg.seqBound.tz, sez = reg.seqBound.sez, sez2 = reg.seqBound.sez2, sez3 = reg.seqBound.sez3, revive_every = reg.seqBound.revive_every, revive_grace = reg.seqBound.revive_grace, revive_slot = reg.seqBound.revive_slot, name = boundName, uuid = SequenceBoundUuid(boundName) };
             }
             if (reg.writeMode != null)
             {

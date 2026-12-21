@@ -276,7 +276,7 @@ public static class EntityTsToPg
         }
         if (h.explicitPgType != null && !uuidNamed)
         {
-            EntityColumnTypeHints stripped = Spread.Merge(Spread.Enumerate(h), new global::System.Collections.Generic.Dictionary<string, object?> { ["explicitPgType"] = null });
+            EntityColumnTypeHints stripped = new EntityColumnTypeHints { sqlName = h.sqlName, propertyKey = h.propertyKey, isKey = h.isKey, length = h.length, precision = h.precision, scale = h.scale, auditableType = h.auditableType, deletableType = h.deletableType, synchronizableType = h.synchronizableType, keyGenerated = h.keyGenerated, jsType = h.jsType, annotation = h.annotation, explicitPgType = null };
             var @base = SemanticPin(stripped) ?? JsTypePin(stripped);
             if (@base != null)
             {
