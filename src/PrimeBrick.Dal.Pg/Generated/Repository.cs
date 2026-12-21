@@ -1154,7 +1154,7 @@ public sealed class Repository
 }
 
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static class RepositoryOps
+public static partial class RepositoryOps
 {
     internal static readonly object RepoInternal = new object();
 

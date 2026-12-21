@@ -117,7 +117,7 @@ public sealed class EntityTypeWarning
 }
 
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static class EntityTsToPg
+public static partial class EntityTsToPg
 {
     private static readonly global::System.Collections.Generic.Dictionary<string, string> AuditableTypePins = new global::System.Collections.Generic.Dictionary<string, string> { ["CREATED_AT"] = "timestamptz", ["CREATED_BY"] = "text", ["UPDATED_AT"] = "timestamptz", ["UPDATED_BY"] = "text", ["VERSION"] = "int4" };
     private static readonly global::System.Collections.Generic.Dictionary<string, string> DeletableTypePins = new global::System.Collections.Generic.Dictionary<string, string> { ["DELETED_AT"] = "timestamptz", ["DELETED_BY"] = "text" };

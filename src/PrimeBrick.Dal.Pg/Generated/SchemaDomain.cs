@@ -95,7 +95,7 @@ public sealed class SchemaDomain
 }
 
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static class SchemaDomainOps
+public static partial class SchemaDomainOps
 {
     private static SchemaDomain? Domain;
     private static readonly global::System.Text.RegularExpressions.Regex SchemaIdent = new(@"^[a-z_][a-z0-9_]*$", global::System.Text.RegularExpressions.RegexOptions.Compiled);

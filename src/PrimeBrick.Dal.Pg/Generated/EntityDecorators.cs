@@ -776,7 +776,7 @@ public sealed class EntityPersistenceMeta
 }
 
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static class EntityDecorators
+public static partial class EntityDecorators
 {
     private static readonly OrderedSet<string> WhereKeywords = new OrderedSet<string>(new string[] { "and", "or", "not", "is", "null", "true", "false", "in", "exists", "between", "like", "ilike", "similar", "to", "case", "when", "then", "else", "end", "distinct", "all", "any", "some", "array", "now", "current_setting", "current_date", "current_timestamp", "coalesce", "nullif", "cast", "count", "lower", "upper", "length" });
     private static readonly global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta> Meta = new global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta>();

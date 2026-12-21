@@ -368,7 +368,7 @@ public static class Project
 }
 
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static class Dsl
+public static partial class Dsl
 {
     /// <summary>
     /// Converted from the reference export field — undocumented in the reference source.
