@@ -430,7 +430,7 @@ public sealed class Repository
             throw new ValidationError($"findByUUID on {(global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity).entityClassName)}: expected a uuid v7 value, got {(uuid)}");
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
-        var uuidCol = Object.values(meta.columns).find(c => c.sqlName == "uuid");
+        var uuidCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.sqlName == "uuid");
         if (uuidCol is null)
         {
             throw new global::System.Exception($"Entity {(meta.entityClassName)} has no uuid column");
@@ -717,7 +717,7 @@ public sealed class Repository
             }
             groups2[key] = g;
         }
-        var fullyPartitioned = pattern.sez_slots.every(slot => spec[slot] != null && spec[slot] != null && spec[slot] != "");
+        var fullyPartitioned = global::System.Linq.Enumerable.All(pattern.sez_slots, slot => spec[slot] != null && spec[slot] != null && spec[slot] != "");
         string? next_proposed = null;
         var next_in_use = false;
         global::System.Numerics.BigInteger? conflicts_above = null;
@@ -762,7 +762,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
     private void SeqBoundColumns(EntityPersistenceMeta meta)
     {
-        return Object.values(meta.columns).FindAll(c => c.seqBound != null);
+        return meta.columns.Values.FindAll(c => c.seqBound != null);
     }
 
     /// <summary>Converted from the reference method enforceSecuredUniqueness — see the reference documentation in the source module.</summary>
@@ -777,8 +777,8 @@ public sealed class Repository
         {
             throw new FleCustodyNotConfiguredError($"secured uniqueness enforcement on {(meta.entityClassName)} requires the custody port — writes fail closed, never skip the check");
         }
-        var hotCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(Object.values(meta.columns).FindAll(c => c.fieldSecured is true && c.securedHot is true), c => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = c.propertyKey, ["sqlName"] = c.sqlName, ["pgType"] = c.pgType ?? c.inferredPgType }));
-        await assertSecuredUniqueValues(new AssertSecuredUniqueInput { schema = meta.tableSchema, tableName = meta.tableName, entityApiName = entityApiName(entity), indexColumns = hotCols, checks = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniqueWrites, s => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = s.propertyKey, ["sqlName"] = s.sqlName, ["pgType"] = meta.columns[s.sqlName]?.pgType ?? meta.columns[s.sqlName]?.inferredPgType, ["value"] = s.value, ["excludeUuid"] = excludeUuid })), deletable = Object.values(meta.columns).some(c => c.deletableType == DeletableFieldType.DELETED_AT), custody = this.fleCustody, execute = (sql, @params) => this.db.query(sql, @params) });
+        var hotCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.columns.Values.FindAll(c => c.fieldSecured is true && c.securedHot is true), c => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = c.propertyKey, ["sqlName"] = c.sqlName, ["pgType"] = c.pgType ?? c.inferredPgType }));
+        await assertSecuredUniqueValues(new AssertSecuredUniqueInput { schema = meta.tableSchema, tableName = meta.tableName, entityApiName = entityApiName(entity), indexColumns = hotCols, checks = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniqueWrites, s => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = s.propertyKey, ["sqlName"] = s.sqlName, ["pgType"] = meta.columns[s.sqlName]?.pgType ?? meta.columns[s.sqlName]?.inferredPgType, ["value"] = s.value, ["excludeUuid"] = excludeUuid })), deletable = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT), custody = this.fleCustody, execute = (sql, @params) => this.db.query(sql, @params) });
     }
 
     /// <summary>Converted from the reference method poolBound — see the reference documentation in the source module.</summary>
@@ -1042,7 +1042,7 @@ public sealed class Repository
                 }
                 wanted.Add(sqlName);
             }
-            groups = groups.FindAll(g => ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").Count == wanted.size && ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").every(c => wanted.Contains(c.sqlName)));
+            groups = groups.FindAll(g => ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").Count == wanted.size && global::System.Linq.Enumerable.All(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"), c => wanted.Contains(c.sqlName)));
             if (groups.Count == 0)
             {
                 throw new ValidationError($"add: conflictKeys [{(global::System.String.Join(", ", conflictKeys))}] match no unique constraint on {(meta.entityClassName)}");
@@ -1103,7 +1103,7 @@ public sealed class Repository
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            var relRef = propKey => { var col = Object.values(meta.columns).find(c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.constantDefaultSql(col.defaultSql) ?? col.defaultSql is not null ? null : "NULL"; if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
+            var relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.constantDefaultSql(col.defaultSql) ?? col.defaultSql is not null ? null : "NULL"; if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
             var p = relRef(rel.parent_field);
             var c = relRef(rel.child_field);
             var t = rel.type_field != null ? relRef(rel.type_field) : null;
@@ -1135,7 +1135,7 @@ public sealed class Repository
                 }
                 wanted.Add(sqlName);
             }
-            groups = groups.FindAll(g => ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").Count == wanted.size && ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").every(c => wanted.Contains(c.sqlName)));
+            groups = groups.FindAll(g => ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").Count == wanted.size && global::System.Linq.Enumerable.All(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"), c => wanted.Contains(c.sqlName)));
             if (groups.Count == 0)
             {
                 throw new ValidationError($"addMany: conflictKeys [{(global::System.String.Join(", ", conflictKeys))}] match no unique constraint on {(meta.entityClassName)}");
@@ -1190,10 +1190,10 @@ public sealed class Repository
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            var relRef = propKey => { var col = Object.values(meta.columns).find(c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(quoteIdent(col.sqlName))}" : (this.constantDefaultSql(col.defaultSql) ?? col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
-            var pCol = Object.values(meta.columns).find(c => c.propertyKey == rel.parent_field);
-            var cCol = Object.values(meta.columns).find(c => c.propertyKey == rel.child_field);
-            var tCol = rel.type_field != null ? Object.values(meta.columns).find(c => c.propertyKey == rel.type_field) : null;
+            var relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(quoteIdent(col.sqlName))}" : (this.constantDefaultSql(col.defaultSql) ?? col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
+            var pCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.parent_field);
+            var cCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.child_field);
+            var tCol = rel.type_field != null ? global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.type_field) : null;
             var pRef = relRef(rel.parent_field);
             var cRef = relRef(rel.child_field);
             var tRef = rel.type_field != null ? relRef(rel.type_field) : null;
@@ -1247,7 +1247,7 @@ public static class RepositoryOps
     /// </summary>
     public static bool IsAuditableEntity(ReturnType<object?> meta)
     {
-        return meta.isAuditable is true || Object.values(meta.columns).some(c => c.isAuditable);
+        return meta.isAuditable is true || global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isAuditable);
     }
 
     /// <summary>
@@ -1282,7 +1282,7 @@ public static class RepositoryOps
                     emit(sqlName, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias") ?? sqlName, true);
                 }
             }
-            var versionCol = Object.values(meta.columns).find(c => c.auditableType == AuditableFieldType.VERSION);
+            var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
             foreach (var sqlName in [pk?.sqlName, "uuid", versionCol?.sqlName])
             {
                 if (sqlName is not null && meta.columns[sqlName] is not null && !emittedSqlNames.Contains(sqlName))
@@ -1338,18 +1338,18 @@ public static class RepositoryOps
         global::System.Collections.Generic.List<SqlLiteralPair> @out = [];
         foreach (var (field, value) in reasons ?? new global::PrimeBrick.Core.ExtJsonObject {  })
         {
-            var col = Object.values(meta.columns).find(c => c.reasonOf == field);
+            var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.reasonOf == field);
             if (col is null)
             {
                 throw new ValidationError($"{(meta.entityClassName)}: reasons key \"{(field)}\" names no @ReasonOf binding on the entity — " + "the key must be the source field of a declared @ReasonOf; the write is refused, never a silent no-op");
             }
             @out.Add(new SqlLiteralPair { sqlName = col.sqlName, value = value });
         }
-        var deletedAtCol = Object.values(meta.columns).find(c => c.deletableType == DeletableFieldType.DELETED_AT);
+        var deletedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
         if (deletedAtCol is not null)
         {
-            var binding = Object.values(meta.columns).find(c => c.reasonOf == deletedAtCol.sqlName);
-            if (binding is not null && !@out.some(r => r.sqlName == binding.sqlName))
+            var binding = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.reasonOf == deletedAtCol.sqlName);
+            if (binding is not null && !global::System.Linq.Enumerable.Any(@out, r => r.sqlName == binding.sqlName))
             {
                 @out.Add(new SqlLiteralPair { sqlName = binding.sqlName, value = null });
             }
@@ -1364,7 +1364,7 @@ public static class RepositoryOps
 
     private static SqlColumnRef? FindPkColumn(ReturnType<object?> meta)
     {
-        var col = Object.values(meta.columns).find(c => c.isKey);
+        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.isKey);
         if (col is null)
         {
             return null;
@@ -1403,7 +1403,7 @@ public static class RepositoryOps
 
     private static SqlColumnRef? FindVersionColumn(ReturnType<object?> meta)
     {
-        var col = Object.values(meta.columns).find(c => c.auditableType == AuditableFieldType.VERSION);
+        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
         if (col is null)
         {
             return null;
