@@ -132,7 +132,7 @@ public static class EntityTsToPg
     /// </summary>
     public static string CanonicalPgType(string t)
     {
-        return PgTypeAliases[t.Trim().ToLowerInvariant()] ?? t.Trim().ToLowerInvariant();
+        return PgTypeAliases.MapGetOrNull(t.Trim().ToLowerInvariant()) ?? t.Trim().ToLowerInvariant();
     }
 
     /// <summary>
@@ -240,7 +240,7 @@ public static class EntityTsToPg
     public static void AssertPgTypeCompatible(EntityAnnotationInfo annotation, string explicitPgType, string propertyKey)
     {
         var key = AnnotationKey(annotation);
-        var allowed = key == null ? null : PgTypeAllowed[key];
+        var allowed = key == null ? null : PgTypeAllowed.MapGetOrNull(key);
         if (allowed is null)
         {
             return;
@@ -340,7 +340,7 @@ public static class EntityTsToPg
 
     private static string? SemanticPin(EntityColumnTypeHints h)
     {
-        return (h.auditableType is not null ? AuditableTypePins[h.auditableType] : null) ?? (h.deletableType is not null ? DeletableTypePins[h.deletableType] : null) ?? (h.synchronizableType is not null ? SynchronizableTypePins[h.synchronizableType] : null) ?? (h.isKey && (h.keyGenerated ?? "identity") == "identity" ? "int8" : null) ?? null;
+        return (h.auditableType is not null ? AuditableTypePins.MapGetOrNull(h.auditableType) : null) ?? (h.deletableType is not null ? DeletableTypePins.MapGetOrNull(h.deletableType) : null) ?? (h.synchronizableType is not null ? SynchronizableTypePins.MapGetOrNull(h.synchronizableType) : null) ?? (h.isKey && (h.keyGenerated ?? "identity") == "identity" ? "int8" : null) ?? null;
     }
 
     private static string? JsTypePin(EntityColumnTypeHints h)
@@ -349,7 +349,7 @@ public static class EntityTsToPg
         {
             return null;
         }
-        return h.jsType is global::System.Type ? "jsonb" : JsTypePins[h.jsType];
+        return h.jsType is global::System.Type ? "jsonb" : JsTypePins.MapGetOrNull((string)h.jsType!);
     }
 
     private static string StripTypeModifiers(string t)
@@ -409,7 +409,7 @@ public static class EntityTsToPg
         {
             return "Uint8Array";
         }
-        if (PgTypeAllowed[n] != null)
+        if (PgTypeAllowed.MapGetOrNull(n) != null)
         {
             return n;
         }
