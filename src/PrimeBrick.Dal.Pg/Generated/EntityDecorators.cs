@@ -119,6 +119,17 @@ public sealed class PartitionChildOfDeclFrame
     public string parentRefColumn = null!;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; sort?: "asc" | "desc"; nulls?: "first" | "last" }</c> — mutable fields, object-literal population.</summary>
+public sealed class IndexSpecColFrame
+{
+    /// <summary>Wire field sqlName.</summary>
+    public string sqlName = null!;
+    /// <summary>Wire field sort.</summary>
+    public string? sort;
+    /// <summary>Wire field nulls.</summary>
+    public string? nulls;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ name: string; columns: string[]; using: IndexMethod; opclass?: string; where?: string; sort?: ("asc" | "desc")[]; nulls?: ("first" | "last")[]; with?: Record&lt;string, string | number&gt;; expressions?: string[]; isUnique?: boolean }</c> — mutable fields, object-literal population.</summary>
 public sealed class IndexDeclFrame
 {
@@ -460,7 +471,7 @@ public sealed class IndexSpec
 
     /// <summary>Wire field columns.</summary>
 
-    public object? columns;
+    public global::System.Collections.Generic.List<object?> columns = null!;
 
     /// <summary>Wire field using.</summary>
 
@@ -1429,7 +1440,7 @@ public static class EntityDecorators
         if (indexSpecDecls.Count != 0)
         {
             var columnNames__2 = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
-            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexSpecDecls.Values, spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new global::PrimeBrick.Core.ExtJsonObject { ["name"] = entry } : entry; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexGroupColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames__2.Contains(id))); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return new IndexDeclFrame { name = spec.name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName"))), @using = spec.@using ?? "btree", opclass = spec.opclass != null ? spec.opclass : null, where = spec.where != null ? spec.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("nulls") != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("nulls") ?? ((((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") ?? "asc") == "desc" ? "first" : "last"))) : null, with = spec.with != null ? spec.with : null };}));
+            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexSpecDecls.Values, spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new IndexSpecColumn { name = (string)entry } : (IndexSpecColumn)entry; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexSpecColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames__2.Contains(id))); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return new IndexDeclFrame { name = spec.name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = spec.@using ?? "btree", opclass = spec.opclass != null ? spec.opclass : null, where = spec.where != null ? spec.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = spec.with != null ? spec.with : null };}));
             indexes = [.. indexes ?? [], .. specIndexes];
         }
         var relation = inherited(m => m.relation);

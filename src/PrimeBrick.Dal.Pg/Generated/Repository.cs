@@ -546,7 +546,7 @@ public sealed class Repository
         {
             throw new ValidationError("sequenceAllocate: claim returned no row — identity constraint unreachable");
         }
-        return new global::PrimeBrick.Core.ExtJsonObject { ["first"] = row.first, ["last"] = row.last };
+        return new SeqAllocationFrame { first = row.first, last = row.last };
     }
 
     /// <summary>Converted from the reference method sequenceSet — see the reference documentation in the source module.</summary>
@@ -568,7 +568,7 @@ public sealed class Repository
         {
             throw new ValidationError("sequenceSet: upsert returned no row — identity constraint unreachable");
         }
-        return new global::PrimeBrick.Core.ExtJsonObject { ["counter_uuid"] = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("uuid"), ["period_key"] = period_key, ["partition_key"] = partition_key, ["counter"] = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("counter") };
+        return new SeqCounterRowFrame { counter_uuid = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("uuid"), period_key = period_key, partition_key = partition_key, counter = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("counter") };
     }
 
     /// <summary>Converted from the reference method sequenceRevive — see the reference documentation in the source module.</summary>
@@ -697,7 +697,7 @@ public sealed class Repository
                 ambiguous.Add(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("name"));
             }
         }
-        return new global::PrimeBrick.Core.ExtJsonObject { ["table"] = table, ["column"] = column, ["in_use"] = in_use, ["max_value"] = max_value, ["suggested_start"] = (max_value ?? s.start - s.step) + s.step, ["next_proposed"] = next_proposed, ["next_in_use"] = next_in_use, ["conflicts_above"] = conflicts_above, ["partitions"] = [.. groups2.Values], ["ambiguous"] = ambiguous };
+        return new SeqAnalysisFrame { table = table, column = column, in_use = in_use, max_value = max_value, suggested_start = (max_value ?? s.start - s.step) + s.step, next_proposed = next_proposed, next_in_use = next_in_use, conflicts_above = conflicts_above, partitions = [.. groups2.Values], ambiguous = ambiguous };
     }
 
     /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
@@ -1042,7 +1042,7 @@ public sealed class Repository
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
                 var typeClause = t is not null ? $" AND t.{(quoteIdent(t.sqlName))} IS NOT DISTINCT FROM {(t.@ref)}" : "";
-                global::System.Collections.Generic.List<KeyRefFrame> storedEnds = [new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = p.sqlName, ["ref"] = $"t.{(quoteIdent(p.sqlName))}" }, new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = c.sqlName, ["ref"] = $"t.{(quoteIdent(c.sqlName))}" }, .. t is not null ? [new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = t.sqlName, ["ref"] = $"t.{(quoteIdent(t.sqlName))}" }] : []];
+                global::System.Collections.Generic.List<KeyRefFrame> storedEnds = [new KeyRefFrame { sqlName = p.sqlName, @ref = $"t.{(quoteIdent(p.sqlName))}" }, new KeyRefFrame { sqlName = c.sqlName, @ref = $"t.{(quoteIdent(c.sqlName))}" }, .. t is not null ? [new KeyRefFrame { sqlName = t.sqlName, @ref = $"t.{(quoteIdent(t.sqlName))}" }] : []];
                 predicates.Add(new ConflictPredicateFrame { name = pairName, sql = $"t.{(quoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(p.@ref)} AND t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(c.@ref)}{(typeClause)}", keyRefs = storedEnds });
                 predicates.Add(new ConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(quoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(c.@ref)} AND t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(p.@ref)}{(typeClause)}", keyRefs = storedEnds });
             }
