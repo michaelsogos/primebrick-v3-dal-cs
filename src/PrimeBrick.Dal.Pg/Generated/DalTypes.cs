@@ -7,6 +7,78 @@
 
 namespace PrimeBrick.Dal.Pg;
 
+/// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
+public static class Spread
+{
+    /// <summary>Merge two record frames — the exact {...a, ...b} mirror.</summary>
+    public static global::System.Collections.Generic.Dictionary<string, object?> Merge(
+        global::System.Collections.Generic.Dictionary<string, object?> first,
+        global::System.Collections.Generic.Dictionary<string, object?> second)
+    {
+        var merged = new global::System.Collections.Generic.Dictionary<string, object?>(first);
+        foreach (var kv in second) merged[kv.Key] = kv.Value;
+        return merged;
+    }
+
+    /// <summary>Materialize any object's own enumerable properties into a record frame — the exact runtime mirror of spreading an opaque (compile-time-object?) value: dictionaries pass through, carrier/POCO values enumerate public instance fields and properties (the converted carriers are field-shaped). Compile-time precision is lost by the object? collapse upstream; runtime behavior is exact.</summary>
+    public static global::System.Collections.Generic.Dictionary<string, object?> Enumerate(object? source)
+    {
+        var result = new global::System.Collections.Generic.Dictionary<string, object?>();
+        if (source is null) return result;
+        // non-generic IDictionary recognition — typed Dictionary<string, V> does
+        // NOT implement IDictionary<string, object?> (no generic variance): the
+        // generic-only check dropped typed dictionaries into the reflection path,
+        // where the Item indexer invoke explodes (parameter count mismatch).
+        // Every converted record/map carrier is a typed dictionary — the
+        // non-generic interface is the honest recognition seam.
+        if (source is global::System.Collections.IDictionary dict)
+        {
+            foreach (global::System.Collections.DictionaryEntry kv in dict) result[(string)kv.Key] = kv.Value;
+            return result;
+        }
+        var type = source.GetType();
+        foreach (var field in type.GetFields(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public))
+            result[field.Name] = field.GetValue(source);
+        foreach (var prop in type.GetProperties(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public))
+            // indexers are parameterized members — never enumerable own keys in
+            // the JS sense, and invoking them without index arguments throws.
+            if (prop.CanRead && prop.GetIndexParameters().Length == 0) result[prop.Name] = prop.GetValue(source);
+        return result;
+    }
+}
+
+/// <summary>Missing-key-tolerant dictionary access — the JS Map.get/undefined collapse mirror.</summary>
+public static class MapAccess
+{
+    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror.</summary>
+    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key) where K : notnull
+        => map.TryGetValue(key, out var v) ? v : default;
+    /// <summary>Set and return the map — the exact JS Map.set chain mirror (set returns the map for chaining; the C# indexer assignment yields the value, never the receiver).</summary>
+    public static global::System.Collections.Generic.Dictionary<K, V> MapSetChain<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key, V value) where K : notnull
+    {
+        map[key] = value;
+        return map;
+    }
+}
+
+/// <summary>In-place list sort returning the receiver — the exact JS Array.prototype.sort chain mirror (sort mutates in place AND returns the same array reference; List.Sort returns void).</summary>
+public static class ListChain
+{
+    /// <summary>Sort in place with the comparator and return the same list — mutation and chain value exactly like JS.</summary>
+    public static global::System.Collections.Generic.List<T> SortChain<T>(this global::System.Collections.Generic.List<T> list, global::System.Comparison<T> comparison)
+    {
+        list.Sort(comparison);
+        return list;
+    }
+}
+
+/// <summary>Mirror of the JavaScript TypeError builtin — the exception type NAME is wire contract (the entity-meta-derivation oracle measures thrown outcomes as "TypeError: &lt;message&gt;").</summary>
+public class TypeError : global::System.Exception
+{
+    /// <summary>Create with the verbatim reference message.</summary>
+    public TypeError(string message) : base(message) { }
+}
+
 /// <summary>
 /// Per-operation timeout override for dedicated-client work
 /// (`transaction`, `partitionMaintenance`).
