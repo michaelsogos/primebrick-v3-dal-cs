@@ -1424,7 +1424,7 @@ public static class EntityDecorators
         var relation = inherited(m => m.relation);
         if (relation != null)
         {
-            var refSqlFor = (propKey, role) => { var reg = colMap.MapGetOrNull(propKey); if (reg == null || reg.refEntity == null) { throw new TypeError($"{(entityClassName)}: @Relation {(role)} \"{(propKey)}\" must be a column carrying @Ref — relation ends and the type vocabulary are entity references by definition"); } return reg.sqlName;};
+            global::System.Func<string, string, string> refSqlFor = (propKey, role) => { var reg = colMap.MapGetOrNull(propKey); if (reg == null || reg.refEntity == null) { throw new TypeError($"{(entityClassName)}: @Relation {(role)} \"{(propKey)}\" must be a column carrying @Ref — relation ends and the type vocabulary are entity references by definition"); } return reg.sqlName;};
             var pSql = refSqlFor(relation.parent_field, "parent_field");
             var cSql = refSqlFor(relation.child_field, "child_field");
             if (pSql == cSql)
