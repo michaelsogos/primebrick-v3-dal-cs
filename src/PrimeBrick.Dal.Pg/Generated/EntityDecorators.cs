@@ -1062,7 +1062,7 @@ public static class EntityDecorators
             {
                 reg.defaultSql = ColumnDefault.UUID_V7_DEFAULT_GENERATED;
             }
-            var usePostgresIdentity = Boolean(reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && ["int2", "int4", "int8"].Contains(inferredPgType));
+            var usePostgresIdentity = reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && ["int2", "int4", "int8"].Contains(inferredPgType);
             EntityPersistenceColumnMeta entry = new EntityPersistenceColumnMeta { propertyKey = propertyKey, sqlName = reg.sqlName, isKey = reg.isKey, isUnique = reg.isUnique, inferredPgType = inferredPgType, usePostgresIdentity = usePostgresIdentity };
             if (reg.uniques != null)
             {
@@ -1295,7 +1295,7 @@ public static class EntityDecorators
             calculated[reg.sqlName] = new CalculatedMetaFrame { propertyKey = propertyKey, sqlName = reg.sqlName, expr = reg.expr, pgType = reg.pgType, nullable = reg.nullable };
         }
         var partitionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isPartition is true));
-        PartitionDeclFrame partition;
+        PartitionDeclFrame? partition = null;
         if (partitionCols.Count > 1)
         {
             throw new TypeError($"{(entityClassName)}: multiple @PartitionField columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(partitionCols, c => c.sqlName))))}) — exactly one is allowed");
@@ -1327,7 +1327,7 @@ public static class EntityDecorators
         {
             throw new TypeError($"{(entityClassName)}: multiple @Retention columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(retentionCols, c => c.sqlName))))}) — exactly one is allowed");
         }
-        RetentionDeclFrame retention;
+        RetentionDeclFrame? retention = null;
         if (retentionCols.Count == 1)
         {
             var rc = retentionCols[0]!;
@@ -1342,7 +1342,7 @@ public static class EntityDecorators
             }
             retention = new RetentionDeclFrame { column = rc.sqlName, duration = rc.retentionOpts!.duration };
         }
-        PartitionChildOfDeclFrame partitionChildOf;
+        PartitionChildOfDeclFrame? partitionChildOf = null;
         var childOf = inherited(m => m.partitionChildOf);
         if (childOf is not null)
         {
@@ -1430,7 +1430,7 @@ public static class EntityDecorators
             IndexDeclFrame pairIndex = new IndexDeclFrame { name = $"{(tableName)}_pair_uq", expressions = [$"LEAST({(pSql)}, {(cSql)})", $"GREATEST({(pSql)}, {(cSql)})"], columns = relation.type_field != null ? [refSqlFor(relation.type_field, "type_field")] : [], @using = "btree", isUnique = true };
             (indexes ?? (indexes = [])).Add(pairIndex);
         }
-        NonNullable<object?> foreignKeys = [];
+        global::System.Collections.Generic.List<ForeignKeyDeclFrame> foreignKeys = [];
         foreach (var (propKey, reg) in colMap)
         {
             if (reg.foreignKey is null)
@@ -1557,7 +1557,7 @@ public static class EntityDecorators
             if (m is not null)
             {
                 SyncImplicitEntityColumns(p);
-                chain.unshift(m);
+                chain.Insert(0, m);
             }
         }
         return chain;
@@ -1610,7 +1610,7 @@ public static class EntityDecorators
             {
                 continue;
             }
-            if (c.uniques.Length is not null)
+            if (c.uniques?.Count is not null)
             {
                 foreach (var u in c.uniques)
                 {
