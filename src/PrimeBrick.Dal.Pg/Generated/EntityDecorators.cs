@@ -1042,7 +1042,18 @@ public static class EntityDecorators
         global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>();
         var chain = CollectMetaChain(fn);
         var colMap = CollectEntityColumnRegistrations(fn);
-        var inherited = pick => { for (int i = chain.Count - 1; i >= 0; i--) { var v = pick(chain[i]); if (v != null) { return v; } } return null;};
+        T? inherited<T>(global::System.Func<ClassEntityMeta, T?> pick)
+        {
+            for (int i = chain.Count - 1; i >= 0; i--)
+            {
+                var v = pick(chain[i]);
+                if (v is not null)
+                {
+                    return v;
+                }
+            }
+            return default;
+        }
         foreach (var (propKey, reg) in colMap)
         {
             var propertyKey = propKey;

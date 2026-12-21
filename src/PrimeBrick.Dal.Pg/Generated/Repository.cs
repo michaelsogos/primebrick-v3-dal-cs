@@ -627,7 +627,7 @@ public sealed class Repository
             throw new ValidationError($"sequenceAnalyze: {(schema)}.{(table)}.{(column)} is {(((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]).GetOrNull("data_type"))}, expected text/varchar");
         }
         var hasDeletedAt = ((global::PrimeBrick.Core.ExtJsonObject)(await q.query("SELECT count(*)::int AS n FROM information_schema.columns\n        WHERE table_schema = $1 AND table_name = $2 AND column_name = 'deleted_at'", [schema, table])).rows[0]!).GetOrNull("n") > 0;
-        var esc = t => new global::System.Text.RegularExpressions.Regex("[.*+?^${}()|[\\]\\\\]").Replace(t, "\\$&");
+        global::System.Func<string, string> esc = t => new global::System.Text.RegularExpressions.Regex("[.*+?^${}()|[\\]\\\\]").Replace(t, "\\$&");
         global::System.Collections.Generic.Dictionary<string, string> DATE_W = new global::PrimeBrick.Core.ExtJsonObject { ["yyyy"] = "4", ["yy"] = "2", ["MM"] = "2", ["dd"] = "2", ["q"] = "1" };
         var seqIdx = 0;
         var sezIdx = new global::System.Collections.Generic.Dictionary<string, double>();
@@ -1034,7 +1034,7 @@ public sealed class Repository
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            var relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
+            global::System.Func<string, KeyRefFrame> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
             var p = relRef(rel.parent_field);
             var c = relRef(rel.child_field);
             var t = rel.type_field != null ? relRef(rel.type_field) : null;
@@ -1121,7 +1121,7 @@ public sealed class Repository
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            var relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(quoteIdent(col.sqlName))}" : this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
+            global::System.Func<string, string> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(quoteIdent(col.sqlName))}" : this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
             var pCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.parent_field);
             var cCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.child_field);
             var tCol = rel.type_field != null ? global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.type_field) : null;
@@ -1192,7 +1192,7 @@ public static class RepositoryOps
         global::System.Collections.Generic.List<string> visibleKeys = [];
         var emittedSqlNames = new OrderedSet<string>();
         var rowKeyToSqlName = new global::System.Collections.Generic.Dictionary<string, string>();
-        var emit = (sqlName, alias, visible) => { projections.Add($"{(quoteIdent(sqlName))} AS {(quoteIdent(alias))}"); rowKeyToSqlName[alias] = sqlName; if (visible) { visibleKeys.Add(alias); } emittedSqlNames.Add(sqlName);};
+        global::System.Action<string, string, bool> emit = (sqlName, alias, visible) => { projections.Add($"{(quoteIdent(sqlName))} AS {(quoteIdent(alias))}"); rowKeyToSqlName[alias] = sqlName; if (visible) { visibleKeys.Add(alias); } emittedSqlNames.Add(sqlName);};
         if (fields is not null && fields.Count > 0)
         {
             foreach (var f in fields)
