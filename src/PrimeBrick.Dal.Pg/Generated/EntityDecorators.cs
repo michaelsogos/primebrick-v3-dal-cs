@@ -159,6 +159,15 @@ public sealed class ForeignKeyDeclFrame
     public string name = null!;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ target: () =&gt; EntityClass; opts: ForeignKeyOptions }</c> — the lazy target thunk mirrors as the exact reified-constructor factory delegate (circular-dependency contract unchanged); mutable fields, object-literal population.</summary>
+public sealed class ForeignKeyRegistrationFrame
+{
+    /// <summary>Wire field target — the lazy thunk, invoked at metadata-assembly time exactly like the reference.</summary>
+    public global::System.Func<global::System.Type> target = null!;
+    /// <summary>Wire field opts.</summary>
+    public ForeignKeyOptions opts = null!;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; order: number; sort?: "asc" | "desc"; nulls?: "first" | "last" }</c> — mutable fields, object-literal population.</summary>
 public sealed class IndexGroupColFrame
 {
@@ -1438,7 +1447,7 @@ public static class EntityDecorators
             {
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target \"{(targetMeta.tableSchema)}.{(targetMeta.tableName)}\" is a partitioned table — PostgreSQL requires every referenced unique constraint to include the partition key. Use @PartitionChildOf for partition-scoped children instead.");
             }
-            var o = ((global::PrimeBrick.Core.ExtJsonObject)reg.foreignKey).GetOrNull("opts");
+            var o = reg.foreignKey.opts;
             var refReg = global::System.Linq.Enumerable.FirstOrDefault(CollectEntityColumnRegistrations(target), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
             if (refReg is null)
             {
@@ -1659,7 +1668,7 @@ public sealed class ColumnRegistration
 
     /// <summary>Wire field foreignKey.</summary>
 
-    public object? foreignKey;
+    public ForeignKeyRegistrationFrame? foreignKey;
 
     /// <summary>Wire field isPartition.</summary>
 
