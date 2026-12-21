@@ -1026,7 +1026,7 @@ public static class EntityDecorators
         var effectiveSchema = global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(classMeta, tableSchema ?? "public");
         var tableName = classMeta.tableName!;
         var entityClassName = fn.Name;
-        global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::PrimeBrick.Core.ExtJsonObject {  };
+        global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>();
         var chain = CollectMetaChain(fn);
         var colMap = CollectEntityColumnRegistrations(fn);
         var inherited = pick => { for (int i = chain.Count - 1; i >= 0; i--) { var v = pick(chain[i]); if (v != null) { return v; } } return null;};
@@ -1275,7 +1275,7 @@ public static class EntityDecorators
             reasonBoundFields[parentReg.sqlName] = reg.sqlName;
             entry.reasonOf = parentReg.sqlName;
         }
-        global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame> calculated = new global::PrimeBrick.Core.ExtJsonObject {  };
+        global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame> calculated = new global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame>();
         foreach (var (propKey, reg) in CollectCalculatedRegistrations(fn))
         {
             var propertyKey = propKey;
@@ -1390,7 +1390,7 @@ public static class EntityDecorators
             g.cols.Add(new IndexGroupColFrame { sqlName = reg.sqlName, order = o.order ?? 0, sort = o.sort, nulls = o.nulls });
             indexGroups[name] = g;
         }
-        var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups.entries(), __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.sort((a, b) => a.order - b.order || a.sqlName.localeCompare(b.sqlName)); return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), ["using"] = g.@using }, Spread.Enumerate(g.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = g.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = g.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? (c.sort ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = g.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));})) : null;
+        var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups, __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.sort((a, b) => a.order - b.order || a.sqlName.localeCompare(b.sqlName)); return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), ["using"] = g.@using }, Spread.Enumerate(g.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = g.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = g.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? (c.sort ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = g.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));})) : null;
         var indexSpecDecls = new global::System.Collections.Generic.Dictionary<string, IndexSpec>();
         foreach (var m in CollectMetaChain(ctor))
         {
@@ -1439,7 +1439,7 @@ public static class EntityDecorators
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target \"{(targetMeta.tableSchema)}.{(targetMeta.tableName)}\" is a partitioned table — PostgreSQL requires every referenced unique constraint to include the partition key. Use @PartitionChildOf for partition-scoped children instead.");
             }
             var o = ((global::PrimeBrick.Core.ExtJsonObject)reg.foreignKey).GetOrNull("opts");
-            var refReg = global::System.Linq.Enumerable.FirstOrDefault(CollectEntityColumnRegistrations(target).entries(), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
+            var refReg = global::System.Linq.Enumerable.FirstOrDefault(CollectEntityColumnRegistrations(target), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
             if (refReg is null)
             {
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey — target has no column {(o.column is not null ? $"\"{(o.column)}\"" : "marked @Key()")} to reference");
