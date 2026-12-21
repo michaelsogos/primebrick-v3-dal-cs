@@ -1038,7 +1038,7 @@ public sealed class Repository
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
                 var typeClause = t is not null ? $" AND t.{(quoteIdent(t.sqlName))} IS NOT DISTINCT FROM {(t.@ref)}" : "";
-                var storedEnds = [new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = p.sqlName, ["ref"] = $"t.{(quoteIdent(p.sqlName))}" }, new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = c.sqlName, ["ref"] = $"t.{(quoteIdent(c.sqlName))}" }, .. t is not null ? [new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = t.sqlName, ["ref"] = $"t.{(quoteIdent(t.sqlName))}" }] : []];
+                global::System.Collections.Generic.List<KeyRefFrame> storedEnds = [new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = p.sqlName, ["ref"] = $"t.{(quoteIdent(p.sqlName))}" }, new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = c.sqlName, ["ref"] = $"t.{(quoteIdent(c.sqlName))}" }, .. t is not null ? [new global::PrimeBrick.Core.ExtJsonObject { ["sqlName"] = t.sqlName, ["ref"] = $"t.{(quoteIdent(t.sqlName))}" }] : []];
                 predicates.Add(new ConflictPredicateFrame { name = pairName, sql = $"t.{(quoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(p.@ref)} AND t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(c.@ref)}{(typeClause)}", keyRefs = storedEnds });
                 predicates.Add(new ConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(quoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(c.@ref)} AND t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(p.@ref)}{(typeClause)}", keyRefs = storedEnds });
             }
@@ -1128,7 +1128,7 @@ public sealed class Repository
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
                 var typeClause = tCol is not null && tRef is not null ? $" AND t.{(quoteIdent(tCol.sqlName))} IS NOT DISTINCT FROM {(tRef)}" : "";
-                var pairKeys = [pCol.sqlName, cCol.sqlName, .. tCol is not null ? [tCol.sqlName] : []];
+                global::System.Collections.Generic.List<string> pairKeys = [pCol.sqlName, cCol.sqlName, .. tCol is not null ? [tCol.sqlName] : []];
                 predicates.Add(new BulkConflictPredicateFrame { name = pairName, sql = $"t.{(quoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(pRef)} AND t.{(quoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(cRef)}{(typeClause)}", keys = pairKeys });
                 predicates.Add(new BulkConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(quoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(cRef)} AND t.{(quoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(pRef)}{(typeClause)}", keys = pairKeys });
             }
@@ -1174,7 +1174,7 @@ public static class RepositoryOps
     /// </summary>
     public static bool IsAuditableEntity(ReturnType<object?> meta)
     {
-        return meta.isAuditable is true || global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isAuditable);
+        return meta.isAuditable is true || global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isAuditable is true);
     }
 
     /// <summary>

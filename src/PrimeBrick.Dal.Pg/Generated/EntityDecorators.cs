@@ -187,6 +187,22 @@ public sealed class IndexGroupFrame
     public global::System.Collections.Generic.Dictionary<string, object?>? with;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ name: string; order: number }</c> — mutable fields, object-literal population.</summary>
+public sealed class UniqueMembershipFrame
+{
+    /// <summary>Wire field name.</summary>
+    public string name = null!;
+    /// <summary>Wire field order.</summary>
+    public int order;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ duration: string }</c> — mutable fields, object-literal population.</summary>
+public sealed class RetentionOptsFrame
+{
+    /// <summary>Wire field duration.</summary>
+    public string duration = null!;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type — the per-column persistence meta inside <c>EntityPersistenceMeta.columns</c> (indexed-access resolved shape, probe-exact). Enum-typed members mirror the const-class string values; jsType/seqBound collapse to object? — mixed-union/cross-repo shapes, opaque flow coverage-noted.</summary>
 public sealed class EntityPersistenceColumnMeta
 {
@@ -260,6 +276,8 @@ public sealed class EntityPersistenceColumnMeta
     public bool? isPartition;
     /// <summary>Wire field partitionOpts.</summary>
     public PartitionOptions? partitionOpts;
+    /// <summary>Wire field isRetention.</summary>
+    public bool? isRetention;
     /// <summary>Wire field retentionOpts.</summary>
     public RetentionOptsFrame? retentionOpts;
 }
@@ -282,22 +300,6 @@ public sealed class DictDirectionalFrame
     public string forward_label_field = null!;
     /// <summary>Wire field inverse_label_field.</summary>
     public string inverse_label_field = null!;
-}
-
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ name: string; order: number }</c> — mutable fields, object-literal population.</summary>
-public sealed class UniqueMembershipFrame
-{
-    /// <summary>Wire field name.</summary>
-    public string name = null!;
-    /// <summary>Wire field order.</summary>
-    public int order;
-}
-
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ duration: string }</c> — mutable fields, object-literal population.</summary>
-public sealed class RetentionOptsFrame
-{
-    /// <summary>Wire field duration.</summary>
-    public string duration = null!;
 }
 
 /// <summary>String-valued enum converted from the reference — static const string members, verbatim values.</summary>
@@ -381,7 +383,7 @@ public sealed class IndexOptions
 
     /// <summary>Wire field order.</summary>
 
-    public double? order;
+    public int? order;
 
     /// <summary>Wire field using.</summary>
 
@@ -397,15 +399,15 @@ public sealed class IndexOptions
 
     /// <summary>Wire field sort.</summary>
 
-    public object? sort;
+    public string? sort;
 
     /// <summary>Wire field nulls.</summary>
 
-    public object? nulls;
+    public string? nulls;
 
     /// <summary>Wire field with.</summary>
 
-    public object? with;
+    public global::System.Collections.Generic.Dictionary<string, object?>? with;
 
 }
 
@@ -422,11 +424,11 @@ public sealed class IndexSpecColumn
 
     /// <summary>Wire field sort.</summary>
 
-    public object? sort;
+    public string? sort;
 
     /// <summary>Wire field nulls.</summary>
 
-    public object? nulls;
+    public string? nulls;
 
 }
 
@@ -461,7 +463,7 @@ public sealed class IndexSpec
 
     /// <summary>Wire field with.</summary>
 
-    public object? with;
+    public global::System.Collections.Generic.Dictionary<string, object?>? with;
 
 }
 
@@ -503,15 +505,15 @@ public sealed class ColumnOptions
 
     /// <summary>Wire field length.</summary>
 
-    public double? length;
+    public int? length;
 
     /// <summary>Wire field precision.</summary>
 
-    public double? precision;
+    public int? precision;
 
     /// <summary>Wire field scale.</summary>
 
-    public double? scale;
+    public int? scale;
 
     /// <summary>Wire field nullable.</summary>
 
@@ -531,7 +533,7 @@ public sealed class ColumnOptions
 
     /// <summary>Wire field writeMode.</summary>
 
-    public object? writeMode;
+    public string? writeMode;
 
     /// <summary>Wire field castInJoin.</summary>
 
@@ -557,7 +559,7 @@ public sealed class PartitionOptions
 
     /// <summary>Wire field premake.</summary>
 
-    public double? premake;
+    public int? premake;
 
 }
 
@@ -657,7 +659,7 @@ public sealed class KeyOptions
 
     /// <summary>Wire field generated.</summary>
 
-    public object? generated;
+    public string? generated;
 
     /// <summary>Wire field defaultSql.</summary>
 
@@ -697,7 +699,7 @@ public sealed class EntityPersistenceMeta
 
     /// <summary>Wire field reasonVocabularyOf.</summary>
 
-    public object? reasonVocabularyOf;
+    public ReasonVocabularyOfFrame? reasonVocabularyOf;
 
     /// <summary>Wire field auditRetention.</summary>
 
@@ -717,23 +719,23 @@ public sealed class EntityPersistenceMeta
 
     /// <summary>Wire field columns.</summary>
 
-    public object? columns;
+    public global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta?> columns = null!;
 
     /// <summary>Wire field calculated.</summary>
 
-    public object? calculated;
+    public global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame?> calculated = null!;
 
     /// <summary>Wire field partition.</summary>
 
-    public object? partition;
+    public PartitionDeclFrame? partition;
 
     /// <summary>Wire field retention.</summary>
 
-    public object? retention;
+    public RetentionDeclFrame? retention;
 
     /// <summary>Wire field partitionChildOf.</summary>
 
-    public object? partitionChildOf;
+    public PartitionChildOfDeclFrame? partitionChildOf;
 
     /// <summary>Wire field uniqueIndexes.</summary>
 
@@ -741,11 +743,11 @@ public sealed class EntityPersistenceMeta
 
     /// <summary>Wire field indexes.</summary>
 
-    public object? indexes;
+    public global::System.Collections.Generic.List<IndexDeclFrame>? indexes;
 
     /// <summary>Wire field foreignKeys.</summary>
 
-    public global::System.Collections.Generic.List<object>? foreignKeys;
+    public global::System.Collections.Generic.List<ForeignKeyDeclFrame>? foreignKeys;
 
 }
 
@@ -767,7 +769,7 @@ public static class EntityDecorators
         }
         var discovered = DiscoverInstancePropertyKeys(ctor);
         var decorated = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(m.columns.Keys, k => k));
-        var keys = [.. new OrderedSet<string>([.. discovered, .. decorated])];
+        global::System.Collections.Generic.List<string> keys = [.. new OrderedSet<string>([.. discovered, .. decorated])];
         foreach (var name in keys)
         {
             var key = name;
@@ -1188,9 +1190,9 @@ public static class EntityDecorators
             columns[reg.sqlName] = entry;
         }
         var hasSecuredColumns = global::System.Linq.Enumerable.Any(columns.Values, c => c.fieldSecured is true);
-        if (hasSecuredColumns && columns.GetOrNull("anonymized_at") == null)
+        if (hasSecuredColumns && columns.MapGetOrNull("anonymized_at") == null)
         {
-            columns.GetOrNull("anonymized_at") = new EntityPersistenceColumnMeta { propertyKey = "anonymized_at", sqlName = "anonymized_at", isKey = false, isUnique = false, inferredPgType = "timestamptz", usePostgresIdentity = false, nullable = true, writeMode = "once", jsType = "instant" };
+            columns["anonymized_at"] = new EntityPersistenceColumnMeta { propertyKey = "anonymized_at", sqlName = "anonymized_at", isKey = false, isUnique = false, inferredPgType = "timestamptz", usePostgresIdentity = false, nullable = true, writeMode = "once", jsType = "instant" };
         }
         var ianaBoundInstants = new global::System.Collections.Generic.Dictionary<string, string>();
         foreach (var (propKey, reg) in colMap)
@@ -1283,7 +1285,7 @@ public static class EntityDecorators
             }
             calculated[reg.sqlName] = new CalculatedMetaFrame { propertyKey = propertyKey, sqlName = reg.sqlName, expr = reg.expr, pgType = reg.pgType, nullable = reg.nullable };
         }
-        var partitionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isPartition));
+        var partitionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isPartition is true));
         PartitionDeclFrame partition;
         if (partitionCols.Count > 1)
         {
@@ -1311,7 +1313,7 @@ public static class EntityDecorators
             }
             partition = new PartitionDeclFrame { column = pc.sqlName, interval = pc.partitionOpts?.interval ?? "1 month", keepTable = pc.partitionOpts?.keepTable ?? false, premake = pc.partitionOpts?.premake };
         }
-        var retentionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isRetention));
+        var retentionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isRetention is true));
         if (retentionCols.Count > 1)
         {
             throw new TypeError($"{(entityClassName)}: multiple @Retention columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(retentionCols, c => c.sqlName))))}) — exactly one is allowed");
@@ -1673,11 +1675,11 @@ public sealed class ColumnRegistration
 
     /// <summary>Wire field retentionOpts.</summary>
 
-    public object? retentionOpts;
+    public RetentionOptsFrame? retentionOpts;
 
     /// <summary>Wire field uniques.</summary>
 
-    public global::System.Collections.Generic.List<object>? uniques;
+    public global::System.Collections.Generic.List<UniqueMembershipFrame>? uniques;
 
     /// <summary>Wire field nullable.</summary>
 
@@ -1693,15 +1695,15 @@ public sealed class ColumnRegistration
 
     /// <summary>Wire field length.</summary>
 
-    public double? length;
+    public int? length;
 
     /// <summary>Wire field precision.</summary>
 
-    public double? precision;
+    public int? precision;
 
     /// <summary>Wire field scale.</summary>
 
-    public double? scale;
+    public int? scale;
 
     /// <summary>Wire field defaultSql.</summary>
 
@@ -1709,7 +1711,7 @@ public sealed class ColumnRegistration
 
     /// <summary>Wire field keyGenerated.</summary>
 
-    public object? keyGenerated;
+    public string? keyGenerated;
 
     /// <summary>Wire field jsType.</summary>
 
@@ -1769,7 +1771,7 @@ public sealed class ColumnRegistration
 
     /// <summary>Wire field writeMode.</summary>
 
-    public object? writeMode;
+    public string? writeMode;
 
     /// <summary>Wire field fieldSecured.</summary>
 
@@ -1831,7 +1833,7 @@ public sealed class ClassEntityMeta
 
     /// <summary>Wire field notColumnKeys.</summary>
 
-    public object? notColumnKeys;
+    public OrderedSet<string> notColumnKeys = null!;
 
     /// <summary>Wire field isAuditable.</summary>
 
@@ -1847,7 +1849,7 @@ public sealed class ClassEntityMeta
 
     /// <summary>Wire field reasonVocabularyOf.</summary>
 
-    public object? reasonVocabularyOf;
+    public ReasonVocabularyOfFrame? reasonVocabularyOf;
 
     /// <summary>Wire field auditRetention.</summary>
 
