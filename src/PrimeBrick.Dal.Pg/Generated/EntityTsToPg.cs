@@ -132,7 +132,7 @@ public static class EntityTsToPg
     /// </summary>
     public static string CanonicalPgType(string t)
     {
-        return PgTypeAliases[t.trim().ToLowerInvariant()] ?? t.trim().ToLowerInvariant();
+        return PgTypeAliases[t.Trim().ToLowerInvariant()] ?? t.Trim().ToLowerInvariant();
     }
 
     /// <summary>
@@ -199,7 +199,7 @@ public static class EntityTsToPg
     /// </summary>
     public static string InferPgTypeFromEntityColumn(EntityColumnTypeHints h)
     {
-        var @base = h.explicitPgType.trim() ?? SemanticPin(h) ?? JsTypePin(h) ?? h.annotation is not null ? PgTypeFromAnnotation(h.annotation) : null ?? "text";
+        var @base = h.explicitPgType?.Trim() ?? SemanticPin(h) ?? JsTypePin(h) ?? (h.annotation is not null ? PgTypeFromAnnotation(h.annotation) : null) ?? "text";
         return ApplyTypeModifiers(@base, h);
     }
 
@@ -215,7 +215,7 @@ public static class EntityTsToPg
         {
             AssertPgTypeCompatible(h.annotation, h.explicitPgType, h.propertyKey);
         }
-        var @base = h.explicitPgType.trim() ?? SemanticPin(h) ?? JsTypePin(h);
+        var @base = h.explicitPgType?.Trim() ?? SemanticPin(h) ?? JsTypePin(h);
         if (@base is not null)
         {
             return ApplyTypeModifiers(@base, h);
@@ -246,7 +246,7 @@ public static class EntityTsToPg
             return;
         }
         var canon = CanonicalPgType(StripTypeModifiers(explicitPgType));
-        if (!allowed.Contains(canon))
+        if (!global::System.Linq.Enumerable.Contains(allowed, canon))
         {
             throw new global::System.Exception($"pgType \"{(explicitPgType)}\" is incompatible with annotation \"{(annotation.annotation)}\" " + $"on {(propertyKey)} — allowed: {(global::System.String.Join(", ", allowed))}");
         }
@@ -292,7 +292,7 @@ public static class EntityTsToPg
 
     private static string ApplyTypeModifiers(string baseType, EntityColumnTypeHints h)
     {
-        var t = baseType.trim();
+        var t = baseType.Trim();
         var hasParens = new global::System.Text.RegularExpressions.Regex("\\w\\s*\\(.*\\)$").IsMatch(t);
         if (hasParens)
         {
@@ -306,15 +306,15 @@ public static class EntityTsToPg
             }
             if (t == "text" || t == "varchar" || t == "character varying")
             {
-                return $"varchar({(global::System.Math.Truncate(h.length))})";
+                return $"varchar({(h.length)})";
             }
             if (t == "char" || t == "character")
             {
-                return $"char({(global::System.Math.Truncate(h.length))})";
+                return $"char({(h.length)})";
             }
             if (t == "vector")
             {
-                return $"vector({(global::System.Math.Truncate(h.length))})";
+                return $"vector({(h.length)})";
             }
         }
         if (h.precision != null || h.scale != null)
@@ -331,16 +331,16 @@ public static class EntityTsToPg
             }
             if (t == "numeric" || t == "decimal")
             {
-                return s == null ? $"numeric({(global::System.Math.Truncate(p))})" : $"numeric({(global::System.Math.Truncate(p))},{(global::System.Math.Truncate(s))})";
+                return s == null ? $"numeric({(p)})" : $"numeric({(p)},{(s)})";
             }
-            return s == null ? $"{(t)}({(global::System.Math.Truncate(p))})" : $"{(t)}({(global::System.Math.Truncate(p))},{(global::System.Math.Truncate(s))})";
+            return s == null ? $"{(t)}({(p)})" : $"{(t)}({(p)},{(s)})";
         }
         return t;
     }
 
     private static string? SemanticPin(EntityColumnTypeHints h)
     {
-        return h.auditableType is not null ? AuditableTypePins[h.auditableType] : null ?? h.deletableType is not null ? DeletableTypePins[h.deletableType] : null ?? h.synchronizableType is not null ? SynchronizableTypePins[h.synchronizableType] : null ?? h.isKey && (h.keyGenerated ?? "identity") == "identity" ? "int8" : null ?? null;
+        return (h.auditableType is not null ? AuditableTypePins[h.auditableType] : null) ?? (h.deletableType is not null ? DeletableTypePins[h.deletableType] : null) ?? (h.synchronizableType is not null ? SynchronizableTypePins[h.synchronizableType] : null) ?? (h.isKey && (h.keyGenerated ?? "identity") == "identity" ? "int8" : null) ?? null;
     }
 
     private static string? JsTypePin(EntityColumnTypeHints h)
@@ -354,7 +354,7 @@ public static class EntityTsToPg
 
     private static string StripTypeModifiers(string t)
     {
-        return new global::System.Text.RegularExpressions.Regex("\\s*\\(.*$").Replace(t, "", 1).trim();
+        return new global::System.Text.RegularExpressions.Regex("\\s*\\(.*$").Replace(t, "", 1).Trim();
     }
 
     private static string? AnnotationKey(EntityAnnotationInfo a)
