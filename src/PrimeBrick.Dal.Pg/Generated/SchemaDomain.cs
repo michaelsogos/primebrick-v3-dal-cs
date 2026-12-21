@@ -112,12 +112,12 @@ public static class SchemaDomainOps
         {
             throw new SchemaDomainViolationError("DalConfig.schemas must be a non-empty array of schema names");
         }
-        var bad = schemas.FindAll(s => !(s is string) || !SchemaIdent.IsMatch(s));
+        var bad = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(schemas, s => !(s is string) || !SchemaIdent.IsMatch(s)));
         if (bad.Count != 0)
         {
             throw new SchemaDomainViolationError($"DalConfig.schemas contains invalid name(s) [{(global::System.String.Join(", ", bad))}] — must match {("/" + SchemaIdent + "/")}");
         }
-        var badTables = sharedTables.FindAll(t => !(t is string) || !TableIdent.IsMatch(t));
+        var badTables = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(sharedTables, t => !(t is string) || !TableIdent.IsMatch(t)));
         if (badTables.Count != 0)
         {
             throw new SchemaDomainViolationError($"DalConfig.sharedTables contains invalid name(s) [{(global::System.String.Join(", ", badTables))}] — must match {("/" + TableIdent + "/")}");

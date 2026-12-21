@@ -766,7 +766,7 @@ public static class EntityDecorators
             return;
         }
         var discovered = DiscoverInstancePropertyKeys(ctor);
-        var decorated = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. m.columns.Keys], k => k));
+        var decorated = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(m.columns.Keys, k => k));
         var keys = [.. new OrderedSet<string>([.. discovered, .. decorated])];
         foreach (var name in keys)
         {
@@ -866,7 +866,7 @@ public static class EntityDecorators
     /// </summary>
     public static bool IsEntityClass(object? value)
     {
-        return value is global::System.Type && Meta.MapGetOrNull(value)?.tableName != null;
+        return value is global::System.Type && Meta.MapGetOrNull((global::System.Type)value)?.tableName != null;
     }
 
     /// <summary>
@@ -935,7 +935,7 @@ public static class EntityDecorators
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
-        return ctor.name;
+        return ctor.Name;
     }
 
     /// <summary>
@@ -1006,7 +1006,7 @@ public static class EntityDecorators
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
         SyncImplicitEntityColumns(ctor);
-        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. CollectEntityColumnRegistrations(ctor).Keys], k => k));
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(CollectEntityColumnRegistrations(ctor).Keys, k => k));
     }
 
     /// <summary>
@@ -1023,7 +1023,7 @@ public static class EntityDecorators
         var classMeta = Meta.MapGetOrNull(fn)!;
         var effectiveSchema = global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(classMeta, tableSchema ?? "public");
         var tableName = classMeta.tableName!;
-        var entityClassName = fn.name;
+        var entityClassName = fn.Name;
         global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::PrimeBrick.Core.ExtJsonObject {  };
         var chain = CollectMetaChain(fn);
         var colMap = CollectEntityColumnRegistrations(fn);
@@ -1283,7 +1283,7 @@ public static class EntityDecorators
             }
             calculated[reg.sqlName] = new CalculatedMetaFrame { propertyKey = propertyKey, sqlName = reg.sqlName, expr = reg.expr, pgType = reg.pgType, nullable = reg.nullable };
         }
-        var partitionCols = columns.Values.FindAll(c => c.isPartition);
+        var partitionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isPartition));
         PartitionDeclFrame partition;
         if (partitionCols.Count > 1)
         {
@@ -1296,7 +1296,7 @@ public static class EntityDecorators
             {
                 throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be NOT NULL (RANGE partition keys cannot be null)");
             }
-            var t = (pc.pgType ?? "").toLowerCase();
+            var t = (pc.pgType ?? "").ToLowerInvariant();
             if (t != "" && !new global::System.Text.RegularExpressions.Regex("^(date|timestamp|timestamptz)").IsMatch(t))
             {
                 throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be date/timestamp/timestamptz (RANGE-time axis), got \"{(pc.pgType)}\"");
@@ -1311,7 +1311,7 @@ public static class EntityDecorators
             }
             partition = new PartitionDeclFrame { column = pc.sqlName, interval = pc.partitionOpts?.interval ?? "1 month", keepTable = pc.partitionOpts?.keepTable ?? false, premake = pc.partitionOpts?.premake };
         }
-        var retentionCols = columns.Values.FindAll(c => c.isRetention);
+        var retentionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isRetention));
         if (retentionCols.Count > 1)
         {
             throw new TypeError($"{(entityClassName)}: multiple @Retention columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(retentionCols, c => c.sqlName))))}) — exactly one is allowed");
@@ -1320,7 +1320,7 @@ public static class EntityDecorators
         if (retentionCols.Count == 1)
         {
             var rc = retentionCols[0]!;
-            var t = (rc.pgType ?? "").toLowerCase();
+            var t = (rc.pgType ?? "").ToLowerInvariant();
             if (t != "" && !new global::System.Text.RegularExpressions.Regex("^(date|timestamp|timestamptz)").IsMatch(t))
             {
                 throw new TypeError($"{(entityClassName)}.{(rc.propertyKey)}: @Retention column must be date/timestamp/timestamptz (expiry is a time axis), got \"{(rc.pgType)}\"");
@@ -1388,7 +1388,7 @@ public static class EntityDecorators
             g.cols.Add(new IndexGroupColFrame { sqlName = reg.sqlName, order = o.order ?? 0, sort = o.sort, nulls = o.nulls });
             indexGroups[name] = g;
         }
-        var indexes = indexGroups.size != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. indexGroups.entries()], __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.sort((a, b) => a.order - b.order || a.sqlName.localeCompare(b.sqlName)); return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), ["using"] = g.@using }, Spread.Enumerate(g.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = g.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = g.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? (c.sort ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = g.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));})) : null;
+        var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups.entries(), __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.sort((a, b) => a.order - b.order || a.sqlName.localeCompare(b.sqlName)); return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), ["using"] = g.@using }, Spread.Enumerate(g.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = g.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = g.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? (c.sort ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(g.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = g.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));})) : null;
         var indexSpecDecls = new global::System.Collections.Generic.Dictionary<string, IndexSpec>();
         foreach (var m in CollectMetaChain(ctor))
         {
@@ -1400,10 +1400,10 @@ public static class EntityDecorators
                 }
             }
         }
-        if (indexSpecDecls.size != 0)
+        if (indexSpecDecls.Count != 0)
         {
             var columnNames__2 = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
-            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. indexSpecDecls.Values], spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new global::PrimeBrick.Core.ExtJsonObject { ["name"] = entry } : entry; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexGroupColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where)], m2 => m2.Groups[0].Value.toLowerCase())).FindAll(id => !WhereKeywords.Contains(id) && !columnNames__2.Contains(id)); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = spec.name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName"))), ["using"] = spec.@using ?? "btree" }, Spread.Enumerate(spec.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = spec.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = spec.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("nulls") != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("nulls") ?? (((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = spec.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));}));
+            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexSpecDecls.Values, spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new global::PrimeBrick.Core.ExtJsonObject { ["name"] = entry } : entry; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexGroupColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames__2.Contains(id))); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["name"] = spec.name, ["columns"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sqlName"))), ["using"] = spec.@using ?? "btree" }, Spread.Enumerate(spec.opclass != null ? new global::PrimeBrick.Core.ExtJsonObject { ["opclass"] = spec.opclass } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.where != null ? new global::PrimeBrick.Core.ExtJsonObject { ["where"] = spec.where } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["sort"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") ?? "asc")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(global::System.Linq.Enumerable.Any(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("nulls") != null) ? new global::PrimeBrick.Core.ExtJsonObject { ["nulls"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("nulls") ?? (((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("sort") ?? "asc") == "desc" ? "first" : "last")) } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.with != null ? new global::PrimeBrick.Core.ExtJsonObject { ["with"] = spec.with } : new global::PrimeBrick.Core.ExtJsonObject {  }));}));
             indexes = [.. indexes ?? [], .. specIndexes];
         }
         var relation = inherited(m => m.relation);
@@ -1437,7 +1437,7 @@ public static class EntityDecorators
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target \"{(targetMeta.tableSchema)}.{(targetMeta.tableName)}\" is a partitioned table — PostgreSQL requires every referenced unique constraint to include the partition key. Use @PartitionChildOf for partition-scoped children instead.");
             }
             var o = ((global::PrimeBrick.Core.ExtJsonObject)reg.foreignKey).GetOrNull("opts");
-            var refReg = global::System.Linq.Enumerable.FirstOrDefault([.. CollectEntityColumnRegistrations(target).entries()], __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
+            var refReg = global::System.Linq.Enumerable.FirstOrDefault(CollectEntityColumnRegistrations(target).entries(), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
             if (refReg is null)
             {
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey — target has no column {(o.column is not null ? $"\"{(o.column)}\"" : "marked @Key()")} to reference");
@@ -1461,7 +1461,7 @@ public static class EntityDecorators
         foreach (var (name, spec) in uniqueIndexDecls)
         {
             var members = memberGroups.MapGetOrNull(name);
-            if (members is null || members.size == 0)
+            if (members is null || members.Count == 0)
             {
                 throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\") declares no member columns — " + $"add @Unique(\"{(name)}\", <order>) on the participating column(s)");
             }
@@ -1471,7 +1471,7 @@ public static class EntityDecorators
                 {
                     throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where must not reference \"deleted_at\" — " + "declare aliveOnly instead (tombstone semantics live in the option, not the predicate)");
                 }
-                var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select([.. new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where)], m2 => m2.Groups[0].Value.toLowerCase())).FindAll(id => !WhereKeywords.Contains(id) && !columnNames.Contains(id));
+                var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames.Contains(id)));
                 if (unknownCols.Count != 0)
                 {
                     throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))} — partial-index predicates may only use the table's own columns");
@@ -1492,7 +1492,7 @@ public static class EntityDecorators
                 }
             }
         }
-        return new EntityPersistenceMeta { entityClassName = entityClassName, tableSchema = effectiveSchema, tableName = tableName, isAuditable = inherited(m => m.isAuditable), reasonCompanion = inherited(m => m.reasonCompanion), reasonVocabularyOf = inherited(m => m.reasonVocabularyOf), isAuditTrailEntity = inherited(m => m.isAuditTrailEntity), auditTrailChangedByColumn = inherited(m => m.auditTrailChangedByColumn), partition = partition, retention = retention, auditRetention = inherited(m => m.auditRetention), events = inherited(m => m.events), partitionChildOf = partitionChildOf, uniqueIndexes = uniqueIndexDecls.size != 0 ? [.. uniqueIndexDecls.Values] : null, indexes = indexes, foreignKeys = foreignKeys.Count != 0 ? foreignKeys : null, columns = columns, calculated = calculated };
+        return new EntityPersistenceMeta { entityClassName = entityClassName, tableSchema = effectiveSchema, tableName = tableName, isAuditable = inherited(m => m.isAuditable), reasonCompanion = inherited(m => m.reasonCompanion), reasonVocabularyOf = inherited(m => m.reasonVocabularyOf), isAuditTrailEntity = inherited(m => m.isAuditTrailEntity), auditTrailChangedByColumn = inherited(m => m.auditTrailChangedByColumn), partition = partition, retention = retention, auditRetention = inherited(m => m.auditRetention), events = inherited(m => m.events), partitionChildOf = partitionChildOf, uniqueIndexes = uniqueIndexDecls.Count != 0 ? [.. uniqueIndexDecls.Values] : null, indexes = indexes, foreignKeys = foreignKeys.Count != 0 ? foreignKeys : null, columns = columns, calculated = calculated };
     }
 
     /// <summary>
@@ -1505,7 +1505,7 @@ public static class EntityDecorators
     /// </summary>
     public static global::System.Collections.Generic.List<EntityPersistenceColumnMeta> PhysicalBaseColumns(EntityPersistenceMeta meta)
     {
-        return meta.columns.Values.FindAll(c => !(c.fieldSecured is true));
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => !(c.fieldSecured is true)));
     }
 
     private static ClassEntityMeta EnsureMeta(global::System.Type ctor)
@@ -1823,11 +1823,11 @@ public sealed class ClassEntityMeta
 
     /// <summary>Wire field columns.</summary>
 
-    public object? columns;
+    public global::System.Collections.Generic.Dictionary<string, ColumnRegistration> columns = null!;
 
     /// <summary>Wire field calculated.</summary>
 
-    public object? calculated;
+    public global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> calculated = null!;
 
     /// <summary>Wire field notColumnKeys.</summary>
 
@@ -1879,11 +1879,11 @@ public sealed class ClassEntityMeta
 
     /// <summary>Wire field uniqueIndexes.</summary>
 
-    public object? uniqueIndexes;
+    public global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>? uniqueIndexes;
 
     /// <summary>Wire field indexSpecs.</summary>
 
-    public object? indexSpecs;
+    public global::System.Collections.Generic.Dictionary<string, IndexSpec>? indexSpecs;
 
 }
 }
