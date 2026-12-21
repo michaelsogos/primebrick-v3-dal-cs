@@ -7,6 +7,53 @@
 
 namespace PrimeBrick.Dal.Pg;
 
+/// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
+public static class Spread
+{
+    /// <summary>Merge two record frames — the exact {...a, ...b} mirror.</summary>
+    public static global::System.Collections.Generic.Dictionary<string, object?> Merge(
+        global::System.Collections.Generic.Dictionary<string, object?> first,
+        global::System.Collections.Generic.Dictionary<string, object?> second)
+    {
+        var merged = new global::System.Collections.Generic.Dictionary<string, object?>(first);
+        foreach (var kv in second) merged[kv.Key] = kv.Value;
+        return merged;
+    }
+
+    /// <summary>Materialize any object's own enumerable properties into a record frame — the exact runtime mirror of spreading an opaque (compile-time-object?) value: dictionaries pass through, carrier/POCO values enumerate public instance fields and properties (the converted carriers are field-shaped). Compile-time precision is lost by the object? collapse upstream; runtime behavior is exact.</summary>
+    public static global::System.Collections.Generic.Dictionary<string, object?> Enumerate(object? source)
+    {
+        var result = new global::System.Collections.Generic.Dictionary<string, object?>();
+        if (source is null) return result;
+        if (source is global::System.Collections.Generic.IDictionary<string, object?> dict)
+        {
+            foreach (var kv in dict) result[kv.Key] = kv.Value;
+            return result;
+        }
+        var type = source.GetType();
+        foreach (var field in type.GetFields(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public))
+            result[field.Name] = field.GetValue(source);
+        foreach (var prop in type.GetProperties(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public))
+            if (prop.CanRead) result[prop.Name] = prop.GetValue(source);
+        return result;
+    }
+}
+
+/// <summary>Missing-key-tolerant dictionary access — the JS Map.get/undefined collapse mirror.</summary>
+public static class MapAccess
+{
+    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror.</summary>
+    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key) where K : notnull
+        => map.TryGetValue(key, out var v) ? v : default;
+}
+
+/// <summary>Mirror of the JavaScript TypeError builtin — the exception type NAME is wire contract (the entity-meta-derivation oracle measures thrown outcomes as "TypeError: &lt;message&gt;").</summary>
+public class TypeError : global::System.Exception
+{
+    /// <summary>Create with the verbatim reference message.</summary>
+    public TypeError(string message) : base(message) { }
+}
+
 /// <summary>
 /// Per-operation timeout override for dedicated-client work
 /// (`transaction`, `partitionMaintenance`).

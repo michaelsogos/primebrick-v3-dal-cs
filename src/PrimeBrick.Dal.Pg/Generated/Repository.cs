@@ -7,44 +7,42 @@
 
 namespace PrimeBrick.Dal.Pg;
 
-/// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
-public static class Spread
+/// <summary>Carrier curated from the reference interface <c>RelationFacet</c> (@primebrick/core entity-meta.ts) — pure-data wire shape outside the dal conversion perimeter; retires when core entity-meta converts (batch-12 ledgered transitional).</summary>
+public sealed class RelationFacet
 {
-    /// <summary>Merge two record frames — the exact {...a, ...b} mirror.</summary>
-    public static global::System.Collections.Generic.Dictionary<string, object?> Merge(
-        global::System.Collections.Generic.Dictionary<string, object?> first,
-        global::System.Collections.Generic.Dictionary<string, object?> second)
-    {
-        var merged = new global::System.Collections.Generic.Dictionary<string, object?>(first);
-        foreach (var kv in second) merged[kv.Key] = kv.Value;
-        return merged;
-    }
-
-    /// <summary>Materialize any object's own enumerable properties into a record frame — the exact runtime mirror of spreading an opaque (compile-time-object?) value: dictionaries pass through, carrier/POCO values enumerate public instance fields and properties (the converted carriers are field-shaped). Compile-time precision is lost by the object? collapse upstream; runtime behavior is exact.</summary>
-    public static global::System.Collections.Generic.Dictionary<string, object?> Enumerate(object? source)
-    {
-        var result = new global::System.Collections.Generic.Dictionary<string, object?>();
-        if (source is null) return result;
-        if (source is global::System.Collections.Generic.IDictionary<string, object?> dict)
-        {
-            foreach (var kv in dict) result[kv.Key] = kv.Value;
-            return result;
-        }
-        var type = source.GetType();
-        foreach (var field in type.GetFields(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public))
-            result[field.Name] = field.GetValue(source);
-        foreach (var prop in type.GetProperties(global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public))
-            if (prop.CanRead) result[prop.Name] = prop.GetValue(source);
-        return result;
-    }
+    /// <summary>Wire field parent_field.</summary>
+    public string parent_field = null!;
+    /// <summary>Wire field child_field.</summary>
+    public string child_field = null!;
+    /// <summary>Wire field type_field.</summary>
+    public string? type_field;
+    /// <summary>Wire field hierarchical.</summary>
+    public bool? hierarchical;
 }
 
-/// <summary>Missing-key-tolerant dictionary access — the JS Map.get/undefined collapse mirror.</summary>
-public static class MapAccess
+/// <summary>Carrier curated from the reference interface <c>SequenceDecl</c> (@primebrick/core sequence.ts) — pure-data wire shape outside the dal conversion perimeter; retires when core sequence converts (batch-12 ledgered transitional). SequenceSezToken positions are string per the ratified string-union precedent.</summary>
+public sealed class SequenceDecl
 {
-    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror.</summary>
-    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key) where K : notnull
-        => map.TryGetValue(key, out var v) ? v : default;
+    /// <summary>Wire field pattern.</summary>
+    public string pattern = null!;
+    /// <summary>Wire field step.</summary>
+    public global::System.Numerics.BigInteger step;
+    /// <summary>Wire field start.</summary>
+    public global::System.Numerics.BigInteger start;
+    /// <summary>Wire field tz.</summary>
+    public string? tz;
+    /// <summary>Wire field sez.</summary>
+    public string? sez;
+    /// <summary>Wire field sez2.</summary>
+    public string? sez2;
+    /// <summary>Wire field sez3.</summary>
+    public string? sez3;
+    /// <summary>Wire field revive_every.</summary>
+    public string? revive_every;
+    /// <summary>Wire field revive_grace.</summary>
+    public string? revive_grace;
+    /// <summary>Wire field revive_slot.</summary>
+    public string? revive_slot;
 }
 
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; propertyKey: string }</c> — mutable fields, object-literal population.</summary>
@@ -1332,7 +1330,7 @@ public static class RepositoryOps
     /// </summary>
     public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningRowFrame ret, global::System.Collections.Generic.Dictionary<string, object?> raw)
     {
-        return pickReturningRow(hydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
+        return PickReturningRow(hydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
     }
 
     private static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(ReturnType<object?> meta, global::PrimeBrick.Core.ExtJsonObject reasons)
@@ -1454,28 +1452,9 @@ public static class RepositoryOps
 
     private static void AssertWriteActor(ReturnType<object?> meta, object? actor)
     {
-        if (isAuditableEntity(meta) && actor == null)
+        if (IsAuditableEntity(meta) && actor == null)
         {
             throw new ValidationError($"Write on auditable entity {(meta.entityClassName)} requires options.actor — audit columns cannot be stamped without it");
-        }
-    }
-
-    private static void ApplyWriteOnlyAuditDelta(EntityPersistenceMeta meta, global::PrimeBrick.Core.ExtJsonObject delta, ReadonlyArray touchedProps)
-    {
-        var onlyCols = Object.values(meta.columns).FindAll(c => c.writeMode == "only");
-        foreach (var c in onlyCols)
-        {
-            foreach (var key in new OrderedSet<string>([c.propertyKey, c.sqlName]))
-            {
-                if (delta.ContainsKey(key))
-                {
-                    delta[key] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = null, ["new"] = null };
-                }
-            }
-            if (touchedProps.Contains(c.propertyKey) && !delta.ContainsKey(c.propertyKey))
-            {
-                delta[c.propertyKey] = new global::PrimeBrick.Core.ExtJsonObject { ["old"] = null, ["new"] = null };
-            }
         }
     }
 
