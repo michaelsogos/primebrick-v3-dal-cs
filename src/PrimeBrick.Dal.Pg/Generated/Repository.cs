@@ -732,7 +732,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method querySequenceSeries — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, Date at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, global::System.DateTimeOffset at)
     {
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
         var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}\n        WHERE \"binding_key\" = $1 AND \"deleted_at\" IS NULL\n          AND (\"default_from\" IS NULL OR \"default_from\" <= $2)\n        ORDER BY \"default_from\" DESC NULLS LAST\n        LIMIT 1", [binding_key, at]);
@@ -779,7 +779,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method materializeExprSequence — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceBound bound, SequenceDecl decl, string actor, Date at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceBound bound, SequenceDecl decl, string actor, global::System.DateTimeOffset at)
     {
         var hash = sha256Hex($"{(decl.pattern)}|{(decl.step)}|{(decl.start)}|{(decl.tz ?? "")}").Substring(0, 16 - 0);
         var binding_key = $"{(bound.name)}@expr_{(hash)}".Substring(0, 130 - 0);
@@ -811,7 +811,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method loadOrMaterializeBound — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceBound bound, string actor, Date at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceBound bound, string actor, global::System.DateTimeOffset at)
     {
         var found = await this.querySequenceSeries(q, bound.name, at);
         if (found is not null)
@@ -890,14 +890,14 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method add — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(global::System.Type entity, Partial row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<object?> options)
         where TEntity : notnull
     {
         throw new global::System.NotImplementedException("unresolved conversion: Repository.add — method body conversion pending");
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity>(global::System.Type entity, Partial row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<object?> options)
         where TEntity : notnull
     {
         return await Add<TEntity, TEntity>(entity, row, options);
