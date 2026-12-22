@@ -7,6 +7,17 @@
 
 namespace PrimeBrick.Dal.Pg;
 
+/// <summary>Regex exec mirror — JS exec semantics: null on no-match, never an unsuccessful-Match object (the unsuccessful Match would flow through the reference's null checks as a truthy value, silently inverting every no-match path).</summary>
+public static class RegexExec
+{
+    /// <summary>exec mirror — the match on success, null on no-match exactly like JavaScript.</summary>
+    public static global::System.Text.RegularExpressions.Match? Exec(this global::System.Text.RegularExpressions.Regex re, string input)
+    {
+        var m = re.Match(input);
+        return m.Success ? m : null;
+    }
+}
+
 /// <summary>Carrier curated from the reference interface <c>RelationFacet</c> (@primebrick/core entity-meta.ts) — pure-data wire shape outside the dal conversion perimeter; retires when core entity-meta converts (batch-12 ledgered transitional).</summary>
 public sealed class RelationFacet
 {
@@ -920,8 +931,8 @@ public sealed class Repository
         global::System.Collections.Generic.List<EqualityLiteralFrame> @out = [];
         foreach (var term in terms)
         {
-            var eq = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*=\\s*(true|false|-?\\d+(?:\\.\\d+)?|'(?:[^']|'')*')\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).exec(term);
-            var bare = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).exec(term);
+            var eq = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*=\\s*(true|false|-?\\d+(?:\\.\\d+)?|'(?:[^']|'')*')\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(term);
+            var bare = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(term);
             var sqlName = (eq[1] ?? bare[1])?.ToLowerInvariant();
             if (sqlName is null || meta.columns.MapGetOrNull(sqlName)! is null)
             {
