@@ -719,7 +719,7 @@ public sealed class EntityPersistenceMeta
 
     /// <summary>Wire field reasonCompanionOf.</summary>
 
-    public object? reasonCompanionOf;
+    public ReasonCompanionOfFrame? reasonCompanionOf;
 
     /// <summary>Wire field reasonVocabularyOf.</summary>
 
@@ -1880,7 +1880,7 @@ public sealed class ClassEntityMeta
 
     /// <summary>Wire field reasonCompanionOf.</summary>
 
-    public object? reasonCompanionOf;
+    public ReasonCompanionOfFrame? reasonCompanionOf;
 
     /// <summary>Wire field reasonVocabularyOf.</summary>
 

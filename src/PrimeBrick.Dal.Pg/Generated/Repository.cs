@@ -1395,7 +1395,7 @@ public static partial class RepositoryOps
         {
             return 1000;
         }
-        return Math.min(1000, Math.floor(65535 / columnCount));
+        return Math.min(1000, 65535 / columnCount);
     }
 
     private sealed class MatchCondition
