@@ -50,9 +50,9 @@ public static class Spread
 /// <summary>Missing-key-tolerant dictionary access — the JS Map.get/undefined collapse mirror.</summary>
 public static class MapAccess
 {
-    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror.</summary>
-    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key) where K : notnull
-        => map.TryGetValue(key, out var v) ? v : default;
+    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror. The receiver itself is null-tolerant: a null map mirrors the undefined receiver of the reference's ?. chains — absence propagates as absence, never a throw.</summary>
+    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V>? map, K key) where K : notnull
+        => map is not null && map.TryGetValue(key, out var v) ? v : default;
     /// <summary>Set and return the map — the exact JS Map.set chain mirror (set returns the map for chaining; the C# indexer assignment yields the value, never the receiver).</summary>
     public static global::System.Collections.Generic.Dictionary<K, V> MapSetChain<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key, V value) where K : notnull
     {

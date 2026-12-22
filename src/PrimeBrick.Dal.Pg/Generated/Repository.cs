@@ -497,7 +497,7 @@ public sealed class Repository
     {
         var q = buildSelectQuery(new SelectQueryInput { entity = entity, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, exists = true });
         var r = await this.db.query(q.text, q.values);
-        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!).exists is true;
+        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!)?.exists is true;
     }
 
     /// <summary>Converted from the reference method findByPage — see the reference documentation in the source module.</summary>
@@ -1311,7 +1311,7 @@ public static partial class RepositoryOps
         return v is global::System.DateTimeOffset ? v : null;
     }
 
-    private static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string alias)
+    private static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string? alias)
     {
         var p = alias is not null ? $"{(alias)}." : "";
         return global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(p)}{(quoteIdent(c.sqlName))} = ${(paramStart + i)}")));
