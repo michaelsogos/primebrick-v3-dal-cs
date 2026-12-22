@@ -850,31 +850,6 @@ public sealed class Repository
         return merged;
     }
 
-    /// <summary>Converted from the reference method allocateAndRender — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<string>> AllocateAndRender(Queryable q, Awaited<ReturnType<object?>> spec, int? colLength, int count, string actor)
-    {
-        var uuid = spec.uuid;
-        var pattern = spec.pattern;
-        var step = spec.step;
-        var start = spec.start;
-        var tz = spec.tz;
-        var partitions = spec.partitions;
-        var parts = global::PrimeBrick.Core.SequenceMeta.ValidateSequencePartitions(pattern, partitions);
-        var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(pattern, parts);
-        var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
-        var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(pattern.period_kind, at, tz ?? null);
-        var claim = await this.sequenceAllocateOn(q, new SeqAllocateSpec { sequence_uuid = uuid, period_key = period_key, partition_key = partition_key, count = count, step = step, start = start, actor = actor });
-        var rendered = count == 1 ? [global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts })] : global::PrimeBrick.Core.SequenceMeta.RenderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts });
-        foreach (var value in rendered)
-        {
-            if (colLength != null && value.Length > colLength)
-            {
-                throw new ValidationError($"sequence value exceeds column length {(colLength)}: {(value.Length)} chars rendered by pattern \"{(pattern.source)}\"");
-            }
-        }
-        return rendered;
-    }
-
     /// <summary>Converted from the reference method distinctAuditActors — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<AuditActorListFrame> DistinctAuditActors(global::System.Type entity, AuditActorPageFrame? opts = null)
     {
@@ -1176,7 +1151,7 @@ public static partial class RepositoryOps
     /// <summary>
     /// Runtime check: does this entity metadata have auditable columns?
     /// </summary>
-    public static bool IsAuditableEntity(ReturnType<object?> meta)
+    public static bool IsAuditableEntity(EntityPersistenceMeta meta)
     {
         return meta.isAuditable is true || global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isAuditable is true);
     }
@@ -1264,7 +1239,7 @@ public static partial class RepositoryOps
         return PickReturningRow(hydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
     }
 
-    private static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(ReturnType<object?> meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
+    private static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
     {
         global::System.Collections.Generic.List<SqlLiteralPair> @out = [];
         foreach (var (field, value) in reasons ?? new global::System.Collections.Generic.Dictionary<string, string?>())
@@ -1293,7 +1268,7 @@ public static partial class RepositoryOps
         return $"'{(value.Replace("'", "''"))}'";
     }
 
-    private static SqlColumnRef? FindPkColumn(ReturnType<object?> meta)
+    private static SqlColumnRef? FindPkColumn(EntityPersistenceMeta meta)
     {
         var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.isKey);
         if (col is null)
@@ -1303,7 +1278,7 @@ public static partial class RepositoryOps
         return new SqlColumnRef { sqlName = col.sqlName, propertyKey = col.propertyKey };
     }
 
-    private static bool HasSurrogateId(ReturnType<object?> meta)
+    private static bool HasSurrogateId(EntityPersistenceMeta meta)
     {
         return meta.columns.MapGetOrNull((string)"id"!)! != null;
     }
@@ -1321,6 +1296,21 @@ public static partial class RepositoryOps
         return null;
     }
 
+    private static global::System.DateTimeOffset? EntityUpdatedAt(EntityUpdatedAtMetaFrame meta, global::PrimeBrick.Core.ExtJsonObject? returningRecord)
+    {
+        if (returningRecord is null)
+        {
+            return null;
+        }
+        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.UPDATED_AT);
+        if (col is null)
+        {
+            return null;
+        }
+        var v = returningRecord[((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName")];
+        return v is global::System.DateTimeOffset ? v : null;
+    }
+
     private static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string alias)
     {
         var p = alias is not null ? $"{(alias)}." : "";
@@ -1332,7 +1322,7 @@ public static partial class RepositoryOps
         return global::System.String.Join(" OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(alias)}.{(quoteIdent(c.sqlName))} IS DISTINCT FROM ${(paramStart + i)}")));
     }
 
-    private static SqlColumnRef? FindVersionColumn(ReturnType<object?> meta)
+    private static SqlColumnRef? FindVersionColumn(EntityPersistenceMeta meta)
     {
         var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
         if (col is null)
@@ -1381,7 +1371,7 @@ public static partial class RepositoryOps
         throw new global::System.Exception($"Entity {(entityClassName)}: disambiguation failed to raise ERR01");
     }
 
-    private static void AssertWriteActor(ReturnType<object?> meta, object? actor)
+    private static void AssertWriteActor(EntityPersistenceMeta meta, object? actor)
     {
         if (IsAuditableEntity(meta) && actor == null)
         {
