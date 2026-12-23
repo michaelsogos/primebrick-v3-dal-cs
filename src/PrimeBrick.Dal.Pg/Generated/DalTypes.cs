@@ -518,7 +518,7 @@ public sealed class VectorSearchOptionsLexicalFrame
 
     /// <summary>Wire field field.</summary>
 
-    public FieldRef<object?, object?> field = null!;
+    public FieldRef<object?, string> field = null!;
 
     /// <summary>Wire field query.</summary>
 

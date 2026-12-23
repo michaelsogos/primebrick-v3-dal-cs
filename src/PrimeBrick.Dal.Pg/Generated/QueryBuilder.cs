@@ -93,7 +93,7 @@ public sealed class VectorHybridInput
 
     /// <summary>Wire field field.</summary>
 
-    public FieldRef<object?, object?> field = null!;
+    public FieldRef<object?, string> field = null!;
 
     /// <summary>Wire field op.</summary>
 
@@ -190,7 +190,7 @@ public sealed class SelectQueryInputVectorOrderFrame
 
     /// <summary>Wire field field.</summary>
 
-    public FieldRef<object?, object?> field = null!;
+    public FieldRef<object?, string> field = null!;
 
     /// <summary>Wire field op.</summary>
 
@@ -636,7 +636,7 @@ public static partial class QueryBuilder
         return @out;
     }
 
-    private static bool LikeNeedsTextCast(FieldRef<object?, object?> @ref)
+    private static bool LikeNeedsTextCast(FieldRef<object?, string> @ref)
     {
         var key = global::System.Convert.ToString(@ref.key!, global::System.Globalization.CultureInfo.InvariantCulture)!;
         if (key == "uuid")
@@ -662,9 +662,9 @@ public static partial class QueryBuilder
         {
             case "field_value":
                 {
-                    var useOverride = tableNameOverride is not null && f.left!.entity! == baseEntity ? tableNameOverride : null;
-                    var baseLeft = QQualifiedField(f.left!.entity!, f.left!.key!, useOverride);
-                    var left = (f.op! == "ILIKE" || f.op! == "LIKE") && LikeNeedsTextCast(f.left!) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
+                    var useOverride = tableNameOverride is not null && ((FieldRef<object?, string>)f.left!).entity! == baseEntity ? tableNameOverride : null;
+                    var baseLeft = QQualifiedField(((FieldRef<object?, string>)f.left!).entity!, ((FieldRef<object?, string>)f.left!).key!, useOverride);
+                    var left = (f.op! == "ILIKE" || f.op! == "LIKE") && LikeNeedsTextCast((FieldRef<object?, string>)f.left!) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
                     if (f.op! == "IN" || f.op! == "NOT IN")
                     {
                         var arr = f.right! is global::System.Collections.Generic.List<object?> ? f.right! : [f.right!];
@@ -712,18 +712,18 @@ public static partial class QueryBuilder
                 }
             case "field_field":
                 {
-                    var leftOverride = tableNameOverride is not null && f.left!.entity! == baseEntity ? tableNameOverride : null;
-                    var rightOverride = tableNameOverride is not null && f.right!.entity! == baseEntity ? tableNameOverride : null;
-                    var left = QQualifiedField(f.left!.entity!, f.left!.key!, leftOverride);
-                    var right = QQualifiedField(f.right!.entity!, f.right!.key!, rightOverride);
+                    var leftOverride = tableNameOverride is not null && ((FieldRef<object?, string>)f.left!).entity! == baseEntity ? tableNameOverride : null;
+                    var rightOverride = tableNameOverride is not null && ((FieldRef<object?, string>)f.right!).entity! == baseEntity ? tableNameOverride : null;
+                    var left = QQualifiedField(((FieldRef<object?, string>)f.left!).entity!, ((FieldRef<object?, string>)f.left!).key!, leftOverride);
+                    var right = QQualifiedField(((FieldRef<object?, string>)f.right!).entity!, ((FieldRef<object?, string>)f.right!).key!, rightOverride);
                     return $"{(left)} {(f.op!)} {(right)}";
                 }
             case "raw":
-                return $"{(f.left!)} {(f.op!)} {(f.right!)}";
+                return $"{((string)f.left!)} {(f.op!)} {((string)f.right!)}";
             case "expr":
                 {
-                    var left = RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.left!.sql, @params = f.left!.@params });
-                    var right = RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.right!.sql, @params = f.right!.@params });
+                    var left = RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((ExprOperand)f.left!).sql, @params = ((ExprOperand)f.left!).@params });
+                    var right = RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((ExprOperand)f.right!).sql, @params = ((ExprOperand)f.right!).@params });
                     return $"{(left)} {(f.op!)} {(right)}";
                 }
             case "group":

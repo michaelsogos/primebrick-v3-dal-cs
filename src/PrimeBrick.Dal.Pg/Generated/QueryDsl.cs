@@ -118,7 +118,7 @@ public sealed class SortingExpr
 
     /// <summary>Union case field field.</summary>
 
-    public FieldRef<object?, object?>? field;
+    public FieldRef<object?, string>? field;
 
     /// <summary>Union case field dir.</summary>
 
@@ -181,11 +181,11 @@ public sealed class JoinExpr
 
     /// <summary>Wire field right.</summary>
 
-    public FieldRef<object?, object?> right = null!;
+    public FieldRef<object?, string> right = null!;
 
     /// <summary>Wire field left.</summary>
 
-    public FieldRef<object?, object?> left = null!;
+    public FieldRef<object?, string> left = null!;
 
     /// <summary>Wire field type.</summary>
 
@@ -219,7 +219,7 @@ public sealed class FieldProjector
 
     /// <summary>Union case field field.</summary>
 
-    public FieldRef<object?, object?>? field;
+    public FieldRef<object?, string>? field;
 
     /// <summary>Union case field alias.</summary>
 
@@ -241,7 +241,7 @@ public static class Filter
       /// <summary>
       /// Converted from the reference namespace member Filter.fieldValue — undocumented in the reference source.
       /// </summary>
-      public static FilterExpr fieldValue(FieldRef<object?, object?> left, string op, object? right, string operand = "AND")
+      public static FilterExpr fieldValue(FieldRef<object?, string> left, string op, object? right, string operand = "AND")
       {
             return new FilterExpr { kind = "field_value", left = left, op = op, right = right, operand = operand };
       }
@@ -249,7 +249,7 @@ public static class Filter
       /// <summary>
       /// Converted from the reference namespace member Filter.fieldField — undocumented in the reference source.
       /// </summary>
-      public static FilterExpr fieldField(FieldRef<object?, object?> left, string op, FieldRef<object?, object?> right, string operand = "AND")
+      public static FilterExpr fieldField(FieldRef<object?, string> left, string op, FieldRef<object?, string> right, string operand = "AND")
       {
             return new FilterExpr { kind = "field_field", left = left, op = op, right = right, operand = operand };
       }
@@ -296,7 +296,7 @@ public static class Sort
       /// <summary>
       /// Converted from the reference namespace member Sort.by — undocumented in the reference source.
       /// </summary>
-      public static SortingExpr by(FieldRef<object?, object?> field, string dir = "ASC")
+      public static SortingExpr by(FieldRef<object?, string> field, string dir = "ASC")
       {
             return new SortingExpr { field = field, dir = dir };
       }
@@ -341,7 +341,7 @@ public static class Join
       /// <summary>
       /// Converted from the reference namespace member Join.on — undocumented in the reference source.
       /// </summary>
-      public static JoinExpr on(FieldRef<object?, object?> left, FieldRef<object?, object?> right, string type = "INNER", JoinOptionsInputFrame? options = null)
+      public static JoinExpr on(FieldRef<object?, string> left, FieldRef<object?, string> right, string type = "INNER", JoinOptionsInputFrame? options = null)
       {
             return new JoinExpr { right = right, left = left, type = type, alias = options?.alias, options = new JoinOptionsFrame { castRightTo = options?.castRightTo, castLeftTo = options?.castLeftTo, rightExpr = options?.rightExpr }, display = options?.display, projections = options?.projections };
       }
@@ -353,7 +353,7 @@ public static class Project
       /// <summary>
       /// Converted from the reference namespace member Project.field — undocumented in the reference source.
       /// </summary>
-      public static FieldProjector field(FieldRef<object?, object?> field, string? alias = null)
+      public static FieldProjector field(FieldRef<object?, string> field, string? alias = null)
       {
             return new FieldProjector { kind = "field", field = field, alias = alias };
       }
@@ -373,9 +373,9 @@ public static partial class Dsl
     /// <summary>
     /// Converted from the reference export field — undocumented in the reference source.
     /// </summary>
-    public static FieldRef<object?, object?> Field(global::System.Type entity, object? key)
+    public static FieldRef<object?, string> Field(global::System.Type entity, string key)
     {
-        return new FieldRef<object?, object?> { entity = entity, key = key };
+        return new FieldRef<object?, string> { entity = entity, key = key };
     }
 
 }
