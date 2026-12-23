@@ -599,14 +599,14 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method add — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<TEntity> options)
         where TEntity : notnull
     {
         throw new global::System.NotImplementedException("unresolved conversion: Repository.add — method body conversion pending");
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TEntity> Add<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TEntity> Add<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<TEntity> options)
         where TEntity : notnull
     {
         return await Add<TEntity, TEntity>(entity, row, options);
@@ -858,6 +858,58 @@ public sealed class Repository
 }
 
 /// <summary>
+/// Raw SQL projection — pattern still text, bigint possibly un-parsed.
+/// </summary>
+public sealed class SequenceRowSpecRaw
+{
+
+    /// <summary>Wire field uuid.</summary>
+
+    public string uuid = null!;
+
+    /// <summary>Wire field name.</summary>
+
+    public string name = null!;
+
+    /// <summary>Wire field step.</summary>
+
+    public global::System.Numerics.BigInteger step;
+
+    /// <summary>Wire field start.</summary>
+
+    public global::System.Numerics.BigInteger start;
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field sez.</summary>
+
+    public string? sez;
+
+    /// <summary>Wire field sez2.</summary>
+
+    public string? sez2;
+
+    /// <summary>Wire field sez3.</summary>
+
+    public string? sez3;
+
+    /// <summary>Wire field binding_key.</summary>
+
+    public string? binding_key;
+
+    /// <summary>Wire field default_from.</summary>
+
+    public global::System.DateTimeOffset? default_from;
+
+    /// <summary>Wire field pattern.</summary>
+
+    public string pattern = null!;
+
+}
+
+/// <summary>
 /// Resolve which column to use as the WHERE left operand for BULK write ops
 /// (single-column selector — the multi-identity design is single-row only).
 /// matchBy may arrive as a string or 1-element array (shared option type);
@@ -903,7 +955,7 @@ public sealed class SequenceRowSpec
 
     /// <summary>Wire field pattern.</summary>
 
-    public SequencePattern pattern = null!;
+    public global::PrimeBrick.Core.SequencePattern pattern = null!;
 
     /// <summary>Wire field step.</summary>
 
@@ -1194,4 +1246,13 @@ public static partial class RepositoryOps
         return global::System.Math.Min(1000, 65535 / columnCount);
     }
 
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class EntityUpdatedAtMetaFrame
+{
+
+    /// <summary>Wire field columns.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, object?> columns = null!;
+
+}
 }
