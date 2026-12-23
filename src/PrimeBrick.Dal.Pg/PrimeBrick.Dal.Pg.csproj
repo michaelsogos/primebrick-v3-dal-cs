@@ -39,6 +39,21 @@
          exclusion never hides drift. Removal of this exclusion is part of
          the MG2 closeout — tracked in the workspace plan ledger. -->
     <Compile Remove="Generated\Repository.cs" />
+    <!-- The four sql-generation dependency modules join the same transitional
+         state (CS-W03 batch-13 round-14): conversion MID-FLIGHT — the owner
+         mechanism placements flow cross-module resolution (wave-1 landed) but
+         the emissions honestly reference not-yet-converted machinery (the
+         decimal owner resolution, Symbol sentinels, brand-alias erasure,
+         union-narrowing `in` operator, the QueryStream engine seam) and carry
+         the frame-carrier ownership collision across modules (CS0101 measured
+         — shared shapes emit in every consumer module, the single-owner
+         mechanism is the lane item). Same contract: verify judges every
+         regeneration byte-identical, the exclusions never hide drift. Removal
+         is part of the batch-13 closeout — tracked in the workspace plan. -->
+    <Compile Remove="Generated\DalUuid.cs" />
+    <Compile Remove="Generated\ColumnPgIo.cs" />
+    <Compile Remove="Generated\QueryBuilder.cs" />
+    <Compile Remove="Generated\QueryStreaming.cs" />
     <!-- DalTypes.cs joins the same transitional state (CS-W03 batch 6): the
          carriers reference the not-yet-converted dsl/metadata web types
          (FilterExpr/FieldProjector/EntityEventPort/...) — compile resolution
