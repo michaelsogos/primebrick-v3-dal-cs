@@ -991,6 +991,16 @@ public sealed class SequenceRowSpec
 
 }
 
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class EntityUpdatedAtMetaFrame
+{
+
+    /// <summary>Wire field columns.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, object?> columns = null!;
+
+}
+
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class RepositoryOps
 {
@@ -1037,18 +1047,18 @@ public static partial class RepositoryOps
             {
                 if (f.kind == "expr")
                 {
-                    projections.Add($"{(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("expr"))} AS {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias")))}");
-                    rowKeyToSqlName[((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias")] = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias");
-                    visibleKeys.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias"));
+                    projections.Add($"{(f.expr!)} AS {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(f.alias!))}");
+                    rowKeyToSqlName[f.alias!] = f.alias!;
+                    visibleKeys.Add(f.alias!);
                 }
                 else
                 {
-                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity != entity)
+                    if (f.field!.entity != entity)
                     {
                         throw new ValidationError("returning: field projections must target the base entity — RETURNING cannot reference joined tables");
                     }
-                    var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key);
-                    emit(sqlName, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias") ?? sqlName, true);
+                    var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, f.field!.key);
+                    emit(sqlName, f.alias! ?? sqlName, true);
                 }
             }
             var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
@@ -1246,13 +1256,4 @@ public static partial class RepositoryOps
         return global::System.Math.Min(1000, 65535 / columnCount);
     }
 
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class EntityUpdatedAtMetaFrame
-{
-
-    /// <summary>Wire field columns.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, object?> columns = null!;
-
-}
 }

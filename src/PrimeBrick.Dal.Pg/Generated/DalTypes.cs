@@ -268,15 +268,15 @@ public sealed class VectorSearchOptions<TEntity> where TEntity : notnull
 
     /// <summary>Wire field lexical.</summary>
 
-    public object? lexical;
+    public VectorSearchOptionsLexicalFrame? lexical;
 
     /// <summary>Wire field keywordBoost.</summary>
 
-    public object? keywordBoost;
+    public VectorSearchOptionsKeywordBoostFrame? keywordBoost;
 
     /// <summary>Wire field scoreAdjust.</summary>
 
-    public object? scoreAdjust;
+    public VectorSearchOptionsScoreAdjustFrame? scoreAdjust;
 
     /// <summary>Wire field _entityBrand.</summary>
 
@@ -509,6 +509,68 @@ public sealed class AuditParams
     /// <summary>Wire field entity_updated_at.</summary>
 
     public global::System.DateTimeOffset? entity_updated_at;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class VectorSearchOptionsLexicalFrame
+{
+
+    /// <summary>Wire field field.</summary>
+
+    public FieldRef<object?, object?> field = null!;
+
+    /// <summary>Wire field query.</summary>
+
+    public string query = null!;
+
+    /// <summary>Wire field config.</summary>
+
+    public string? config;
+
+    /// <summary>Wire field boost.</summary>
+
+    public int? boost;
+
+    /// <summary>Wire field minScore.</summary>
+
+    public int? minScore;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class VectorSearchOptionsKeywordBoostFrame
+{
+
+    /// <summary>Wire field terms.</summary>
+
+    public global::System.Collections.Generic.List<string> terms = null!;
+
+    /// <summary>Wire field fields.</summary>
+
+    public object? fields;
+
+    /// <summary>Wire field boost.</summary>
+
+    public int? boost;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class VectorSearchOptionsScoreAdjustFrame
+{
+
+    /// <summary>Wire field expr.</summary>
+
+    public string expr = null!;
+
+    /// <summary>Wire field map.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, double> map = null!;
+
+    /// <summary>Wire field fallback.</summary>
+
+    public int? fallback;
 
 }
 

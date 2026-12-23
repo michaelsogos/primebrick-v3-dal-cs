@@ -75,7 +75,7 @@ public sealed class SelectQueryInput
 
     /// <summary>Wire field vectorOrder.</summary>
 
-    public object? vectorOrder;
+    public SelectQueryInputVectorOrderFrame? vectorOrder;
 
     /// <summary>Wire field having.</summary>
 
@@ -129,15 +129,15 @@ public sealed class VectorHybridInput
 
     /// <summary>Wire field lexical.</summary>
 
-    public object? lexical;
+    public VectorSearchOptionsLexicalFrame? lexical;
 
     /// <summary>Wire field keywordBoost.</summary>
 
-    public object? keywordBoost;
+    public VectorSearchOptionsKeywordBoostFrame? keywordBoost;
 
     /// <summary>Wire field scoreAdjust.</summary>
 
-    public object? scoreAdjust;
+    public VectorSearchOptionsScoreAdjustFrame? scoreAdjust;
 
 }
 
@@ -153,6 +153,56 @@ public sealed class ParamWriter
         this.values.Add(v);
         return $"${(((global::System.Collections.Generic.List<object?>)this.values).Count)}";
     }
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class FleIsSecuredRefRefFrame
+{
+
+    /// <summary>Wire field entity.</summary>
+
+    public global::System.Type entity = null!;
+
+    /// <summary>Wire field key.</summary>
+
+    public string key = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class RenderExprOperandOFrame
+{
+
+    /// <summary>Wire field sql.</summary>
+
+    public string sql = null!;
+
+    /// <summary>Wire field params.</summary>
+
+    public global::System.Collections.Generic.List<object?>? @params;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class SelectQueryInputVectorOrderFrame
+{
+
+    /// <summary>Wire field field.</summary>
+
+    public FieldRef<object?, object?> field = null!;
+
+    /// <summary>Wire field op.</summary>
+
+    public string op = null!;
+
+    /// <summary>Wire field vectorLiteral.</summary>
+
+    public string vectorLiteral = null!;
+
+    /// <summary>Wire field scoreAlias.</summary>
+
+    public string? scoreAlias;
 
 }
 
@@ -204,17 +254,17 @@ public static partial class QueryBuilder
             }
             return new SqlQuery { text = $"SELECT EXISTS({(global::System.String.Join(" ", existsParts))})", values = w.values };
         }
-        var vecParam = input.vectorOrder is not null ? w.Add(((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("vectorLiteral")) : null;
+        var vecParam = input.vectorOrder is not null ? w.Add(input.vectorOrder.vectorLiteral) : null;
         var projection = RenderProjection(input.entity, input.fields, input.joins, input.tableName, w);
         var fleMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(input.entity);
         var fleCols = FleSecuredCols(input.entity);
-        var fleProjected = input.fields is not null && input.fields.Count > 0 ? global::System.Linq.Enumerable.Any(input.fields, f => f.kind == "field" && FleIsSecuredRef(input.entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field"))) : fleCols.Count > 0;
+        var fleProjected = input.fields is not null && input.fields.Count > 0 ? global::System.Linq.Enumerable.Any(input.fields, f => f.kind == "field" && FleIsSecuredRef(input.entity, f.field!)) : fleCols.Count > 0;
         var fleJoin = input.tableName is null && fleProjected && fleCols.Count > 0 ? $"LEFT JOIN {(QuoteIdent(fleMeta.tableSchema))}.{(QuoteIdent(fleMeta.tableName + "_pii"))} {(FleAlias)} ON {(FleAlias)}.{(QuoteIdent("entity_uuid"))} = {(baseTable)}.{(QuoteIdent("uuid"))}" : null;
-        if (((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("scoreAlias") is not null)
+        if (input.vectorOrder?.scoreAlias is not null)
         {
-            var vf = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("field").key, input.tableName);
-            var score = ((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("op") == "<=>" ? $"1 - ({(vf)} <=> {(vecParam)}::vector)" : $"({(vf)} {(((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("op"))} {(vecParam)}::vector)";
-            projection.Add($"{(score)} AS {(QuoteIdent(((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("scoreAlias")))}");
+            var vf = QQualifiedField(input.vectorOrder.field.entity!, input.vectorOrder.field.key!, input.tableName);
+            var score = input.vectorOrder.op == "<=>" ? $"1 - ({(vf)} <=> {(vecParam)}::vector)" : $"({(vf)} {(input.vectorOrder.op)} {(vecParam)}::vector)";
+            projection.Add($"{(score)} AS {(QuoteIdent(input.vectorOrder.scoreAlias))}");
         }
         if (input.includeTotalRecordsWindow is not null)
         {
@@ -224,7 +274,7 @@ public static partial class QueryBuilder
         var where = RenderWhere(w, input.entity, input.deletedRecords, input.filters, input.tableName);
         var groupBy = RenderGroupBy(input, w);
         var having = RenderHaving(w, input);
-        var orderBy = input.vectorOrder is not null ? $"{(QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("field").key, input.tableName))} {(((global::PrimeBrick.Core.ExtJsonObject)input.vectorOrder).GetOrNull("op"))} {(vecParam)}::vector" : RenderOrderBy(input.entity, input.sorting, input.tableName, w);
+        var orderBy = input.vectorOrder is not null ? $"{(QQualifiedField(input.vectorOrder.field.entity!, input.vectorOrder.field.key!, input.tableName))} {(input.vectorOrder.op)} {(vecParam)}::vector" : RenderOrderBy(input.entity, input.sorting, input.tableName, w);
         global::System.Collections.Generic.List<string> parts = [];
         parts.Add($"SELECT {(global::System.String.Join(", ", projection))} FROM {(baseTable)}");
         if (renderedJoins.Count != 0)
@@ -283,7 +333,7 @@ public static partial class QueryBuilder
         }
         var pk = pkCol.sqlName;
         var baseTable = QTable(input.entity, input.tableName);
-        var vf = QQualifiedField(input.field.entity, input.field.key, input.tableName);
+        var vf = QQualifiedField(input.field.entity!, input.field.key!, input.tableName);
         var op = input.op;
         var over = global::System.Math.Max(1, input.oversample ?? 1);
         var vecParam = w.Add(input.vectorLiteral);
@@ -297,9 +347,9 @@ public static partial class QueryBuilder
         var lex = input.lexical;
         if (lex is not null)
         {
-            var cfg = w.Add(((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("config") ?? "simple");
-            var lq = w.Add(((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("query"));
-            var lexCol = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("field").key, input.tableName);
+            var cfg = w.Add(lex.config ?? "simple");
+            var lq = w.Add(lex.query);
+            var lexCol = QQualifiedField(lex.field.entity!, lex.field.key!, input.tableName);
             ctes.Add($"lex AS (SELECT {(baseTable)}.{(QuoteIdent(pk))}, ts_rank_cd(to_tsvector({(cfg)}, {(lexCol)}), websearch_to_tsquery({(cfg)}, {(lq)})) AS lexical_score FROM {(baseTable)} {(whereSql ? $"{(whereSql)} AND" : "WHERE")} to_tsvector({(cfg)}, {(lexCol)}) @@ websearch_to_tsquery({(cfg)}, {(lq)}) ORDER BY lexical_score DESC LIMIT {(topKParam)}::int * {(overParam)}::int)");
             ctes.Add($"candidates AS (SELECT {(QuoteIdent(pk))} FROM vec UNION SELECT {(QuoteIdent(pk))} FROM lex)");
         }
@@ -311,14 +361,14 @@ public static partial class QueryBuilder
             {
                 if (f.kind == "expr")
                 {
-                    projection.Add($"{(RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("expr"), @params = (global::System.Collections.Generic.List<object?>?)((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("params") }))} AS {(QuoteIdent(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias")))}");
+                    projection.Add($"{(RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.expr!, @params = f.@params! }))} AS {(QuoteIdent(f.alias!))}");
                 }
                 else
                 {
-                    var t = QTable(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity == input.entity ? input.tableName : null);
-                    var alias = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias") ?? global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key);
+                    var t = QTable(f.field!.entity!, f.field!.entity! == input.entity ? input.tableName : null);
+                    var alias = f.alias! ?? global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, f.field!.key!);
                     AssertValidIdentPart(alias, "projectionAlias");
-                    projection.Add($"{(t)}.{(QCol(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key))} AS {(QuoteIdent(alias))}");
+                    projection.Add($"{(t)}.{(QCol(f.field!.entity!, f.field!.key!))} AS {(QuoteIdent(alias))}");
                 }
             }
         }
@@ -335,33 +385,33 @@ public static partial class QueryBuilder
         global::System.Collections.Generic.List<string> scoreTerms = [simSelect];
         if (lex is not null)
         {
-            var minScore = w.Add(((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("minScore") ?? 0.05);
+            var minScore = w.Add(lex.minScore ?? 0.05);
             projection.Add($"COALESCE(l.lexical_score, 0)::float8 AS {(QuoteIdent("lexical_score"))}");
             projection.Add($"(v.{(QuoteIdent(pk))} IS NULL AND COALESCE(l.lexical_score, 0) >= {(minScore)}) AS {(QuoteIdent("lexical_match"))}");
-            if (((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("boost") is not null && ((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("boost") != 0)
+            if (lex.boost is not null && lex.boost != 0)
             {
-                scoreTerms.Add($"{(w.Add(((global::PrimeBrick.Core.ExtJsonObject)lex).GetOrNull("boost")))}::float8 * COALESCE(l.lexical_score, 0)");
+                scoreTerms.Add($"{(w.Add(lex.boost))}::float8 * COALESCE(l.lexical_score, 0)");
             }
         }
         var kw = input.keywordBoost;
         var fromSqlKw = "";
-        if (kw is not null && ((global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)kw).GetOrNull("terms")).Count > 0)
+        if (kw is not null && kw.terms.Count > 0)
         {
-            var termsParam = w.Add((global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)kw).GetOrNull("terms"));
-            var ilikes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<FieldRef<object?, object?>>?)((global::PrimeBrick.Core.ExtJsonObject)kw).GetOrNull("fields"), f => { var t = QTable(f.entity, f.entity == input.entity ? input.tableName : null); return $"{(t)}.{(QCol(f.entity, f.key))} ILIKE '%' || kw || '%'";}));
+            var termsParam = w.Add(kw.terms);
+            var ilikes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(kw.fields, f => { var t = QTable(f.entity!, f.entity! == input.entity ? input.tableName : null); return $"{(t)}.{(QCol(f.entity!, f.key!))} ILIKE '%' || kw || '%'";}));
             projection.Add("k.keyword_hits");
-            if (((global::PrimeBrick.Core.ExtJsonObject)kw).GetOrNull("boost") is not null && ((global::PrimeBrick.Core.ExtJsonObject)kw).GetOrNull("boost") != 0)
+            if (kw.boost is not null && kw.boost != 0)
             {
-                scoreTerms.Add($"{(w.Add(((global::PrimeBrick.Core.ExtJsonObject)kw).GetOrNull("boost")))}::float8 * COALESCE(k.keyword_hits, 0)");
+                scoreTerms.Add($"{(w.Add(kw.boost))}::float8 * COALESCE(k.keyword_hits, 0)");
             }
             fromSqlKw = $"CROSS JOIN LATERAL (SELECT COUNT(*)::int AS keyword_hits FROM unnest({(termsParam)}::text[]) AS kw WHERE {(global::System.String.Join(" OR ", ilikes))}) k";
         }
         var fromSqlFull = $"{(fromSql)}{(fromSqlKw ? $" {(fromSqlKw)}" : "")}";
         var adj = input.scoreAdjust;
-        if (adj is not null && new global::System.Collections.Generic.List<string>(Spread.Enumerate(((global::PrimeBrick.Core.ExtJsonObject)adj).GetOrNull("map")).Keys).Count > 0)
+        if (adj is not null && new global::System.Collections.Generic.List<string>(Spread.Enumerate(adj.map).Keys).Count > 0)
         {
-            var whens = global::System.String.Join(" ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(((global::PrimeBrick.Core.ExtJsonObject)adj).GetOrNull("map"), __pair => { var k = __pair.Key; var v = __pair.Value; return $"WHEN {(w.Add(k))}::text THEN {(w.Add(v))}::float8";})));
-            scoreTerms.Add($"(CASE {(((global::PrimeBrick.Core.ExtJsonObject)adj).GetOrNull("expr"))} {(whens)} ELSE {(w.Add(((global::PrimeBrick.Core.ExtJsonObject)adj).GetOrNull("fallback") ?? 0))}::float8 END)::float8");
+            var whens = global::System.String.Join(" ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(adj.map, __pair => { var k = __pair.Key; var v = __pair.Value; return $"WHEN {(w.Add(k))}::text THEN {(w.Add(v))}::float8";})));
+            scoreTerms.Add($"(CASE {(adj.expr)} {(whens)} ELSE {(w.Add(adj.fallback ?? 0))}::float8 END)::float8");
         }
         projection.Add($"{(global::System.String.Join(" + ", scoreTerms))} AS {(QuoteIdent("score"))}");
         var text = global::System.String.Join(" ", [$"WITH {(global::System.String.Join(", ", ctes))}", $"SELECT {(global::System.String.Join(", ", projection))}", fromSqlFull, $"ORDER BY {(QuoteIdent("score"))} DESC", $"LIMIT {(topKParam)}::int"]);
@@ -490,7 +540,7 @@ public static partial class QueryBuilder
         global::System.Collections.Generic.List<string> projections = [];
         if (fields is not null && fields.Count > 0)
         {
-            projections.AddRange(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fields, f => { if (f.kind == "expr") { return $"{(RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("expr"), @params = (global::System.Collections.Generic.List<object?>?)((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("params") }))} AS {(QuoteIdent(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias")))}"; } var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key); var colMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity).columns.MapGetOrNull(sqlN)!; var alias = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias") ?? sqlN; AssertValidIdentPart(alias, "projectionAlias"); if (tableNameOverride is null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity == entity && colMeta?.fieldSecured is not null) { return $"{(FleAlias)}.{(QuoteIdent(sqlN))} AS {(QuoteIdent(alias))}"; } var useOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity == entity ? tableNameOverride : null; var t = QTable(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, useOverride); var c = QCol(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key); return $"{(t)}.{(c)} AS {(QuoteIdent(alias))}";})));
+            projections.AddRange(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fields, f => { if (f.kind == "expr") { return $"{(RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.expr!, @params = f.@params! }))} AS {(QuoteIdent(f.alias!))}"; } var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, f.field!.key!); var colMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(f.field!.entity!).columns.MapGetOrNull(sqlN)!; var alias = f.alias! ?? sqlN; AssertValidIdentPart(alias, "projectionAlias"); if (tableNameOverride is null && f.field!.entity! == entity && colMeta?.fieldSecured is not null) { return $"{(FleAlias)}.{(QuoteIdent(sqlN))} AS {(QuoteIdent(alias))}"; } var useOverride = tableNameOverride is not null && f.field!.entity! == entity ? tableNameOverride : null; var t = QTable(f.field!.entity!, useOverride); var c = QCol(f.field!.entity!, f.field!.key!); return $"{(t)}.{(c)} AS {(QuoteIdent(alias))}";})));
         }
         else
         {
@@ -514,8 +564,8 @@ public static partial class QueryBuilder
             {
                 if (j.display is not null)
                 {
-                    var rightCol = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity, j.right.key);
-                    var rightRef = $"{(QTable(j.right.entity, j.right.entity == entity ? tableNameOverride : null))}.{(QuoteIdent(rightCol))}";
+                    var rightCol = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity!, j.right.key!);
+                    var rightRef = $"{(QTable(j.right.entity!, j.right.entity! == entity ? tableNameOverride : null))}.{(QuoteIdent(rightCol))}";
                     var selfRef = QTable(entity, tableNameOverride);
                     projections.Add($"COALESCE({(j.display.sql.Replace("{self}", selfRef))}, {(rightRef)}::text) AS {(QuoteIdent(j.display.@as))}");
                 }
@@ -543,12 +593,12 @@ public static partial class QueryBuilder
         foreach (var j in joins)
         {
             var leftOverride = null;
-            var rightOverride = tableNameOverride is not null && j.right.entity == baseEntity ? tableNameOverride : null;
-            var joinTable = QTable(j.left.entity, leftOverride);
+            var rightOverride = tableNameOverride is not null && j.right.entity! == baseEntity ? tableNameOverride : null;
+            var joinTable = QTable(j.left.entity!, leftOverride);
             var aliasClause = j.alias is not null ? $" AS {(QuoteIdent(j.alias))}" : "";
-            var rightColName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity, j.right.key);
+            var rightColName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity!, j.right.key!);
             AssertValidIdentPart(rightColName, "columnName");
-            var rightTableRef = j.right.entity == baseEntity ? QTable(j.right.entity, rightOverride) : j.alias is not null ? QuoteIdent(j.alias) : QTable(j.right.entity, rightOverride);
+            var rightTableRef = j.right.entity! == baseEntity ? QTable(j.right.entity!, rightOverride) : j.alias is not null ? QuoteIdent(j.alias) : QTable(j.right.entity!, rightOverride);
             var rightExpr = j.options?.rightExpr != null ? j.options.rightExpr.Replace("{self}", rightTableRef) : $"{(rightTableRef)}.{(QuoteIdent(rightColName))}";
             var rightExprRaw = rightExpr;
             var colMeta = null;
@@ -558,15 +608,15 @@ public static partial class QueryBuilder
             }
             else if (j.options?.rightExpr == null)
             {
-                var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(j.right.entity);
+                var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(j.right.entity!);
                 colMeta = meta.columns.MapGetOrNull(rightColName)!;
                 if (colMeta?.castInJoin is not null)
                 {
                     rightExpr = $"{(rightExpr)}::{(colMeta.castInJoin)}";
                 }
             }
-            var leftTableRef = j.alias is not null ? QuoteIdent(j.alias) : QTable(j.left.entity, leftOverride);
-            var leftExpr = $"{(leftTableRef)}.{(QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.left.entity, j.left.key)))}";
+            var leftTableRef = j.alias is not null ? QuoteIdent(j.alias) : QTable(j.left.entity!, leftOverride);
+            var leftExpr = $"{(leftTableRef)}.{(QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.left.entity!, j.left.key!)))}";
             var leftExprWithCast = leftExpr;
             if (j.options?.castLeftTo is not null)
             {
@@ -588,17 +638,17 @@ public static partial class QueryBuilder
 
     private static bool LikeNeedsTextCast(FieldRef<object?, object?> @ref)
     {
-        var key = global::System.Convert.ToString(@ref.key, global::System.Globalization.CultureInfo.InvariantCulture)!;
+        var key = global::System.Convert.ToString(@ref.key!, global::System.Globalization.CultureInfo.InvariantCulture)!;
         if (key == "uuid")
         {
             return true;
         }
-        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(@ref.entity);
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(@ref.entity!);
         if (meta.calculated.MapGetOrNull(key)! is not null)
         {
             return true;
         }
-        var col = meta.columns.MapGetOrNull(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(@ref.entity, key))!;
+        var col = meta.columns.MapGetOrNull(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(@ref.entity!, key))!;
         if (!col?.inferredPgType)
         {
             return false;
@@ -612,73 +662,73 @@ public static partial class QueryBuilder
         {
             case "field_value":
                 {
-                    var useOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity == baseEntity ? tableNameOverride : null;
-                    var baseLeft = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").key, useOverride);
-                    var left = (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "ILIKE" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "LIKE") && LikeNeedsTextCast(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left")) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
-                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "IN" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "NOT IN")
+                    var useOverride = tableNameOverride is not null && f.left!.entity! == baseEntity ? tableNameOverride : null;
+                    var baseLeft = QQualifiedField(f.left!.entity!, f.left!.key!, useOverride);
+                    var left = (f.op! == "ILIKE" || f.op! == "LIKE") && LikeNeedsTextCast(f.left!) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
+                    if (f.op! == "IN" || f.op! == "NOT IN")
                     {
-                        var arr = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is global::System.Collections.Generic.List<object?> ? ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") : [((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")];
+                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? f.right! : [f.right!];
                         var @params = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(arr, v => w.Add(v))));
-                        return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} ({(@params)})";
+                        return $"{(left)} {(f.op!)} ({(@params)})";
                     }
-                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "BETWEEN")
+                    if (f.op! == "BETWEEN")
                     {
-                        var arr = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is global::System.Collections.Generic.List<object?> ? ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") : [((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")];
+                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? f.right! : [f.right!];
                         if (((global::System.Collections.Generic.List<object?>)arr).Count == 2)
                         {
                             return $"{(left)} BETWEEN {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[0]))} AND {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[1]))}";
                         }
                         throw new global::System.Exception($"BETWEEN operator requires exactly 2 values, got {(((global::System.Collections.Generic.List<object?>)arr).Count)}");
                     }
-                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "IS" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "IS NOT")
+                    if (f.op! == "IS" || f.op! == "IS NOT")
                     {
-                        if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") == null)
+                        if (f.right! == null)
                         {
-                            return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} NULL";
+                            return $"{(left)} {(f.op!)} NULL";
                         }
-                        if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is true)
+                        if (f.right! is true)
                         {
-                            return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} TRUE";
+                            return $"{(left)} {(f.op!)} TRUE";
                         }
-                        if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is false)
+                        if (f.right! is false)
                         {
-                            return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} FALSE";
+                            return $"{(left)} {(f.op!)} FALSE";
                         }
-                        throw new global::System.Exception($"IS/IS NOT only supports null/boolean (got {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").GetType().Name)})");
+                        throw new global::System.Exception($"IS/IS NOT only supports null/boolean (got {(f.right!.GetType().Name)})");
                     }
-                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "ILIKE" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "LIKE")
+                    if (f.op! == "ILIKE" || f.op! == "LIKE")
                     {
-                        return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")))} ESCAPE '#'";
+                        return $"{(left)} {(f.op!)} {(w.Add(f.right!))} ESCAPE '#'";
                     }
-                    if (VectorOps.Contains(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op")))
+                    if (VectorOps.Contains(f.op!))
                     {
-                        return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(ToVectorLiteral(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right"))))}::vector";
+                        return $"{(left)} {(f.op!)} {(w.Add(ToVectorLiteral(f.right!)))}::vector";
                     }
-                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "!=" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "<>")
+                    if (f.op! == "!=" || f.op! == "<>")
                     {
-                        return $"({(left)} IS NULL OR {(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")))})";
+                        return $"({(left)} IS NULL OR {(left)} {(f.op!)} {(w.Add(f.right!))})";
                     }
-                    return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")))}";
+                    return $"{(left)} {(f.op!)} {(w.Add(f.right!))}";
                 }
             case "field_field":
                 {
-                    var leftOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity == baseEntity ? tableNameOverride : null;
-                    var rightOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").entity == baseEntity ? tableNameOverride : null;
-                    var left = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").key, leftOverride);
-                    var right = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").key, rightOverride);
-                    return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(right)}";
+                    var leftOverride = tableNameOverride is not null && f.left!.entity! == baseEntity ? tableNameOverride : null;
+                    var rightOverride = tableNameOverride is not null && f.right!.entity! == baseEntity ? tableNameOverride : null;
+                    var left = QQualifiedField(f.left!.entity!, f.left!.key!, leftOverride);
+                    var right = QQualifiedField(f.right!.entity!, f.right!.key!, rightOverride);
+                    return $"{(left)} {(f.op!)} {(right)}";
                 }
             case "raw":
-                return $"{(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left"))} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right"))}";
+                return $"{(f.left!)} {(f.op!)} {(f.right!)}";
             case "expr":
                 {
-                    var left = RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").sql, @params = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").@params });
-                    var right = RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").sql, @params = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").@params });
-                    return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(right)}";
+                    var left = RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.left!.sql, @params = f.left!.@params });
+                    var right = RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.right!.sql, @params = f.right!.@params });
+                    return $"{(left)} {(f.op!)} {(right)}";
                 }
             case "group":
                 {
-                    var inner = global::System.String.Join($" {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("connector") ?? ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("operand"))} ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<FilterExpr>?)((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("filters"), x => RenderFilterExpr(w, x, baseEntity, tableNameOverride))));
+                    var inner = global::System.String.Join($" {(f.connector! ?? f.operand)} ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(f.filters!, x => RenderFilterExpr(w, x, baseEntity, tableNameOverride))));
                     return $"({(inner)})";
                 }
         }
@@ -732,7 +782,7 @@ public static partial class QueryBuilder
         {
             return null;
         }
-        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (true && ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("kind") == "alias") { AssertValidIdentPart(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("alias"), "sortAlias"); return $"{(QuoteIdent(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("alias")))} {(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("dir"))}"; } if (true && ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("kind") == "expr") { return $"{(RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sql"), @params = (global::System.Collections.Generic.List<object?>?)((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("params") }))} {(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("dir"))}"; } var useOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("field").entity == entity ? tableNameOverride : null; return $"{(QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("field").key, useOverride))} {(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("dir"))}";}));
+        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (true && s.kind == "alias") { AssertValidIdentPart(s.alias!, "sortAlias"); return $"{(QuoteIdent(s.alias!))} {(s.dir)}"; } if (true && s.kind! == "expr") { return $"{(RenderExprOperand(w, new RenderExprOperandOFrame { sql = s.sql!, @params = s.@params! }))} {(s.dir)}"; } var useOverride = tableNameOverride is not null && s.field!.entity! == entity ? tableNameOverride : null; return $"{(QQualifiedField(s.field!.entity!, s.field!.key!, useOverride))} {(s.dir)}";}));
         return global::System.String.Join(", ", parts);
     }
 
@@ -745,14 +795,14 @@ public static partial class QueryBuilder
         var cols = new OrderedSet<string>();
         foreach (var g in input.groupBy)
         {
-            if (true && ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("kind") == "expr")
+            if (true && g.kind! == "expr")
             {
-                cols.Add(RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("sql"), @params = (global::System.Collections.Generic.List<object?>?)((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("params") }));
+                cols.Add(RenderExprOperand(w, new RenderExprOperandOFrame { sql = g.sql!, @params = g.@params! }));
                 continue;
             }
             var f = g;
-            var @override = f.entity == input.entity ? input.tableName : null;
-            cols.Add(QQualifiedField(f.entity, f.key, @override));
+            var @override = f.entity! == input.entity ? input.tableName : null;
+            cols.Add(QQualifiedField(f.entity!, f.key!, @override));
         }
         if (input.fields is not null && input.fields.Count > 0)
         {
@@ -762,8 +812,8 @@ public static partial class QueryBuilder
                 {
                     continue;
                 }
-                var @override = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity == input.entity ? input.tableName : null;
-                cols.Add(QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key, @override));
+                var @override = f.field!.entity! == input.entity ? input.tableName : null;
+                cols.Add(QQualifiedField(f.field!.entity!, f.field!.key!, @override));
             }
         }
         else
@@ -818,32 +868,6 @@ public static partial class QueryBuilder
         return expr.Trim() != "" ? expr : null;
     }
 
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class FleIsSecuredRefRefFrame
-{
-
-    /// <summary>Wire field entity.</summary>
-
-    public global::System.Type entity = null!;
-
-    /// <summary>Wire field key.</summary>
-
-    public string key = null!;
-
-}
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class RenderExprOperandOFrame
-{
-
-    /// <summary>Wire field sql.</summary>
-
-    public string sql = null!;
-
-    /// <summary>Wire field params.</summary>
-
-    public global::System.Collections.Generic.List<object?>? @params;
-
-}
     private sealed class FleAssertNoSecuredQueryRefsState
     {
         private readonly global::System.Type baseEntity;
@@ -871,7 +895,7 @@ public sealed class RenderExprOperandOFrame
         {
             foreach (var f in exprs ?? [])
             {
-                if (f.kind == "field_value" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("kind") == "field_field")
+                if (f.kind == "field_value" || f.kind == "field_field")
                 {
                     Check(f.left, "filter");
                 }
@@ -887,9 +911,9 @@ public sealed class RenderExprOperandOFrame
             Walk(filters);
             foreach (var so in sorting ?? [])
             {
-                if (true && ((global::PrimeBrick.Core.ExtJsonObject)so).GetOrNull("field") is not null)
+                if (true && so.field! is not null)
                 {
-                    Check(((global::PrimeBrick.Core.ExtJsonObject)so).GetOrNull("field"), "sort");
+                    Check(so.field!, "sort");
                 }
             }
         }
