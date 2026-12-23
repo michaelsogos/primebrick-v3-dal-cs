@@ -378,6 +378,12 @@ public static partial class QueryBuilder
         return meta.columns.MapGetOrNull(sql)!?.fieldSecured is true;
     }
 
+    private static void FleAssertNoSecuredQueryRefs(global::System.Type baseEntity, global::System.Collections.Generic.List<FilterExpr>? filters, global::System.Collections.Generic.List<SortingExpr>? sorting)
+    {
+        var state = new FleAssertNoSecuredQueryRefsState(baseEntity, filters, sorting);
+        state.Run();
+    }
+
     private static string QTable(global::System.Type entity, string? tableNameOverride)
     {
         if (tableNameOverride is not null)
@@ -409,6 +415,15 @@ public static partial class QueryBuilder
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         return meta.columns.MapGetOrNull((string)"deleted_at"!)! is not null;
+    }
+
+    private static string ToVectorLiteral(object? v)
+    {
+        if (v is global::System.Collections.Generic.List<object?>)
+        {
+            return $"[{(global::System.String.Join(",", v))}]";
+        }
+        return global::System.Convert.ToString(v, global::System.Globalization.CultureInfo.InvariantCulture)!;
     }
 
     private static string RenderExprOperand(ParamWriter w, RenderExprOperandOFrame o)
@@ -556,6 +571,105 @@ public static partial class QueryBuilder
         return @out;
     }
 
+    private static bool LikeNeedsTextCast(FieldRef<object?, object?> @ref)
+    {
+        var key = global::System.Convert.ToString(@ref.key, global::System.Globalization.CultureInfo.InvariantCulture)!;
+        if (key == "uuid")
+        {
+            return true;
+        }
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(@ref.entity);
+        if (meta.calculated.MapGetOrNull(key)! is not null)
+        {
+            return true;
+        }
+        var col = meta.columns.MapGetOrNull(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(@ref.entity, key))!;
+        if (!col?.inferredPgType)
+        {
+            return false;
+        }
+        return !new global::System.Text.RegularExpressions.Regex("^(text|varchar|character varying|character|char|bpchar|citext|name)$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(col.inferredPgType);
+    }
+
+    private static string RenderFilterExpr(ParamWriter w, FilterExpr f, global::System.Type? baseEntity, string? tableNameOverride)
+    {
+        switch (f.kind)
+        {
+            case "field_value":
+                {
+                    var useOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity == baseEntity ? tableNameOverride : null;
+                    var baseLeft = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").key, useOverride);
+                    var left = (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "ILIKE" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "LIKE") && LikeNeedsTextCast(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left")) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
+                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "IN" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "NOT IN")
+                    {
+                        var arr = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is global::System.Collections.Generic.List<object?> ? ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") : [((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")];
+                        var @params = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(arr, v => w.Add(v))));
+                        return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} ({(@params)})";
+                    }
+                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "BETWEEN")
+                    {
+                        var arr = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is global::System.Collections.Generic.List<object?> ? ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") : [((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")];
+                        if (((global::System.Collections.Generic.List<object?>)arr).Count == 2)
+                        {
+                            return $"{(left)} BETWEEN {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[0]))} AND {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[1]))}";
+                        }
+                        throw new global::System.Exception($"BETWEEN operator requires exactly 2 values, got {(((global::System.Collections.Generic.List<object?>)arr).Count)}");
+                    }
+                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "IS" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "IS NOT")
+                    {
+                        if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") == null)
+                        {
+                            return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} NULL";
+                        }
+                        if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is true)
+                        {
+                            return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} TRUE";
+                        }
+                        if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right") is false)
+                        {
+                            return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} FALSE";
+                        }
+                        throw new global::System.Exception($"IS/IS NOT only supports null/boolean (got {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").GetType().Name)})");
+                    }
+                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "ILIKE" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "LIKE")
+                    {
+                        return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")))} ESCAPE '#'";
+                    }
+                    if (VectorOps.Contains(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op")))
+                    {
+                        return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(ToVectorLiteral(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right"))))}::vector";
+                    }
+                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "!=" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op") == "<>")
+                    {
+                        return $"({(left)} IS NULL OR {(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")))})";
+                    }
+                    return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(w.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right")))}";
+                }
+            case "field_field":
+                {
+                    var leftOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity == baseEntity ? tableNameOverride : null;
+                    var rightOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").entity == baseEntity ? tableNameOverride : null;
+                    var left = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").key, leftOverride);
+                    var right = QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").key, rightOverride);
+                    return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(right)}";
+                }
+            case "raw":
+                return $"{(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left"))} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right"))}";
+            case "expr":
+                {
+                    var left = RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").sql, @params = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("left").@params });
+                    var right = RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").sql, @params = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("right").@params });
+                    return $"{(left)} {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("op"))} {(right)}";
+                }
+            case "group":
+                {
+                    var inner = global::System.String.Join($" {(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("connector") ?? ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("operand"))} ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<FilterExpr>?)((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("filters"), x => RenderFilterExpr(w, x, baseEntity, tableNameOverride))));
+                    return $"({(inner)})";
+                }
+        }
+        throw new global::System.InvalidOperationException("unreachable — the switch coverage is compile-time exhaustive in the reference (TS2366); control can never fall out");
+    }
+
     private static global::System.Collections.Generic.List<string> RenderWhere(ParamWriter w, global::System.Type entity, string? deletedRecords, global::System.Collections.Generic.List<FilterExpr>? filters, string? tableNameOverride)
     {
         global::System.Collections.Generic.List<string> where = [];
@@ -597,6 +711,74 @@ public static partial class QueryBuilder
         return where;
     }
 
+    private static string? RenderOrderBy(global::System.Type entity, global::System.Collections.Generic.List<SortingExpr>? sorting, string? tableNameOverride, ParamWriter w)
+    {
+        if (sorting is null || sorting.Count == 0)
+        {
+            return null;
+        }
+        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (true && ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("kind") == "alias") { AssertValidIdentPart(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("alias"), "sortAlias"); return $"{(QuoteIdent(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("alias")))} {(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("dir"))}"; } if (true && ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("kind") == "expr") { return $"{(RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sql"), @params = (global::System.Collections.Generic.List<object?>?)((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("params") }))} {(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("dir"))}"; } var useOverride = tableNameOverride is not null && ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("field").entity == entity ? tableNameOverride : null; return $"{(QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("field").key, useOverride))} {(((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("dir"))}";}));
+        return global::System.String.Join(", ", parts);
+    }
+
+    private static global::System.Collections.Generic.List<string> RenderGroupBy(SelectQueryInput input, ParamWriter w)
+    {
+        if (input.groupBy is null || input.groupBy.Count == 0)
+        {
+            return [];
+        }
+        var cols = new OrderedSet<string>();
+        foreach (var g in input.groupBy)
+        {
+            if (true && ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("kind") == "expr")
+            {
+                cols.Add(RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("sql"), @params = (global::System.Collections.Generic.List<object?>?)((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("params") }));
+                continue;
+            }
+            var f = g;
+            var @override = f.entity == input.entity ? input.tableName : null;
+            cols.Add(QQualifiedField(f.entity, f.key, @override));
+        }
+        if (input.fields is not null && input.fields.Count > 0)
+        {
+            foreach (var f in input.fields)
+            {
+                if (f.kind != "field")
+                {
+                    continue;
+                }
+                var @override = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity == input.entity ? input.tableName : null;
+                cols.Add(QQualifiedField(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key, @override));
+            }
+        }
+        else
+        {
+            var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(input.entity);
+            foreach (var c in meta.columns.Values)
+            {
+                cols.Add($"{(QTable(input.entity, input.tableName))}.{(QuoteIdent(c.sqlName))}");
+            }
+        }
+        if (input.joins is not null)
+        {
+            foreach (var j in input.joins)
+            {
+                if (j.display is not null)
+                {
+                    cols.Add(QuoteIdent(j.display.@as));
+                }
+                if (j.projections is not null)
+                {
+                    foreach (var p in j.projections)
+                    {
+                        cols.Add(QuoteIdent(p.@as));
+                    }
+                }
+            }
+        }
+        return [.. cols];
+    }
+
     private static string? RenderHaving(ParamWriter w, SelectQueryInput input)
     {
         if (input.having is null || input.having.Count == 0)
@@ -622,6 +804,19 @@ public static partial class QueryBuilder
     }
 
 /// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class FleIsSecuredRefRefFrame
+{
+
+    /// <summary>Wire field entity.</summary>
+
+    public global::System.Type entity = null!;
+
+    /// <summary>Wire field key.</summary>
+
+    public string key = null!;
+
+}
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
 public sealed class RenderExprOperandOFrame
 {
 
@@ -634,4 +829,55 @@ public sealed class RenderExprOperandOFrame
     public global::System.Collections.Generic.List<object?>? @params;
 
 }
+    private sealed class FleAssertNoSecuredQueryRefsState
+    {
+        private readonly global::System.Type baseEntity;
+        private readonly global::System.Collections.Generic.List<FilterExpr>? filters;
+        private readonly global::System.Collections.Generic.List<SortingExpr>? sorting;
+
+        public FleAssertNoSecuredQueryRefsState(global::System.Type baseEntity, global::System.Collections.Generic.List<FilterExpr>? filters, global::System.Collections.Generic.List<SortingExpr>? sorting)
+        {
+            this.baseEntity = baseEntity;
+            this.filters = filters;
+            this.sorting = sorting;
+        }
+
+        private void Check(FleIsSecuredRefRefFrame @ref, string where)
+        {
+            if (!FleIsSecuredRef(baseEntity, @ref))
+            {
+                return;
+            }
+            var sql = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(@ref.entity, @ref.key);
+            throw new FleSecuredQueryError($"{(where)} references secured column '{(sql)}' — secured columns are never SQL-queryable " + "(the RAM query index is the only query plane); refusing the query instead of silently lying");
+        }
+
+        private void Walk(global::System.Collections.Generic.List<FilterExpr>? exprs)
+        {
+            foreach (var f in exprs ?? [])
+            {
+                if (f.kind == "field_value" || ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("kind") == "field_field")
+                {
+                    Check(f.left, "filter");
+                }
+                if (f.kind == "group")
+                {
+                    Walk(f.filters);
+                }
+            }
+        }
+
+        public void Run()
+        {
+            Walk(filters);
+            foreach (var so in sorting ?? [])
+            {
+                if (true && ((global::PrimeBrick.Core.ExtJsonObject)so).GetOrNull("field") is not null)
+                {
+                    Check(((global::PrimeBrick.Core.ExtJsonObject)so).GetOrNull("field"), "sort");
+                }
+            }
+        }
+    }
+
 }

@@ -339,7 +339,76 @@ public static partial class ColumnPgIo
     /// </summary>
     public static object? PgValueToJsValue(object? value, ColumnPgPersistenceHints h)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: PgValueToJsValue — unsupported construct: instanceof cls — constructor type not in the mapping — a conversion decision is required — no fragment ledger entry for structural hash 3895a1811930cdcf");
+        if (value is null) return value;
+        if (value is global::System.Collections.Generic.List<object?> arr)
+        {
+            if (IsBigintArrayColumn(h)) return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(arr, v => BigintArrayElement(v)));
+            if (IsDecimalArrayColumn(h)) return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(arr, v => DecimalArrayElement(v)));
+        }
+        if ((h.jsType is string jsTypeStr && jsTypeStr == "bigint") || h.auditableType == "VERSION")
+        {
+            if (value is global::System.Numerics.BigInteger) return value;
+            if (value is string bigintStr) return global::System.Numerics.BigInteger.Parse(bigintStr, global::System.Globalization.CultureInfo.InvariantCulture);
+            if (value is int || value is long || value is short || value is double) return new global::System.Numerics.BigInteger(global::System.Convert.ToInt64(value, global::System.Globalization.CultureInfo.InvariantCulture));
+            return value;
+        }
+        if (h.jsType is global::System.Type cls)
+        {
+            if (cls.IsInstanceOfType(value)) return value;
+            object? Revive(object? v)
+            {
+                var flags = global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic;
+                var fromJson = cls.GetMethod("fromJson", flags) ?? cls.GetMethod("FromJson", flags);
+                if (fromJson is not null) return fromJson.Invoke(null, new[] { v });
+                var instance = global::System.Runtime.Serialization.FormatterServices.GetUninitializedObject(cls);
+                if (v is global::PrimeBrick.Core.ExtJsonObject tree)
+                {
+                    foreach (var kv in tree)
+                    {
+                        var prop = cls.GetProperty(kv.Key, global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic);
+                        if (prop is not null && prop.CanWrite) { prop.SetValue(instance, kv.Value); continue; }
+                        var field = cls.GetField(kv.Key, global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic);
+                        if (field is not null) field.SetValue(instance, kv.Value);
+                    }
+                }
+                return instance;
+            }
+            return value is global::System.Collections.Generic.List<object?> reviveList
+                ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(reviveList, v => Revive(v)))
+                : Revive(value);
+        }
+        if (IsDecimalColumn(h))
+        {
+            if (value is global::PrimeBrick.Decimal.BigDecimal) return value;
+            if (value is string decimalStr)
+            {
+                var stripped = decimalStr.EndsWith("d") ? decimalStr.Substring(0, decimalStr.Length - 1) : decimalStr;
+                return global::PrimeBrick.Decimal.BigDecimal.Parse(stripped);
+            }
+            if (value is int || value is long || value is short || value is double || value is global::System.Numerics.BigInteger)
+                return global::PrimeBrick.Decimal.BigDecimal.Parse(global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!);
+            return value;
+        }
+        if (IsVectorColumn(h))
+        {
+            if (value is Vector) return value;
+            if (value is string || value is global::System.Collections.Generic.List<object?>) return Vector.from(value);
+            return value;
+        }
+        if (IsLogicalJsDateColumn(h))
+        {
+            if (value is global::System.DateTimeOffset) return value;
+            if (value is string dateStr)
+            {
+                var d = global::PrimeBrick.Core.JsDate.ParseOrNull(dateStr);
+                return d is null ? value : d;
+            }
+            if (value is int || value is long || value is double)
+            {
+                return global::System.DateTimeOffset.FromUnixTimeMilliseconds(global::System.Convert.ToInt64(value, global::System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+        return value;
     }
 
     /// <summary>
@@ -357,7 +426,21 @@ public static partial class ColumnPgIo
     /// </summary>
     public static void HydrateEntityDateFieldsFromJson(object? instance, EntityPersistenceMeta meta)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: HydrateEntityDateFieldsFromJson — unsupported construct: type fallback 'keyof T' — structural/anonymous type outside the frame registry — no fragment ledger entry for structural hash 4db7f0adf72743be");
+        foreach (var col in meta.columns.Values)
+        {
+            var h = ColumnHintsFromMetaColumn(col);
+            var key = col.propertyKey;
+            var v = instance[key];
+            if (v == null || v == null)
+            {
+                continue;
+            }
+            var converted = PgValueToJsValue(v, h);
+            if (converted != v)
+            {
+                ((global::PrimeBrick.Core.ExtJsonObject)instance!)[col.propertyKey] = converted;
+            }
+        }
     }
 
     /// <summary>

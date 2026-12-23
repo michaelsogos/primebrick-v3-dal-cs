@@ -1054,6 +1054,14 @@ public static partial class RepositoryOps
         return meta.columns.MapGetOrNull((string)"id"!)! != null;
     }
 
+    private static void AssertUuidV7Value(string entityName, string propertyKey, object? value)
+    {
+        if (!global::PrimeBrick.Dal.Pg.Uuid.IsUuidV7(value))
+        {
+            throw new ValidationError($"{(entityName)}: '{(propertyKey)}' must be a uuid v7 value, got {(global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!)}");
+        }
+    }
+
     private static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>?> records)
     {
         foreach (var r in records)

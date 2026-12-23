@@ -7,15 +7,3 @@
 
 namespace PrimeBrick.Dal.Pg;
 
-/// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static partial class Streaming
-{
-    /// <summary>
-    /// Creates an AsyncIterable from a SQL query using pg-query-stream.
-    /// </summary>
-    public static AsyncIterable<object?> CreateStream(Queryable db, string text, global::System.Collections.Generic.List<object?> values)
-    {
-        throw new global::System.NotImplementedException("unresolved conversion: CreateStream — unsupported construct: new QueryStream(...) — no target type in the constructor table — no fragment ledger entry for structural hash 4f37b325f4d8972c");
-    }
-
-}
