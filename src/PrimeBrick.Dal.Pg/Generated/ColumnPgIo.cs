@@ -369,10 +369,10 @@ public static partial class ColumnPgIo
     /// <summary>
     /// Converted from the reference export hydrateEntityRow — undocumented in the reference source.
     /// </summary>
-    public static global::System.Collections.Generic.Dictionary<string, object?> HydrateEntityRow(EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, object?> row, global::System.Collections.Generic.Dictionary<string, string>? rowKeyToSqlName = null)
+    public static global::PrimeBrick.Core.ExtJsonObject HydrateEntityRow(EntityPersistenceMeta meta, global::PrimeBrick.Core.ExtJsonObject row, global::System.Collections.Generic.Dictionary<string, string>? rowKeyToSqlName = null)
     {
         var propMap = PropKeyToSqlName(meta);
-        global::PrimeBrick.Core.ExtJsonObject @out = new global::System.Collections.Generic.Dictionary<string, object?>();
+        global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in row)
         {
             if (v == null || v == null)
@@ -396,7 +396,7 @@ public static partial class ColumnPgIo
     /// <summary>
     /// Batch form — rows share the entity meta, hydrate each in place semantics.
     /// </summary>
-    public static global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> HydrateEntityRows(EntityPersistenceMeta meta, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> rows)
+    public static global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> HydrateEntityRows(EntityPersistenceMeta meta, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows)
     {
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, r => HydrateEntityRow(meta, r)));
     }

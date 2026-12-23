@@ -352,7 +352,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
-    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, string action, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> items, int affected)
+    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, string action, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> items, int affected)
     {
         if (affected == 0)
         {
@@ -1011,9 +1011,9 @@ public static partial class RepositoryOps
     /// values cannot cross JSON.stringify (throws) or the event wire, so they
     /// degrade to Number the same way the audit hardDelete delta does.
     /// </summary>
-    public static global::System.Collections.Generic.Dictionary<string, object?> EventSafeRecord(global::System.Collections.Generic.Dictionary<string, object?> record)
+    public static global::PrimeBrick.Core.ExtJsonObject EventSafeRecord(global::PrimeBrick.Core.ExtJsonObject record)
     {
-        global::PrimeBrick.Core.ExtJsonObject @out = new global::System.Collections.Generic.Dictionary<string, object?>();
+        global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in record)
         {
             @out[k] = v is global::System.Numerics.BigInteger ? (double)v : v;
@@ -1089,9 +1089,9 @@ public static partial class RepositoryOps
     /// <summary>
     /// Strip internal bookkeeping keys — the result carries exactly the projected keys.
     /// </summary>
-    public static object? PickReturningRow(global::System.Collections.Generic.Dictionary<string, object?> raw, global::System.Collections.Generic.List<string> visibleKeys)
+    public static object? PickReturningRow(global::PrimeBrick.Core.ExtJsonObject raw, global::System.Collections.Generic.List<string> visibleKeys)
     {
-        global::PrimeBrick.Core.ExtJsonObject @out = new global::System.Collections.Generic.Dictionary<string, object?>();
+        global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var k in visibleKeys)
         {
             @out[k] = raw[k];
@@ -1107,7 +1107,7 @@ public static partial class RepositoryOps
     /// lies at runtime. Hydration resolves aliases through the RETURNING map
     /// and is idempotent — driver-native types pass through unchanged.
     /// </summary>
-    public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningRowFrame ret, global::System.Collections.Generic.Dictionary<string, object?> raw)
+    public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningRowFrame ret, global::PrimeBrick.Core.ExtJsonObject raw)
     {
         return PickReturningRow(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
     }
@@ -1164,11 +1164,11 @@ public static partial class RepositoryOps
         }
     }
 
-    private static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>?> records)
+    private static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject?> records)
     {
         foreach (var r in records)
         {
-            var v = r.MapGetOrNull((string)"id"!)!;
+            var v = r["id"];
             if (v != null && v != null)
             {
                 return v;
@@ -1239,7 +1239,7 @@ public static partial class RepositoryOps
 
     private static global::PrimeBrick.Core.ExtJsonObject RemapReturningRow(global::PrimeBrick.Core.ExtJsonObject raw, global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName)
     {
-        global::PrimeBrick.Core.ExtJsonObject @out = new global::System.Collections.Generic.Dictionary<string, object?>();
+        global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in raw)
         {
             @out[rowKeyToSqlName.MapGetOrNull(k) ?? k] = v;
