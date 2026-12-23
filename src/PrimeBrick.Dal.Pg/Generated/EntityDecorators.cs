@@ -775,6 +775,260 @@ public sealed class EntityPersistenceMeta
 
 }
 
+/// <summary>Carrier converted from the reference type alias ColumnRegistration.</summary>
+public sealed class ColumnRegistration
+{
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
+
+    /// <summary>Wire field isKey.</summary>
+
+    public bool isKey;
+
+    /// <summary>Wire field isUnique.</summary>
+
+    public bool isUnique;
+
+    /// <summary>Wire field indexOpts.</summary>
+
+    public IndexOptions? indexOpts;
+
+    /// <summary>Wire field foreignKey.</summary>
+
+    public ForeignKeyRegistrationFrame? foreignKey;
+
+    /// <summary>Wire field isPartition.</summary>
+
+    public bool? isPartition;
+
+    /// <summary>Wire field partitionOpts.</summary>
+
+    public PartitionOptions? partitionOpts;
+
+    /// <summary>Wire field isRetention.</summary>
+
+    public bool? isRetention;
+
+    /// <summary>Wire field retentionOpts.</summary>
+
+    public RetentionOptsFrame? retentionOpts;
+
+    /// <summary>Wire field uniques.</summary>
+
+    public global::System.Collections.Generic.List<UniqueMembershipFrame>? uniques;
+
+    /// <summary>Wire field nullable.</summary>
+
+    public bool? nullable;
+
+    /// <summary>Wire field nullableAuthored.</summary>
+
+    public bool? nullableAuthored;
+
+    /// <summary>Wire field pgType.</summary>
+
+    public string? pgType;
+
+    /// <summary>Wire field length.</summary>
+
+    public int? length;
+
+    /// <summary>Wire field precision.</summary>
+
+    public int? precision;
+
+    /// <summary>Wire field scale.</summary>
+
+    public int? scale;
+
+    /// <summary>Wire field defaultSql.</summary>
+
+    public string? defaultSql;
+
+    /// <summary>Wire field keyGenerated.</summary>
+
+    public string? keyGenerated;
+
+    /// <summary>Wire field jsType.</summary>
+
+    public object? jsType;
+
+    /// <summary>Wire field isAuditable.</summary>
+
+    public bool? isAuditable;
+
+    /// <summary>Wire field auditableType.</summary>
+
+    public string? auditableType;
+
+    /// <summary>Wire field isDeletable.</summary>
+
+    public bool? isDeletable;
+
+    /// <summary>Wire field deletableType.</summary>
+
+    public string? deletableType;
+
+    /// <summary>Wire field isSynchronizable.</summary>
+
+    public bool? isSynchronizable;
+
+    /// <summary>Wire field synchronizableType.</summary>
+
+    public string? synchronizableType;
+
+    /// <summary>Wire field isClone.</summary>
+
+    public bool? isClone;
+
+    /// <summary>Wire field cloneType.</summary>
+
+    public string? cloneType;
+
+    /// <summary>Wire field refEntity.</summary>
+
+    public string? refEntity;
+
+    /// <summary>Wire field castInJoin.</summary>
+
+    public string? castInJoin;
+
+    /// <summary>Wire field seqBound.</summary>
+
+    public SequenceDecl? seqBound;
+
+    /// <summary>Wire field ianaOf.</summary>
+
+    public string? ianaOf;
+
+    /// <summary>Wire field reasonOf.</summary>
+
+    public string? reasonOf;
+
+    /// <summary>Wire field writeMode.</summary>
+
+    public string? writeMode;
+
+    /// <summary>Wire field fieldSecured.</summary>
+
+    public bool? fieldSecured;
+
+    /// <summary>Wire field securedHot.</summary>
+
+    public bool? securedHot;
+
+    /// <summary>Wire field personalData.</summary>
+
+    public bool? personalData;
+
+    /// <summary>Wire field ownershipEdge.</summary>
+
+    public string? ownershipEdge;
+
+}
+
+/// <summary>Carrier converted from the reference type alias CalculatedRegistration.</summary>
+public sealed class CalculatedRegistration
+{
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
+
+    /// <summary>Wire field expr.</summary>
+
+    public string expr = null!;
+
+    /// <summary>Wire field pgType.</summary>
+
+    public string? pgType;
+
+    /// <summary>Wire field nullable.</summary>
+
+    public bool? nullable;
+
+}
+
+/// <summary>Carrier converted from the reference type alias ClassEntityMeta.</summary>
+public sealed class ClassEntityMeta
+{
+
+    /// <summary>Wire field tableName.</summary>
+
+    public string? tableName;
+
+    /// <summary>Wire field tableSchema.</summary>
+
+    public string? tableSchema;
+
+    /// <summary>Wire field columns.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, ColumnRegistration> columns = null!;
+
+    /// <summary>Wire field calculated.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> calculated = null!;
+
+    /// <summary>Wire field notColumnKeys.</summary>
+
+    public OrderedSet<string> notColumnKeys = null!;
+
+    /// <summary>Wire field isAuditable.</summary>
+
+    public bool? isAuditable;
+
+    /// <summary>Wire field reasonCompanion.</summary>
+
+    public bool? reasonCompanion;
+
+    /// <summary>Wire field reasonCompanionOf.</summary>
+
+    public ReasonCompanionOfFrame? reasonCompanionOf;
+
+    /// <summary>Wire field reasonVocabularyOf.</summary>
+
+    public ReasonVocabularyOfFrame? reasonVocabularyOf;
+
+    /// <summary>Wire field auditRetention.</summary>
+
+    public string? auditRetention;
+
+    /// <summary>Wire field isAuditTrailEntity.</summary>
+
+    public bool? isAuditTrailEntity;
+
+    /// <summary>Wire field auditTrailChangedByColumn.</summary>
+
+    public string? auditTrailChangedByColumn;
+
+    /// <summary>Wire field partitionChildOf.</summary>
+
+    public PartitionChildOfOptions? partitionChildOf;
+
+    /// <summary>Wire field dict.</summary>
+
+    public DictFacet? dict;
+
+    /// <summary>Wire field relation.</summary>
+
+    public RelationFacet? relation;
+
+    /// <summary>Wire field events.</summary>
+
+    public object? events;
+
+    /// <summary>Wire field uniqueIndexes.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>? uniqueIndexes;
+
+    /// <summary>Wire field indexSpecs.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, IndexSpec>? indexSpecs;
+
+}
+
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class EntityDecorators
 {
@@ -1672,255 +1926,4 @@ public static partial class EntityDecorators
         }
     }
 
-/// <summary>Carrier converted from the reference type alias ColumnRegistration.</summary>
-public sealed class ColumnRegistration
-{
-
-    /// <summary>Wire field sqlName.</summary>
-
-    public string sqlName = null!;
-
-    /// <summary>Wire field isKey.</summary>
-
-    public bool isKey;
-
-    /// <summary>Wire field isUnique.</summary>
-
-    public bool isUnique;
-
-    /// <summary>Wire field indexOpts.</summary>
-
-    public IndexOptions? indexOpts;
-
-    /// <summary>Wire field foreignKey.</summary>
-
-    public ForeignKeyRegistrationFrame? foreignKey;
-
-    /// <summary>Wire field isPartition.</summary>
-
-    public bool? isPartition;
-
-    /// <summary>Wire field partitionOpts.</summary>
-
-    public PartitionOptions? partitionOpts;
-
-    /// <summary>Wire field isRetention.</summary>
-
-    public bool? isRetention;
-
-    /// <summary>Wire field retentionOpts.</summary>
-
-    public RetentionOptsFrame? retentionOpts;
-
-    /// <summary>Wire field uniques.</summary>
-
-    public global::System.Collections.Generic.List<UniqueMembershipFrame>? uniques;
-
-    /// <summary>Wire field nullable.</summary>
-
-    public bool? nullable;
-
-    /// <summary>Wire field nullableAuthored.</summary>
-
-    public bool? nullableAuthored;
-
-    /// <summary>Wire field pgType.</summary>
-
-    public string? pgType;
-
-    /// <summary>Wire field length.</summary>
-
-    public int? length;
-
-    /// <summary>Wire field precision.</summary>
-
-    public int? precision;
-
-    /// <summary>Wire field scale.</summary>
-
-    public int? scale;
-
-    /// <summary>Wire field defaultSql.</summary>
-
-    public string? defaultSql;
-
-    /// <summary>Wire field keyGenerated.</summary>
-
-    public string? keyGenerated;
-
-    /// <summary>Wire field jsType.</summary>
-
-    public object? jsType;
-
-    /// <summary>Wire field isAuditable.</summary>
-
-    public bool? isAuditable;
-
-    /// <summary>Wire field auditableType.</summary>
-
-    public string? auditableType;
-
-    /// <summary>Wire field isDeletable.</summary>
-
-    public bool? isDeletable;
-
-    /// <summary>Wire field deletableType.</summary>
-
-    public string? deletableType;
-
-    /// <summary>Wire field isSynchronizable.</summary>
-
-    public bool? isSynchronizable;
-
-    /// <summary>Wire field synchronizableType.</summary>
-
-    public string? synchronizableType;
-
-    /// <summary>Wire field isClone.</summary>
-
-    public bool? isClone;
-
-    /// <summary>Wire field cloneType.</summary>
-
-    public string? cloneType;
-
-    /// <summary>Wire field refEntity.</summary>
-
-    public string? refEntity;
-
-    /// <summary>Wire field castInJoin.</summary>
-
-    public string? castInJoin;
-
-    /// <summary>Wire field seqBound.</summary>
-
-    public SequenceDecl? seqBound;
-
-    /// <summary>Wire field ianaOf.</summary>
-
-    public string? ianaOf;
-
-    /// <summary>Wire field reasonOf.</summary>
-
-    public string? reasonOf;
-
-    /// <summary>Wire field writeMode.</summary>
-
-    public string? writeMode;
-
-    /// <summary>Wire field fieldSecured.</summary>
-
-    public bool? fieldSecured;
-
-    /// <summary>Wire field securedHot.</summary>
-
-    public bool? securedHot;
-
-    /// <summary>Wire field personalData.</summary>
-
-    public bool? personalData;
-
-    /// <summary>Wire field ownershipEdge.</summary>
-
-    public string? ownershipEdge;
-
-}
-/// <summary>Carrier converted from the reference type alias CalculatedRegistration.</summary>
-public sealed class CalculatedRegistration
-{
-
-    /// <summary>Wire field sqlName.</summary>
-
-    public string sqlName = null!;
-
-    /// <summary>Wire field expr.</summary>
-
-    public string expr = null!;
-
-    /// <summary>Wire field pgType.</summary>
-
-    public string? pgType;
-
-    /// <summary>Wire field nullable.</summary>
-
-    public bool? nullable;
-
-}
-/// <summary>Carrier converted from the reference type alias ClassEntityMeta.</summary>
-public sealed class ClassEntityMeta
-{
-
-    /// <summary>Wire field tableName.</summary>
-
-    public string? tableName;
-
-    /// <summary>Wire field tableSchema.</summary>
-
-    public string? tableSchema;
-
-    /// <summary>Wire field columns.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, ColumnRegistration> columns = null!;
-
-    /// <summary>Wire field calculated.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> calculated = null!;
-
-    /// <summary>Wire field notColumnKeys.</summary>
-
-    public OrderedSet<string> notColumnKeys = null!;
-
-    /// <summary>Wire field isAuditable.</summary>
-
-    public bool? isAuditable;
-
-    /// <summary>Wire field reasonCompanion.</summary>
-
-    public bool? reasonCompanion;
-
-    /// <summary>Wire field reasonCompanionOf.</summary>
-
-    public ReasonCompanionOfFrame? reasonCompanionOf;
-
-    /// <summary>Wire field reasonVocabularyOf.</summary>
-
-    public ReasonVocabularyOfFrame? reasonVocabularyOf;
-
-    /// <summary>Wire field auditRetention.</summary>
-
-    public string? auditRetention;
-
-    /// <summary>Wire field isAuditTrailEntity.</summary>
-
-    public bool? isAuditTrailEntity;
-
-    /// <summary>Wire field auditTrailChangedByColumn.</summary>
-
-    public string? auditTrailChangedByColumn;
-
-    /// <summary>Wire field partitionChildOf.</summary>
-
-    public PartitionChildOfOptions? partitionChildOf;
-
-    /// <summary>Wire field dict.</summary>
-
-    public DictFacet? dict;
-
-    /// <summary>Wire field relation.</summary>
-
-    public RelationFacet? relation;
-
-    /// <summary>Wire field events.</summary>
-
-    public object? events;
-
-    /// <summary>Wire field uniqueIndexes.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>? uniqueIndexes;
-
-    /// <summary>Wire field indexSpecs.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, IndexSpec>? indexSpecs;
-
-}
 }

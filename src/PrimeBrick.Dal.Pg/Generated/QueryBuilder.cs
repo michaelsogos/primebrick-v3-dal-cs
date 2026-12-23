@@ -97,7 +97,7 @@ public sealed class VectorHybridInput
 
     /// <summary>Wire field op.</summary>
 
-    public object? op;
+    public string op = null!;
 
     /// <summary>Wire field vectorLiteral.</summary>
 
@@ -138,6 +138,21 @@ public sealed class VectorHybridInput
     /// <summary>Wire field scoreAdjust.</summary>
 
     public object? scoreAdjust;
+
+}
+
+/// <summary>Generated conversion of the reference class ParamWriter — instance semantics mirror, see source fingerprint in the file header.</summary>
+public sealed class ParamWriter
+{
+    /// <summary>Instance field converted from the reference property.</summary>
+    internal global::System.Collections.Generic.List<object?> values;
+
+    /// <summary>Converted from the reference method add — see the reference documentation in the source module.</summary>
+    public string Add(object? v)
+    {
+        this.values.Add(v);
+        return $"${(((global::System.Collections.Generic.List<object?>)this.values).Count)}";
+    }
 
 }
 

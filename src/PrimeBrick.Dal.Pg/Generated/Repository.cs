@@ -18,48 +18,6 @@ public static class RegexExec
     }
 }
 
-/// <summary>Carrier curated from the reference interface <c>RelationFacet</c> (@primebrick/core entity-meta.ts) — pure-data wire shape outside the dal conversion perimeter; retires when core entity-meta converts (batch-12 ledgered transitional).</summary>
-public sealed class RelationFacet
-{
-    /// <summary>Wire field parent_field.</summary>
-    public string parent_field = null!;
-    /// <summary>Wire field child_field.</summary>
-    public string child_field = null!;
-    /// <summary>Wire field type_field.</summary>
-    public string? type_field;
-    /// <summary>Wire field hierarchical.</summary>
-    public bool? hierarchical;
-}
-
-/// <summary>Carrier curated from the reference interface <c>SequenceDecl</c> (@primebrick/core sequence.ts) — pure-data wire shape outside the dal conversion perimeter; retires when core sequence converts (batch-12 ledgered transitional). SequenceSezToken positions are string per the ratified string-union precedent.</summary>
-public sealed class SequenceDecl
-{
-    /// <summary>Wire field pattern.</summary>
-    public string pattern = null!;
-    /// <summary>Wire field step.</summary>
-    public global::System.Numerics.BigInteger step;
-    /// <summary>Wire field start.</summary>
-    public global::System.Numerics.BigInteger start;
-    /// <summary>Wire field tz.</summary>
-    public string? tz;
-    /// <summary>Wire field sez.</summary>
-    public string? sez;
-    /// <summary>Wire field sez2.</summary>
-    public string? sez2;
-    /// <summary>Wire field sez3.</summary>
-    public string? sez3;
-    /// <summary>Wire field revive_every.</summary>
-    public string? revive_every;
-    /// <summary>Wire field revive_grace.</summary>
-    public string? revive_grace;
-    /// <summary>Wire field revive_slot.</summary>
-    public string? revive_slot;
-    /// <summary>Resolution-time field uuid — phase-flattened from the reference intersection <c>SequenceBound = SequenceDecl &amp;amp; { uuid: string; name: string }</c>: the authored declaration never carries it, the resolution copy fills it. Absent-in-phase IS the runtime truth — the ratified union-flattened carrier doctrine applied across the phase boundary.</summary>
-    public string? uuid;
-    /// <summary>Resolution-time field name — same phase-flattening as uuid.</summary>
-    public string? name;
-}
-
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; propertyKey: string }</c> — mutable fields, object-literal population.</summary>
 public sealed class SqlColumnRef
 {
@@ -440,7 +398,7 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TEntity?> FindByUUID<TEntity>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
         where TEntity : notnull
     {
         return await FindByUUID<TEntity, TEntity>(entity, uuid, options);
@@ -454,7 +412,7 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TEntity?> Find<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         return await Find<TEntity, TEntity>(entity, fields, options);
@@ -475,7 +433,7 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<PaginatedEntity<TEntity>> FindByPage<TEntity>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         return await FindByPage<TEntity, TEntity>(entity, page, recordsPerPage, fields, options);
@@ -553,8 +511,8 @@ public sealed class Repository
         throw new global::System.NotImplementedException("unresolved conversion: Repository.querySequenceSeries — method body conversion pending");
     }
 
-    /// <summary>Converted from the reference method sequenceRowSpec — see the reference documentation in the source module.</summary>
-    private SequenceRowSpec SequenceRowSpec(SequenceRowSpecRaw row)
+    /// <summary>Converted from the reference method sequenceRowSpecMethod — see the reference documentation in the source module.</summary>
+    private SequenceRowSpec SequenceRowSpecMethod(SequenceRowSpecRaw row)
     {
         return new SequenceRowSpec { uuid = row.uuid, name = row.name, pattern = global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(row.pattern), step = new global::System.Numerics.BigInteger((double)row.step), start = new global::System.Numerics.BigInteger((double)row.start), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
     }
@@ -577,7 +535,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method materializeExprSequence — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceBound bound, SequenceDecl decl, string actor, global::System.DateTimeOffset at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceDecl bound, SequenceDecl decl, string actor, global::System.DateTimeOffset at)
     {
         throw new global::System.NotImplementedException("unresolved conversion: Repository.materializeExprSequence — method body conversion pending");
     }
@@ -589,7 +547,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method loadOrMaterializeBound — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceBound bound, string actor, global::System.DateTimeOffset at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceDecl bound, string actor, global::System.DateTimeOffset at)
     {
         var found = await this.querySequenceSeries(q, bound.name, at);
         if (found is not null)
@@ -605,7 +563,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method mergeSequencePartitions — see the reference documentation in the source module.</summary>
-    private SequencePartitions MergeSequencePartitions(SequenceRowSpec spec, SequencePartitions partitions)
+    private global::System.Collections.Generic.Dictionary<string, string> MergeSequencePartitions(SequenceRowSpec spec, global::System.Collections.Generic.Dictionary<string, string> partitions)
     {
         global::System.Collections.Generic.Dictionary<string, string> merged = new global::System.Collections.Generic.Dictionary<string, string> {  };
         foreach (var slot in new string[] { "sez", "sez2", "sez3" })
@@ -648,7 +606,7 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TEntity> Add<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<object?> options)
         where TEntity : notnull
     {
         return await Add<TEntity, TEntity>(entity, row, options);
@@ -896,6 +854,88 @@ public sealed class Repository
     {
         throw new global::System.NotImplementedException("unresolved conversion: Repository.getClient — method body conversion pending");
     }
+
+}
+
+/// <summary>
+/// Resolve which column to use as the WHERE left operand for BULK write ops
+/// (single-column selector — the multi-identity design is single-row only).
+/// matchBy may arrive as a string or 1-element array (shared option type);
+/// arrays with &gt;1 props are rejected — bulk composite match is not
+/// implemented (ERR09).
+/// </summary>
+public sealed class MatchCondition
+{
+
+    /// <summary>Wire field propertyKey.</summary>
+
+    public string propertyKey = null!;
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
+
+    /// <summary>Wire field value.</summary>
+
+    public object? value;
+
+    /// <summary>Wire field hints.</summary>
+
+    public ColumnPgPersistenceHints hints = null!;
+
+}
+
+/// <summary>
+/// Resolved sequence-row spec — identity + parsed pattern + bigint
+/// counters + row-owned sez defaults + the series columns the binding
+/// resolution reads. `pattern` arrives as text, exits parsed.
+/// </summary>
+public sealed class SequenceRowSpec
+{
+
+    /// <summary>Wire field uuid.</summary>
+
+    public string uuid = null!;
+
+    /// <summary>Wire field name.</summary>
+
+    public string name = null!;
+
+    /// <summary>Wire field pattern.</summary>
+
+    public SequencePattern pattern = null!;
+
+    /// <summary>Wire field step.</summary>
+
+    public global::System.Numerics.BigInteger step;
+
+    /// <summary>Wire field start.</summary>
+
+    public global::System.Numerics.BigInteger start;
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field sez.</summary>
+
+    public string? sez;
+
+    /// <summary>Wire field sez2.</summary>
+
+    public string? sez2;
+
+    /// <summary>Wire field sez3.</summary>
+
+    public string? sez3;
+
+    /// <summary>Wire field binding_key.</summary>
+
+    public string? binding_key;
+
+    /// <summary>Wire field default_from.</summary>
+
+    public global::System.DateTimeOffset? default_from;
 
 }
 
@@ -1154,25 +1194,4 @@ public static partial class RepositoryOps
         return global::System.Math.Min(1000, 65535 / columnCount);
     }
 
-    private sealed class MatchCondition
-    {
-        public string propertyKey;
-        public string sqlName;
-        public object? value;
-        public object? hints;
-    }
-    private sealed class SequenceRowSpec
-    {
-        public string uuid;
-        public string name;
-        public object? pattern;
-        public object? step;
-        public object? start;
-        public object? tz = "";
-        public object? sez = "";
-        public object? sez2 = "";
-        public object? sez3 = "";
-        public object? binding_key = "";
-        public object? default_from = "";
-    }
 }
