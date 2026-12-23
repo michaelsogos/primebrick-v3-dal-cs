@@ -24,7 +24,7 @@ public static partial class Uuid
     /// <summary>
     /// Validating constructor — throws on malformed input. Use at system boundaries (request bodies, env, user input).
     /// </summary>
-    public static UUID ToUUID(string v)
+    public static string ToUUID(string v)
     {
         if (!IsUUID(v))
         {
@@ -44,7 +44,7 @@ public static partial class Uuid
     /// <summary>
     /// Validating constructor for the uuid-PK boundary — throws on malformed or non-v7 input.
     /// </summary>
-    public static UUID ToUuidV7(string v)
+    public static string ToUuidV7(string v)
     {
         if (!IsUuidV7(v))
         {
@@ -58,15 +58,15 @@ public static partial class Uuid
     /// 12-bit rand_a + variant + 62-bit rand_b. Same layout PostgreSQL `uuidv7()`
     /// produces — app-injected uuids pass the v7 boundary guard.
     /// </summary>
-    public static UUID NewUuidV7()
+    public static string NewUuidV7()
     {
-        throw new global::System.NotImplementedException("unresolved conversion: NewUuidV7 — unsupported construct: crypto.getRandomValues(...) — member call on library-domained surface (type 'Crypto') — engine/library methods convert through the idiom tables or not at all; verbatim passthrough is the fail-open lie — no fragment ledger entry for structural hash 1c2ee1d9df47b024");
+        return global::System.Guid.CreateVersion7().ToString();
     }
 
     /// <summary>
     /// Zero-cost cast for trusted sources (DB rows, values already validated upstream). Named explicitly so reviews can spot it.
     /// </summary>
-    public static UUID TrustedUUID(string v)
+    public static string TrustedUUID(string v)
     {
         return v;
     }
