@@ -222,7 +222,7 @@ public static partial class ColumnPgIo
         }
         if (value is Vector)
         {
-            return value.toString();
+            return value.ToString();
         }
         if (value is string && IsLogicalJsDateColumn(h))
         {
