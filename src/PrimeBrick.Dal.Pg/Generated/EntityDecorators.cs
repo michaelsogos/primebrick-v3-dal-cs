@@ -1040,12 +1040,12 @@ public static partial class EntityDecorators
     /// </summary>
     public static void SyncImplicitEntityColumns(global::System.Type ctor)
     {
-        var m = Meta.MapGetOrNull(ctor);
+        var m = EntityDecorators.Meta.MapGetOrNull(ctor);
         if (m?.tableName is null)
         {
             return;
         }
-        var discovered = DiscoverInstancePropertyKeys(ctor);
+        var discovered = EntityDecorators.DiscoverInstancePropertyKeys(ctor);
         var decorated = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(m.columns.Keys, k => k));
         global::System.Collections.Generic.List<string> keys = [.. new OrderedSet<string>([.. discovered, .. decorated])];
         foreach (var name in keys)
@@ -1056,15 +1056,15 @@ public static partial class EntityDecorators
             {
                 continue;
             }
-            if (HasInheritedColumnRegistration(ctor, key))
+            if (EntityDecorators.HasInheritedColumnRegistration(ctor, key))
             {
                 continue;
             }
-            if (HasInheritedCalculatedRegistration(ctor, key))
+            if (EntityDecorators.HasInheritedCalculatedRegistration(ctor, key))
             {
                 continue;
             }
-            TouchColumn(ctor, key);
+            EntityDecorators.TouchColumn(ctor, key);
         }
     }
 
@@ -1090,10 +1090,10 @@ public static partial class EntityDecorators
     /// </summary>
     public static void MarkReasonCompanion(global::System.Type ctor, ReasonCompanionOfFrame? of = null)
     {
-        EnsureMeta(ctor).reasonCompanion = true;
+        EntityDecorators.EnsureMeta(ctor).reasonCompanion = true;
         if (of is not null)
         {
-            EnsureMeta(ctor).reasonCompanionOf = of;
+            EntityDecorators.EnsureMeta(ctor).reasonCompanionOf = of;
         }
     }
 
@@ -1102,7 +1102,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static void MarkReasonVocabulary(global::System.Type ctor, string ownerTable, string parentField)
     {
-        EnsureMeta(ctor).reasonVocabularyOf = new ReasonVocabularyOfFrame { ownerTable = ownerTable, parentField = parentField };
+        EntityDecorators.EnsureMeta(ctor).reasonVocabularyOf = new ReasonVocabularyOfFrame { ownerTable = ownerTable, parentField = parentField };
     }
 
     /// <summary>
@@ -1114,7 +1114,7 @@ public static partial class EntityDecorators
     {
         for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
         {
-            var d = Meta.MapGetOrNull(p)?.dict;
+            var d = EntityDecorators.Meta.MapGetOrNull(p)?.dict;
             if (d != null)
             {
                 return d;
@@ -1132,7 +1132,7 @@ public static partial class EntityDecorators
     {
         for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
         {
-            var r = Meta.MapGetOrNull(p)?.relation;
+            var r = EntityDecorators.Meta.MapGetOrNull(p)?.relation;
             if (r != null)
             {
                 return r;
@@ -1146,7 +1146,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static bool IsEntityClass(object? value)
     {
-        return value is global::System.Type && Meta.MapGetOrNull((global::System.Type)value)?.tableName != null;
+        return value is global::System.Type && EntityDecorators.Meta.MapGetOrNull((global::System.Type)value)?.tableName != null;
     }
 
     /// <summary>
@@ -1157,7 +1157,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static bool HasAuditTrail(global::System.Type ctor)
     {
-        return GetEntityPersistenceMeta(ctor).isAuditable is true;
+        return EntityDecorators.GetEntityPersistenceMeta(ctor).isAuditable is true;
     }
 
     /// <summary>
@@ -1167,7 +1167,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static bool IsClonableEntity(global::System.Type ctor)
     {
-        var meta = GetEntityPersistenceMeta(ctor);
+        var meta = EntityDecorators.GetEntityPersistenceMeta(ctor);
         return global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isClone is true);
     }
 
@@ -1176,11 +1176,11 @@ public static partial class EntityDecorators
     /// </summary>
     public static string GetTableName(global::System.Type ctor)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
-        return Meta.MapGetOrNull(ctor)!.tableName!;
+        return EntityDecorators.Meta.MapGetOrNull(ctor)!.tableName!;
     }
 
     /// <summary>
@@ -1189,11 +1189,11 @@ public static partial class EntityDecorators
     /// </summary>
     public static string GetQualifiedTableName(global::System.Type ctor)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
-        var m = Meta.MapGetOrNull(ctor)!;
+        var m = EntityDecorators.Meta.MapGetOrNull(ctor)!;
         var table = m.tableName!;
         if (global::PrimeBrick.Dal.Pg.SchemaDomainOps.GetSchemaDomain() is not null)
         {
@@ -1211,7 +1211,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static string GetEntityName(global::System.Type ctor)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
@@ -1223,12 +1223,12 @@ public static partial class EntityDecorators
     /// </summary>
     public static string GetColumnName(global::System.Type ctor, string propertyKey)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
-        SyncImplicitEntityColumns(ctor);
-        var reg = CollectEntityColumnRegistrations(ctor).MapGetOrNull(propertyKey);
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
+        var reg = EntityDecorators.CollectEntityColumnRegistrations(ctor).MapGetOrNull(propertyKey);
         return reg?.sqlName ?? propertyKey;
     }
 
@@ -1239,12 +1239,12 @@ public static partial class EntityDecorators
     /// </summary>
     public static CalculatedRegistration? GetCalculatedColumn(global::System.Type ctor, string propertyKey)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             return null;
         }
-        SyncImplicitEntityColumns(ctor);
-        return CollectCalculatedRegistrations(ctor).MapGetOrNull(propertyKey);
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
+        return EntityDecorators.CollectCalculatedRegistrations(ctor).MapGetOrNull(propertyKey);
     }
 
     /// <summary>
@@ -1252,13 +1252,13 @@ public static partial class EntityDecorators
     /// </summary>
     public static string GetPrimaryKeyColumn(global::System.Type ctor)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
-        SyncImplicitEntityColumns(ctor);
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
         global::System.Collections.Generic.List<string> keyCols = [];
-        foreach (var (_, v) in CollectEntityColumnRegistrations(ctor))
+        foreach (var (_, v) in EntityDecorators.CollectEntityColumnRegistrations(ctor))
         {
             if (v.isKey)
             {
@@ -1281,12 +1281,12 @@ public static partial class EntityDecorators
     /// </summary>
     public static global::System.Collections.Generic.List<string> ListEntityPersistencePropertyKeys(global::System.Type ctor)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
-        SyncImplicitEntityColumns(ctor);
-        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(CollectEntityColumnRegistrations(ctor).Keys, k => k));
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(EntityDecorators.CollectEntityColumnRegistrations(ctor).Keys, k => k));
     }
 
     /// <summary>
@@ -1294,19 +1294,19 @@ public static partial class EntityDecorators
     /// </summary>
     public static EntityPersistenceMeta GetEntityPersistenceMeta(global::System.Type ctor, string? tableSchema = null)
     {
-        if (!IsEntityClass(ctor))
+        if (!EntityDecorators.IsEntityClass(ctor))
         {
             throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
         }
         var fn = ctor;
-        SyncImplicitEntityColumns(fn);
-        var classMeta = Meta.MapGetOrNull(fn)!;
+        EntityDecorators.SyncImplicitEntityColumns(fn);
+        var classMeta = EntityDecorators.Meta.MapGetOrNull(fn)!;
         var effectiveSchema = global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(new EntitySchemaMeta { tableSchema = classMeta.tableSchema, tableName = classMeta.tableName }, tableSchema ?? "public");
         var tableName = classMeta.tableName!;
         var entityClassName = fn.Name;
         global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>();
-        var chain = CollectMetaChain(fn);
-        var colMap = CollectEntityColumnRegistrations(fn);
+        var chain = EntityDecorators.CollectMetaChain(fn);
+        var colMap = EntityDecorators.CollectEntityColumnRegistrations(fn);
         T? inherited<T>(global::System.Func<ClassEntityMeta, T?> pick)
         {
             for (int i = chain.Count - 1; i >= 0; i--)
@@ -1425,7 +1425,7 @@ public static partial class EntityDecorators
                     throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @SequenceField requires text/varchar storage, got \"{(inferredPgType)}\"");
                 }
                 var boundName = $"{(tableName)}.{(reg.sqlName)}";
-                entry.seqBound = new SequenceDecl { pattern = reg.seqBound.pattern, step = reg.seqBound.step, start = reg.seqBound.start, tz = reg.seqBound.tz, sez = reg.seqBound.sez, sez2 = reg.seqBound.sez2, sez3 = reg.seqBound.sez3, revive_every = reg.seqBound.revive_every, revive_grace = reg.seqBound.revive_grace, revive_slot = reg.seqBound.revive_slot, name = boundName, uuid = SequenceBoundUuid(boundName) };
+                entry.seqBound = new SequenceDecl { pattern = reg.seqBound.pattern, step = reg.seqBound.step, start = reg.seqBound.start, tz = reg.seqBound.tz, sez = reg.seqBound.sez, sez2 = reg.seqBound.sez2, sez3 = reg.seqBound.sez3, revive_every = reg.seqBound.revive_every, revive_grace = reg.seqBound.revive_grace, revive_slot = reg.seqBound.revive_slot, name = boundName, uuid = EntityDecorators.SequenceBoundUuid(boundName) };
             }
             if (reg.writeMode != null)
             {
@@ -1565,7 +1565,7 @@ public static partial class EntityDecorators
             entry.reasonOf = parentReg.sqlName;
         }
         global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame> calculated = new global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame>();
-        foreach (var (propKey, reg) in CollectCalculatedRegistrations(fn))
+        foreach (var (propKey, reg) in EntityDecorators.CollectCalculatedRegistrations(fn))
         {
             var propertyKey = propKey;
             if (colMap.ContainsKey(propKey))
@@ -1592,7 +1592,7 @@ public static partial class EntityDecorators
             {
                 throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be date/timestamp/timestamptz (RANGE-time axis), got \"{(pc.pgType)}\"");
             }
-            var groups = CollectUniqueMemberGroups(columns);
+            var groups = EntityDecorators.CollectUniqueMemberGroups(columns);
             foreach (var (group, cols) in groups)
             {
                 if (!cols.Contains(pc.sqlName))
@@ -1632,19 +1632,19 @@ public static partial class EntityDecorators
                 throw new TypeError($"{(entityClassName)}: @PartitionChildOf ref \"{(childOf.@ref)}\" is not a column of this entity");
             }
             var parentFn = childOf.parent;
-            if (!IsEntityClass(parentFn))
+            if (!EntityDecorators.IsEntityClass(parentFn))
             {
                 throw new TypeError($"{(entityClassName)}: @PartitionChildOf parent must be an @Entity class");
             }
-            SyncImplicitEntityColumns(parentFn);
-            var parentCols = CollectEntityColumnRegistrations(parentFn);
+            EntityDecorators.SyncImplicitEntityColumns(parentFn);
+            var parentCols = EntityDecorators.CollectEntityColumnRegistrations(parentFn);
             var parentRefKey = childOf.parentRef ?? "uuid";
             var parentRefReg = parentCols.MapGetOrNull(parentRefKey);
             if (parentRefReg is null)
             {
                 throw new TypeError($"{(entityClassName)}: @PartitionChildOf parentRef \"{(parentRefKey)}\" is not a column of the parent entity");
             }
-            partitionChildOf = new PartitionChildOfDeclFrame { parentTable = GetTableName(childOf.parent), parentSchema = Meta.MapGetOrNull(parentFn)?.tableSchema ?? effectiveSchema, refColumn = refReg.sqlName, parentRefColumn = parentRefReg.sqlName };
+            partitionChildOf = new PartitionChildOfDeclFrame { parentTable = EntityDecorators.GetTableName(childOf.parent), parentSchema = EntityDecorators.Meta.MapGetOrNull(parentFn)?.tableSchema ?? effectiveSchema, refColumn = refReg.sqlName, parentRefColumn = parentRefReg.sqlName };
         }
         var indexGroups = new global::System.Collections.Generic.Dictionary<string, IndexGroupFrame>();
         foreach (var reg in colMap.Values)
@@ -1681,7 +1681,7 @@ public static partial class EntityDecorators
         }
         var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups, __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.SortChain((a, b) => a.order - b.order != 0 ? a.order - b.order : global::System.String.CompareOrdinal(a.sqlName, b.sqlName)); return new IndexDeclFrame { name = name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = g.@using, opclass = g.opclass != null ? g.opclass : null, where = g.where != null ? g.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = g.with != null ? g.with : null };})) : null;
         var indexSpecDecls = new global::System.Collections.Generic.Dictionary<string, IndexSpec>();
-        foreach (var m in CollectMetaChain(ctor))
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
         {
             if (m.indexSpecs is not null)
             {
@@ -1694,7 +1694,7 @@ public static partial class EntityDecorators
         if (indexSpecDecls.Count != 0)
         {
             var columnNames__2 = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
-            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexSpecDecls.Values, spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new IndexSpecColumn { name = (string)entry! } : (IndexSpecColumn)entry!; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexSpecColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames__2.Contains(id))); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return new IndexDeclFrame { name = spec.name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = spec.@using ?? "btree", opclass = spec.opclass != null ? spec.opclass : null, where = spec.where != null ? spec.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = spec.with != null ? spec.with : null };}));
+            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexSpecDecls.Values, spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new IndexSpecColumn { name = (string)entry! } : (IndexSpecColumn)entry!; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexSpecColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !EntityDecorators.WhereKeywords.Contains(id) && !columnNames__2.Contains(id))); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return new IndexDeclFrame { name = spec.name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = spec.@using ?? "btree", opclass = spec.opclass != null ? spec.opclass : null, where = spec.where != null ? spec.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = spec.with != null ? spec.with : null };}));
             indexes = [.. indexes ?? [], .. specIndexes];
         }
         var relation = inherited(m => m.relation);
@@ -1718,17 +1718,17 @@ public static partial class EntityDecorators
                 continue;
             }
             var target = reg.foreignKey.target();
-            if (!IsEntityClass(target))
+            if (!EntityDecorators.IsEntityClass(target))
             {
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target must be an @Entity class (use a lazy thunk: () => TargetEntity)");
             }
-            var targetMeta = GetEntityPersistenceMeta(target, effectiveSchema);
+            var targetMeta = EntityDecorators.GetEntityPersistenceMeta(target, effectiveSchema);
             if (targetMeta.partition is not null)
             {
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target \"{(targetMeta.tableSchema)}.{(targetMeta.tableName)}\" is a partitioned table — PostgreSQL requires every referenced unique constraint to include the partition key. Use @PartitionChildOf for partition-scoped children instead.");
             }
             var o = reg.foreignKey.opts;
-            var refReg = global::System.Linq.Enumerable.FirstOrDefault(CollectEntityColumnRegistrations(target), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
+            var refReg = global::System.Linq.Enumerable.FirstOrDefault(EntityDecorators.CollectEntityColumnRegistrations(target), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
             if (refReg.Key is null)
             {
                 throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey — target has no column {(o.column is not null ? $"\"{(o.column)}\"" : "marked @Key()")} to reference");
@@ -1736,7 +1736,7 @@ public static partial class EntityDecorators
             foreignKeys.Add(new ForeignKeyDeclFrame { column = reg.sqlName, refSchema = targetMeta.tableSchema, refTable = targetMeta.tableName, refColumn = refReg.Value.sqlName, onDelete = o.onDelete ?? "restrict", onUpdate = o.onUpdate ?? "no_action", name = o.name ?? $"{(tableName)}_{(reg.sqlName)}_fkey" });
         }
         var uniqueIndexDecls = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>();
-        foreach (var m in CollectMetaChain(ctor))
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
         {
             if (m.uniqueIndexes is not null)
             {
@@ -1746,7 +1746,7 @@ public static partial class EntityDecorators
                 }
             }
         }
-        var memberGroups = CollectUniqueMemberGroups(columns);
+        var memberGroups = EntityDecorators.CollectUniqueMemberGroups(columns);
         var deletable = global::System.Linq.Enumerable.Any(columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
         var columnNames = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
         foreach (var (name, spec) in uniqueIndexDecls)
@@ -1762,7 +1762,7 @@ public static partial class EntityDecorators
                 {
                     throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where must not reference \"deleted_at\" — " + "declare aliveOnly instead (tombstone semantics live in the option, not the predicate)");
                 }
-                var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames.Contains(id)));
+                var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !EntityDecorators.WhereKeywords.Contains(id) && !columnNames.Contains(id)));
                 if (unknownCols.Count != 0)
                 {
                     throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))} — partial-index predicates may only use the table's own columns");
@@ -1801,18 +1801,18 @@ public static partial class EntityDecorators
 
     private static ClassEntityMeta EnsureMeta(global::System.Type ctor)
     {
-        var m = Meta.MapGetOrNull(ctor);
+        var m = EntityDecorators.Meta.MapGetOrNull(ctor);
         if (m is null)
         {
             m = new ClassEntityMeta { columns = new global::System.Collections.Generic.Dictionary<string, ColumnRegistration>(), calculated = new global::System.Collections.Generic.Dictionary<string, CalculatedRegistration>(), notColumnKeys = new OrderedSet<string>() };
-            Meta[ctor] = m;
+            EntityDecorators.Meta[ctor] = m;
         }
         return m;
     }
 
     private static ColumnRegistration TouchColumn(global::System.Type ctor, string key)
     {
-        var m = EnsureMeta(ctor);
+        var m = EntityDecorators.EnsureMeta(ctor);
         var c = m.columns.MapGetOrNull(key);
         if (c is null)
         {
@@ -1833,10 +1833,10 @@ public static partial class EntityDecorators
         global::System.Collections.Generic.List<ClassEntityMeta> chain = [];
         for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
         {
-            var m = Meta.MapGetOrNull(p);
+            var m = EntityDecorators.Meta.MapGetOrNull(p);
             if (m is not null)
             {
-                SyncImplicitEntityColumns(p);
+                EntityDecorators.SyncImplicitEntityColumns(p);
                 chain.Insert(0, m);
             }
         }
@@ -1847,7 +1847,7 @@ public static partial class EntityDecorators
     {
         for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
         {
-            if (Meta.MapGetOrNull(p)?.columns.ContainsKey(key) is not null)
+            if (EntityDecorators.Meta.MapGetOrNull(p)?.columns.ContainsKey(key) is not null)
             {
                 return true;
             }
@@ -1858,7 +1858,7 @@ public static partial class EntityDecorators
     private static global::System.Collections.Generic.Dictionary<string, ColumnRegistration> CollectEntityColumnRegistrations(global::System.Type ctor)
     {
         var merged = new global::System.Collections.Generic.Dictionary<string, ColumnRegistration>();
-        foreach (var m in CollectMetaChain(ctor))
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
         {
             foreach (var (propKey, reg) in m.columns)
             {
@@ -1871,7 +1871,7 @@ public static partial class EntityDecorators
     private static global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> CollectCalculatedRegistrations(global::System.Type ctor)
     {
         var merged = new global::System.Collections.Generic.Dictionary<string, CalculatedRegistration>();
-        foreach (var m in CollectMetaChain(ctor))
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
         {
             foreach (var (propKey, reg) in m.calculated)
             {
@@ -1910,7 +1910,7 @@ public static partial class EntityDecorators
     {
         for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
         {
-            if (Meta.MapGetOrNull(p)?.calculated.ContainsKey(key) is not null)
+            if (EntityDecorators.Meta.MapGetOrNull(p)?.calculated.ContainsKey(key) is not null)
             {
                 return true;
             }

@@ -342,7 +342,7 @@ public sealed class Repository
     /// <summary>Constructor converted from the reference — parameter properties expanded, body verbatim-converted.</summary>
     public Repository(Queryable db, object token, int bulkTimeoutMs = 1800000, FieldKeyCustodyPort? fleCustody = null)
     {
-        if (token != RepoInternal)
+        if (token != RepositoryOps.RepoInternal)
         {
             throw new ValidationError("Repository construction is internal to dal-pg — use dal.entityService()/dal.tableAuditPort()");
         }
@@ -615,8 +615,8 @@ public sealed class Repository
     /// <summary>Converted from the reference method buildGuardCte — see the reference documentation in the source module.</summary>
     private string BuildGuardCte(string table, global::System.Collections.Generic.List<MatchCondition> matchConds, int condParamStart, string matchWhere, string op)
     {
-        var matchObj = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, (c, i) => $"{(EscapeLiteral(c.sqlName))}, ${(condParamStart + i)}")));
-        return $"matched AS (\n  SELECT * FROM {(table)} WHERE {(matchWhere)}\n),\nguard AS (\n  SELECT public.pg_raise(\n    'ERR10',\n    {(EscapeLiteral($"{(op)}: identity match resolved to multiple rows"))},\n    jsonb_build_object(\n      'table', {(EscapeLiteral(table))},\n      'match', jsonb_build_object({(matchObj)})\n    )::text\n  ) AS _raised\n  WHERE (SELECT count(*) FROM matched) > 1\n)";
+        var matchObj = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, (c, i) => $"{(RepositoryOps.EscapeLiteral(c.sqlName))}, ${(condParamStart + i)}")));
+        return $"matched AS (\n  SELECT * FROM {(table)} WHERE {(matchWhere)}\n),\nguard AS (\n  SELECT public.pg_raise(\n    'ERR10',\n    {(RepositoryOps.EscapeLiteral($"{(op)}: identity match resolved to multiple rows"))},\n    jsonb_build_object(\n      'table', {(RepositoryOps.EscapeLiteral(table))},\n      'match', jsonb_build_object({(matchObj)})\n    )::text\n  ) AS _raised\n  WHERE (SELECT count(*) FROM matched) > 1\n)";
     }
 
     /// <summary>Converted from the reference method assertNoPartialIdentity — see the reference documentation in the source module.</summary>
@@ -639,7 +639,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method conflictErrCode — see the reference documentation in the source module.</summary>
     private string ConflictErrCode(global::System.Type entity, EntityPersistenceMeta meta, string deletedRef, string constraintRef)
     {
-        var rev = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity) != null ? $" WHEN {(constraintRef)} = {(EscapeLiteral($"{(meta.tableName)}_pair_uq_reversed"))} THEN 'ERR11'" : "";
+        var rev = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity) != null ? $" WHEN {(constraintRef)} = {(RepositoryOps.EscapeLiteral($"{(meta.tableName)}_pair_uq_reversed"))} THEN 'ERR11'" : "";
         return $"CASE{(rev)} WHEN {(deletedRef)} IS NULL THEN 'ERR04' ELSE 'ERR05' END";
     }
 
@@ -1035,7 +1035,7 @@ public static partial class RepositoryOps
     public static ReturningClauseFrame BuildReturningClause(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null)
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
-        var pk = FindPkColumn(meta);
+        var pk = RepositoryOps.FindPkColumn(meta);
         global::System.Collections.Generic.List<string> projections = [];
         global::System.Collections.Generic.List<string> visibleKeys = [];
         var emittedSqlNames = new OrderedSet<string>();
@@ -1072,7 +1072,7 @@ public static partial class RepositoryOps
         }
         else
         {
-            var stripPk = pk != null && HasSurrogateId(meta);
+            var stripPk = pk != null && RepositoryOps.HasSurrogateId(meta);
             foreach (var c in global::PrimeBrick.Dal.Pg.EntityDecorators.PhysicalBaseColumns(meta))
             {
                 if (c.writeMode == "only")
@@ -1109,7 +1109,7 @@ public static partial class RepositoryOps
     /// </summary>
     public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningRowFrame ret, global::PrimeBrick.Core.ExtJsonObject raw)
     {
-        return PickReturningRow(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
+        return RepositoryOps.PickReturningRow(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
     }
 
     private static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
@@ -1231,7 +1231,7 @@ public static partial class RepositoryOps
 
     private static void AssertWriteActor(EntityPersistenceMeta meta, object? actor)
     {
-        if (IsAuditableEntity(meta) && actor == null)
+        if (RepositoryOps.IsAuditableEntity(meta) && actor == null)
         {
             throw new ValidationError($"Write on auditable entity {(meta.entityClassName)} requires options.actor — audit columns cannot be stamped without it");
         }

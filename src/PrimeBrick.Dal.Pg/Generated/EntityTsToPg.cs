@@ -132,7 +132,7 @@ public static partial class EntityTsToPg
     /// </summary>
     public static string CanonicalPgType(string t)
     {
-        return PgTypeAliases.MapGetOrNull(t.Trim().ToLowerInvariant())! ?? t.Trim().ToLowerInvariant();
+        return EntityTsToPg.PgTypeAliases.MapGetOrNull(t.Trim().ToLowerInvariant())! ?? t.Trim().ToLowerInvariant();
     }
 
     /// <summary>
@@ -199,8 +199,8 @@ public static partial class EntityTsToPg
     /// </summary>
     public static string InferPgTypeFromEntityColumn(EntityColumnTypeHints h)
     {
-        var @base = h.explicitPgType?.Trim() ?? SemanticPin(h) ?? JsTypePin(h) ?? (h.annotation is not null ? PgTypeFromAnnotation(h.annotation) : null) ?? "text";
-        return ApplyTypeModifiers(@base, h);
+        var @base = h.explicitPgType?.Trim() ?? EntityTsToPg.SemanticPin(h) ?? EntityTsToPg.JsTypePin(h) ?? (h.annotation is not null ? EntityTsToPg.PgTypeFromAnnotation(h.annotation) : null) ?? "text";
+        return EntityTsToPg.ApplyTypeModifiers(@base, h);
     }
 
     /// <summary>
@@ -213,23 +213,23 @@ public static partial class EntityTsToPg
     {
         if (h.explicitPgType != null && h.annotation is not null)
         {
-            AssertPgTypeCompatible(h.annotation, h.explicitPgType, h.propertyKey);
+            EntityTsToPg.AssertPgTypeCompatible(h.annotation, h.explicitPgType, h.propertyKey);
         }
-        var @base = h.explicitPgType?.Trim() ?? SemanticPin(h) ?? JsTypePin(h);
+        var @base = h.explicitPgType?.Trim() ?? EntityTsToPg.SemanticPin(h) ?? EntityTsToPg.JsTypePin(h);
         if (@base is not null)
         {
-            return ApplyTypeModifiers(@base, h);
+            return EntityTsToPg.ApplyTypeModifiers(@base, h);
         }
         if (h.annotation is null)
         {
             throw new global::System.Exception($"No type information for {(h.propertyKey)} — run the schema pipeline with static annotation extraction");
         }
-        var inferred = PgTypeFromAnnotation(h.annotation);
+        var inferred = EntityTsToPg.PgTypeFromAnnotation(h.annotation);
         if (inferred == null)
         {
             throw new global::System.Exception($"Unmappable type \"{(h.annotation.annotation)}\" on {(h.propertyKey)} — " + "declare @Column({ pgType }) explicitly");
         }
-        return ApplyTypeModifiers(inferred, h);
+        return EntityTsToPg.ApplyTypeModifiers(inferred, h);
     }
 
     /// <summary>
@@ -239,13 +239,13 @@ public static partial class EntityTsToPg
     /// </summary>
     public static void AssertPgTypeCompatible(EntityAnnotationInfo annotation, string explicitPgType, string propertyKey)
     {
-        var key = AnnotationKey(annotation);
-        var allowed = key == null ? null : PgTypeAllowed.MapGetOrNull(key)!;
+        var key = EntityTsToPg.AnnotationKey(annotation);
+        var allowed = key == null ? null : EntityTsToPg.PgTypeAllowed.MapGetOrNull(key)!;
         if (allowed is null)
         {
             return;
         }
-        var canon = CanonicalPgType(StripTypeModifiers(explicitPgType));
+        var canon = EntityTsToPg.CanonicalPgType(EntityTsToPg.StripTypeModifiers(explicitPgType));
         if (!global::System.Linq.Enumerable.Contains(allowed, canon))
         {
             throw new global::System.Exception($"pgType \"{(explicitPgType)}\" is incompatible with annotation \"{(annotation.annotation)}\" " + $"on {(propertyKey)} — allowed: {(global::System.String.Join(", ", allowed))}");
@@ -268,8 +268,8 @@ public static partial class EntityTsToPg
     public static global::System.Collections.Generic.List<EntityTypeWarning> ColumnTypeWarnings(string entityName, EntityColumnTypeHints h, string resolved)
     {
         global::System.Collections.Generic.List<EntityTypeWarning> @out = [];
-        var canonResolved = CanonicalPgType(StripTypeModifiers(resolved));
-        var uuidNamed = UuidNameRe.IsMatch(h.sqlName);
+        var canonResolved = EntityTsToPg.CanonicalPgType(EntityTsToPg.StripTypeModifiers(resolved));
+        var uuidNamed = EntityTsToPg.UuidNameRe.IsMatch(h.sqlName);
         if (uuidNamed && h.explicitPgType == null && canonResolved != "uuid" && canonResolved != "uuid[]")
         {
             @out.Add(new EntityTypeWarning { kind = "uuid-name", entity = entityName, column = h.sqlName, message = $"{(entityName)}.{(h.propertyKey)} ({(h.sqlName)}) is named *_uuid but resolves to " + $"{(resolved)} — sure it should not be uuid? (retype to UUID, set pgType:\"uuid\", " + "or declare pgType:\"text\" explicitly if the loose reference is intended)" });
@@ -277,10 +277,10 @@ public static partial class EntityTsToPg
         if (h.explicitPgType != null && !uuidNamed)
         {
             EntityColumnTypeHints stripped = new EntityColumnTypeHints { sqlName = h.sqlName, propertyKey = h.propertyKey, isKey = h.isKey, length = h.length, precision = h.precision, scale = h.scale, auditableType = h.auditableType, deletableType = h.deletableType, synchronizableType = h.synchronizableType, keyGenerated = h.keyGenerated, jsType = h.jsType, annotation = h.annotation, explicitPgType = null };
-            var @base = SemanticPin(stripped) ?? JsTypePin(stripped);
+            var @base = EntityTsToPg.SemanticPin(stripped) ?? EntityTsToPg.JsTypePin(stripped);
             if (@base != null)
             {
-                var runtimeDefault = CanonicalPgType(StripTypeModifiers(ApplyTypeModifiers(@base, stripped)));
+                var runtimeDefault = EntityTsToPg.CanonicalPgType(EntityTsToPg.StripTypeModifiers(EntityTsToPg.ApplyTypeModifiers(@base, stripped)));
                 if (runtimeDefault == canonResolved)
                 {
                     @out.Add(new EntityTypeWarning { kind = "redundant-pgType", entity = entityName, column = h.sqlName, message = $"{(entityName)}.{(h.propertyKey)}: pgType \"{(h.explicitPgType)}\" is what runtime " + $"inference resolves anyway ({(runtimeDefault)}) — remove it" });
@@ -340,7 +340,7 @@ public static partial class EntityTsToPg
 
     private static string? SemanticPin(EntityColumnTypeHints h)
     {
-        return (h.auditableType is not null ? AuditableTypePins.MapGetOrNull(h.auditableType)! : null) ?? (h.deletableType is not null ? DeletableTypePins.MapGetOrNull(h.deletableType)! : null) ?? (h.synchronizableType is not null ? SynchronizableTypePins.MapGetOrNull(h.synchronizableType)! : null) ?? (h.isKey && (h.keyGenerated ?? "identity") == "identity" ? "int8" : null) ?? null;
+        return (h.auditableType is not null ? EntityTsToPg.AuditableTypePins.MapGetOrNull(h.auditableType)! : null) ?? (h.deletableType is not null ? EntityTsToPg.DeletableTypePins.MapGetOrNull(h.deletableType)! : null) ?? (h.synchronizableType is not null ? EntityTsToPg.SynchronizableTypePins.MapGetOrNull(h.synchronizableType)! : null) ?? (h.isKey && (h.keyGenerated ?? "identity") == "identity" ? "int8" : null) ?? null;
     }
 
     private static string? JsTypePin(EntityColumnTypeHints h)
@@ -349,7 +349,7 @@ public static partial class EntityTsToPg
         {
             return null;
         }
-        return h.jsType is global::System.Type ? "jsonb" : JsTypePins.MapGetOrNull((string)h.jsType!)!;
+        return h.jsType is global::System.Type ? "jsonb" : EntityTsToPg.JsTypePins.MapGetOrNull((string)h.jsType!)!;
     }
 
     private static string StripTypeModifiers(string t)
@@ -409,7 +409,7 @@ public static partial class EntityTsToPg
         {
             return "Uint8Array";
         }
-        if (PgTypeAllowed.MapGetOrNull(n)! != null)
+        if (EntityTsToPg.PgTypeAllowed.MapGetOrNull(n)! != null)
         {
             return n;
         }

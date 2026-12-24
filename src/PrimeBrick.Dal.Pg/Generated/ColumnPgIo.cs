@@ -123,6 +123,7 @@ public static partial class ColumnPgIo
     internal static readonly object DalNow = new object();
     /// <summary>Public deterministic-data constant converted from the reference module — see source fingerprint in the file header.</summary>
     public const string DalNowSql = "clock_timestamp()";
+    private static readonly global::System.Collections.Generic.Dictionary<EntityPersistenceMeta, global::System.Collections.Generic.Dictionary<string, string>> PropKeyToSqlNameCache = new global::System.Collections.Generic.Dictionary<EntityPersistenceMeta, global::System.Collections.Generic.Dictionary<string, string>>();
 
     /// <summary>
     /// Converted from the reference export columnHintsFromMetaColumn — undocumented in the reference source.
@@ -164,7 +165,7 @@ public static partial class ColumnPgIo
         {
             return true;
         }
-        return new global::System.Text.RegularExpressions.Regex("^(timestamp|timestamptz)\\b").IsMatch(EffectivePgStorageType(h));
+        return new global::System.Text.RegularExpressions.Regex("^(timestamp|timestamptz)\\b").IsMatch(ColumnPgIo.EffectivePgStorageType(h));
     }
 
     /// <summary>
@@ -203,7 +204,7 @@ public static partial class ColumnPgIo
         {
             return value;
         }
-        var stor = EffectivePgStorageType(h);
+        var stor = ColumnPgIo.EffectivePgStorageType(h);
         if (value is global::System.DateTimeOffset)
         {
             if (stor == "date" || new global::System.Text.RegularExpressions.Regex("^date\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(stor))
@@ -216,7 +217,7 @@ public static partial class ColumnPgIo
         {
             return ((global::PrimeBrick.Decimal.BigDecimal)value).ToPG();
         }
-        if (value is global::System.Collections.Generic.List<object?> && IsDecimalArrayColumn(h))
+        if (value is global::System.Collections.Generic.List<object?> && ColumnPgIo.IsDecimalArrayColumn(h))
         {
             return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(value, v => v is global::PrimeBrick.Decimal.BigDecimal ? ((global::PrimeBrick.Decimal.BigDecimal)v).ToPG() : v));
         }
@@ -224,15 +225,15 @@ public static partial class ColumnPgIo
         {
             return value.ToString();
         }
-        if (value is string && IsLogicalJsDateColumn(h))
+        if (value is string && ColumnPgIo.IsLogicalJsDateColumn(h))
         {
             var d = global::PrimeBrick.Core.JsDate.ParseOrNull(value);
             if (!(d is null))
             {
-                return JsValueToPgParam(d, h);
+                return ColumnPgIo.JsValueToPgParam(d, h);
             }
         }
-        if (IsVectorColumn(h))
+        if (ColumnPgIo.IsVectorColumn(h))
         {
             if (value is global::System.Collections.Generic.List<object?>)
             {
@@ -351,14 +352,14 @@ public static partial class ColumnPgIo
     {
         foreach (var col in meta.columns.Values)
         {
-            var h = ColumnHintsFromMetaColumn(col);
+            var h = ColumnPgIo.ColumnHintsFromMetaColumn(col);
             var key = col.propertyKey;
             var v = instance[key];
             if (v == null || v == null)
             {
                 continue;
             }
-            var converted = PgValueToJsValue(v, h);
+            var converted = ColumnPgIo.PgValueToJsValue(v, h);
             if (converted != v)
             {
                 ((global::PrimeBrick.Core.ExtJsonObject)instance!)[col.propertyKey] = converted;
@@ -371,7 +372,7 @@ public static partial class ColumnPgIo
     /// </summary>
     public static global::PrimeBrick.Core.ExtJsonObject HydrateEntityRow(EntityPersistenceMeta meta, global::PrimeBrick.Core.ExtJsonObject row, global::System.Collections.Generic.Dictionary<string, string>? rowKeyToSqlName = null)
     {
-        var propMap = PropKeyToSqlName(meta);
+        var propMap = ColumnPgIo.PropKeyToSqlName(meta);
         global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in row)
         {
@@ -384,11 +385,11 @@ public static partial class ColumnPgIo
             var col = sqlName is not null ? meta.columns.MapGetOrNull(sqlName)! : null;
             if (col is not null)
             {
-                @out[k] = PgValueToJsValue(v, ColumnHintsFromMetaColumn(col));
+                @out[k] = ColumnPgIo.PgValueToJsValue(v, ColumnPgIo.ColumnHintsFromMetaColumn(col));
                 continue;
             }
             var calc = ((global::PrimeBrick.Core.ExtJsonObject)(global::PrimeBrick.Core.ExtJsonObject)meta!).GetOrNull("calculated")[sqlName ?? k];
-            @out[k] = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") is not null ? PgValueToJsValue(v, new ColumnPgPersistenceHints { sqlName = sqlName ?? k, inferredPgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType"), pgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") }) : v;
+            @out[k] = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") is not null ? ColumnPgIo.PgValueToJsValue(v, new ColumnPgPersistenceHints { sqlName = sqlName ?? k, inferredPgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType"), pgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") }) : v;
         }
         return @out;
     }
@@ -398,17 +399,17 @@ public static partial class ColumnPgIo
     /// </summary>
     public static global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> HydrateEntityRows(EntityPersistenceMeta meta, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows)
     {
-        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, r => HydrateEntityRow(meta, r)));
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, r => ColumnPgIo.HydrateEntityRow(meta, r)));
     }
 
     private static bool IsDecimalColumn(ColumnPgPersistenceHints h)
     {
-        return h.jsType == "decimal" || new global::System.Text.RegularExpressions.Regex("^(numeric|decimal)\\b").IsMatch(EffectivePgStorageType(h));
+        return h.jsType == "decimal" || new global::System.Text.RegularExpressions.Regex("^(numeric|decimal)\\b").IsMatch(ColumnPgIo.EffectivePgStorageType(h));
     }
 
     private static string? ArrayElementStorageType(ColumnPgPersistenceHints h)
     {
-        var stor = EffectivePgStorageType(h);
+        var stor = ColumnPgIo.EffectivePgStorageType(h);
         if (!stor.EndsWith("[]"))
         {
             return null;
@@ -427,12 +428,12 @@ public static partial class ColumnPgIo
 
     private static bool IsBigintArrayColumn(ColumnPgPersistenceHints h)
     {
-        return ArrayElementStorageType(h) == "int8";
+        return ColumnPgIo.ArrayElementStorageType(h) == "int8";
     }
 
     private static bool IsDecimalArrayColumn(ColumnPgPersistenceHints h)
     {
-        return ArrayElementStorageType(h) == "numeric";
+        return ColumnPgIo.ArrayElementStorageType(h) == "numeric";
     }
 
     private static object? DecimalArrayElement(object? value)
@@ -467,12 +468,12 @@ public static partial class ColumnPgIo
 
     private static bool IsVectorColumn(ColumnPgPersistenceHints h)
     {
-        return h.jsType == "vector" || EffectivePgStorageType(h).StartsWith("vector");
+        return h.jsType == "vector" || ColumnPgIo.EffectivePgStorageType(h).StartsWith("vector");
     }
 
     private static global::System.Collections.Generic.Dictionary<string, string> PropKeyToSqlName(EntityPersistenceMeta meta)
     {
-        var m = PropKeyToSqlNameCache.MapGetOrNull(meta);
+        var m = ColumnPgIo.PropKeyToSqlNameCache.MapGetOrNull(meta);
         if (m is null)
         {
             m = new global::System.Collections.Generic.Dictionary<string, string>();
@@ -480,7 +481,7 @@ public static partial class ColumnPgIo
             {
                 m[c.propertyKey] = c.sqlName;
             }
-            PropKeyToSqlNameCache[meta] = m;
+            ColumnPgIo.PropKeyToSqlNameCache[meta] = m;
         }
         return m;
     }

@@ -18,7 +18,7 @@ public static partial class Uuid
     /// </summary>
     public static bool IsUUID(object? v)
     {
-        return v is string && UuidRe.IsMatch(v);
+        return v is string && Uuid.UuidRe.IsMatch(v);
     }
 
     /// <summary>
@@ -26,7 +26,7 @@ public static partial class Uuid
     /// </summary>
     public static string ToUUID(string v)
     {
-        if (!IsUUID(v))
+        if (!Uuid.IsUUID(v))
         {
             throw new global::System.Exception($"Invalid UUID value: {(v)}");
         }
@@ -38,7 +38,7 @@ public static partial class Uuid
     /// </summary>
     public static bool IsUuidV7(object? v)
     {
-        return v is string && UuidV7Re.IsMatch(v);
+        return v is string && Uuid.UuidV7Re.IsMatch(v);
     }
 
     /// <summary>
@@ -46,7 +46,7 @@ public static partial class Uuid
     /// </summary>
     public static string ToUuidV7(string v)
     {
-        if (!IsUuidV7(v))
+        if (!Uuid.IsUuidV7(v))
         {
             throw new global::System.Exception($"Expected a uuid v7 value: {(v)}");
         }
