@@ -112,18 +112,18 @@ public static partial class SchemaDomainOps
         {
             throw new SchemaDomainViolationError("DalConfig.schemas must be a non-empty array of schema names");
         }
-        var bad = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(schemas, s => !(s is string) || !SchemaIdent.IsMatch(s)));
+        var bad = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(schemas, s => !(s is string) || !SchemaDomainOps.SchemaIdent.IsMatch(s)));
         if (bad.Count != 0)
         {
-            throw new SchemaDomainViolationError($"DalConfig.schemas contains invalid name(s) [{(global::System.String.Join(", ", bad))}] — must match {("/" + SchemaIdent + "/")}");
+            throw new SchemaDomainViolationError($"DalConfig.schemas contains invalid name(s) [{(global::System.String.Join(", ", bad))}] — must match {("/" + SchemaDomainOps.SchemaIdent + "/")}");
         }
-        var badTables = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(sharedTables, t => !(t is string) || !TableIdent.IsMatch(t)));
+        var badTables = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(sharedTables, t => !(t is string) || !SchemaDomainOps.TableIdent.IsMatch(t)));
         if (badTables.Count != 0)
         {
-            throw new SchemaDomainViolationError($"DalConfig.sharedTables contains invalid name(s) [{(global::System.String.Join(", ", badTables))}] — must match {("/" + TableIdent + "/")}");
+            throw new SchemaDomainViolationError($"DalConfig.sharedTables contains invalid name(s) [{(global::System.String.Join(", ", badTables))}] — must match {("/" + SchemaDomainOps.TableIdent + "/")}");
         }
-        Domain = new SchemaDomain { allowed = new OrderedSet<string>(schemas), primary = schemas[0]!, sharedTables = new OrderedSet<string>([.. PlatformSharedTables, .. sharedTables]) };
-        return Domain;
+        SchemaDomainOps.Domain = new SchemaDomain { allowed = new OrderedSet<string>(schemas), primary = schemas[0]!, sharedTables = new OrderedSet<string>([.. SchemaDomainOps.PlatformSharedTables, .. sharedTables]) };
+        return SchemaDomainOps.Domain;
     }
 
     /// <summary>
@@ -131,7 +131,7 @@ public static partial class SchemaDomainOps
     /// </summary>
     public static void ResetSchemaDomain()
     {
-        Domain = null;
+        SchemaDomainOps.Domain = null;
     }
 
     /// <summary>
@@ -139,7 +139,7 @@ public static partial class SchemaDomainOps
     /// </summary>
     public static SchemaDomain? GetSchemaDomain()
     {
-        return Domain;
+        return SchemaDomainOps.Domain;
     }
 
     /// <summary>
@@ -147,12 +147,12 @@ public static partial class SchemaDomainOps
     /// </summary>
     public static string ResolveEntitySchema(EntitySchemaMeta meta, string fallback = "public")
     {
-        var effective = meta.tableSchema ?? Domain?.primary ?? fallback;
-        if (Domain is not null && !Domain.allowed.Contains(effective))
+        var effective = meta.tableSchema ?? SchemaDomainOps.Domain?.primary ?? fallback;
+        if (SchemaDomainOps.Domain is not null && !SchemaDomainOps.Domain.allowed.Contains(effective))
         {
-            if (meta.tableName is null || !Domain.sharedTables.Contains(meta.tableName))
+            if (meta.tableName is null || !SchemaDomainOps.Domain.sharedTables.Contains(meta.tableName))
             {
-                throw new SchemaDomainViolationError($"entity targets schema \"{(effective)}\" which is outside the declared domain [{(global::System.String.Join(", ", Domain.allowed))}]", new SchemaDomainViolationDetails { schema = effective, allowed = [.. Domain.allowed] });
+                throw new SchemaDomainViolationError($"entity targets schema \"{(effective)}\" which is outside the declared domain [{(global::System.String.Join(", ", SchemaDomainOps.Domain.allowed))}]", new SchemaDomainViolationDetails { schema = effective, allowed = [.. SchemaDomainOps.Domain.allowed] });
             }
         }
         return effective;
