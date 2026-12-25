@@ -209,25 +209,25 @@ public static partial class ColumnPgIo
         {
             if (stor == "date" || new global::System.Text.RegularExpressions.Regex("^date\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(stor))
             {
-                return value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", global::System.Globalization.CultureInfo.InvariantCulture).Substring(0, 10 - 0);
+                return ((global::System.DateTimeOffset)value!).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", global::System.Globalization.CultureInfo.InvariantCulture).Substring(0, 10 - 0);
             }
-            return value;
+            return (global::System.DateTimeOffset)value!;
         }
         if (value is global::PrimeBrick.Decimal.BigDecimal)
         {
-            return ((global::PrimeBrick.Decimal.BigDecimal)value).ToPG();
+            return ((global::PrimeBrick.Decimal.BigDecimal)value!).ToPG();
         }
         if (value is global::System.Collections.Generic.List<object?> && ColumnPgIo.IsDecimalArrayColumn(h))
         {
-            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(value, v => v is global::PrimeBrick.Decimal.BigDecimal ? ((global::PrimeBrick.Decimal.BigDecimal)v).ToPG() : v));
+            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)value!, v => v is global::PrimeBrick.Decimal.BigDecimal ? ((global::PrimeBrick.Decimal.BigDecimal)v!).ToPG() : v));
         }
         if (value is Vector)
         {
-            return value.ToString();
+            return ((Vector)value!).ToString();
         }
         if (value is string && ColumnPgIo.IsLogicalJsDateColumn(h))
         {
-            var d = global::PrimeBrick.Core.JsDate.ParseOrNull(value);
+            var d = global::PrimeBrick.Core.JsDate.ParseOrNull((string)value!);
             if (!(d is null))
             {
                 return ColumnPgIo.JsValueToPgParam(d, h);
@@ -237,7 +237,7 @@ public static partial class ColumnPgIo
         {
             if (value is global::System.Collections.Generic.List<object?>)
             {
-                return $"[{(global::System.String.Join(",", value))}]";
+                return $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<object?>)value!))}]";
             }
             return value;
         }
@@ -249,7 +249,7 @@ public static partial class ColumnPgIo
             }
             if (value is global::System.Numerics.BigInteger)
             {
-                return (double)value;
+                return (double)(global::System.Numerics.BigInteger)value!;
             }
         }
         return value;
@@ -388,7 +388,7 @@ public static partial class ColumnPgIo
                 @out[k] = ColumnPgIo.PgValueToJsValue(v, ColumnPgIo.ColumnHintsFromMetaColumn(col));
                 continue;
             }
-            var calc = ((global::PrimeBrick.Core.ExtJsonObject)(global::PrimeBrick.Core.ExtJsonObject)meta!).GetOrNull("calculated")[sqlName ?? k];
+            var calc = ((global::PrimeBrick.Core.ExtJsonObject)meta!).GetOrNull("calculated")[sqlName ?? k];
             @out[k] = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") is not null ? ColumnPgIo.PgValueToJsValue(v, new ColumnPgPersistenceHints { sqlName = sqlName ?? k, inferredPgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType"), pgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") }) : v;
         }
         return @out;
@@ -444,7 +444,7 @@ public static partial class ColumnPgIo
         }
         if (value is string)
         {
-            return global::PrimeBrick.Decimal.BigDecimal.Parse(global::System.Convert.ToString(new global::System.Text.RegularExpressions.Regex("d$").Replace(value, "", 1), global::System.Globalization.CultureInfo.InvariantCulture)!);
+            return global::PrimeBrick.Decimal.BigDecimal.Parse(global::System.Convert.ToString(new global::System.Text.RegularExpressions.Regex("d$").Replace((string)value!, "", 1), global::System.Globalization.CultureInfo.InvariantCulture)!);
         }
         if (value is double || value is global::System.Numerics.BigInteger)
         {

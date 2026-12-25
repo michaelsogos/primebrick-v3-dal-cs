@@ -486,7 +486,7 @@ public static partial class QueryBuilder
     {
         if (v is global::System.Collections.Generic.List<object?>)
         {
-            return $"[{(global::System.String.Join(",", v))}]";
+            return $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<object?>)v!))}]";
         }
         return global::System.Convert.ToString(v, global::System.Globalization.CultureInfo.InvariantCulture)!;
     }

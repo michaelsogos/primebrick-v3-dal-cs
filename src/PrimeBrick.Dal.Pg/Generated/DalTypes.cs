@@ -548,7 +548,7 @@ public sealed class VectorSearchOptionsKeywordBoostFrame
 
     /// <summary>Wire field fields.</summary>
 
-    public object? fields;
+    public global::System.Collections.Generic.List<FieldRef<object?, string>> fields = null!;
 
     /// <summary>Wire field boost.</summary>
 

@@ -366,7 +366,7 @@ public sealed class Repository
         {
             return;
         }
-        var uuids = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(items, item => item["uuid"])), u => u is string && u.Length > 0));
+        var uuids = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(items, item => item["uuid"])), u => u is string && ((string)u!).Length > 0));
         if (uuids.Count == 0)
         {
             return;
@@ -1016,7 +1016,7 @@ public static partial class RepositoryOps
         global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in record)
         {
-            @out[k] = v is global::System.Numerics.BigInteger ? (double)v : v;
+            @out[k] = v is global::System.Numerics.BigInteger ? (double)(global::System.Numerics.BigInteger)v! : v;
         }
         return @out;
     }
@@ -1189,7 +1189,7 @@ public static partial class RepositoryOps
             return null;
         }
         var v = returningRecord[((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName")];
-        return v is global::System.DateTimeOffset ? v : null;
+        return v is global::System.DateTimeOffset ? (global::System.DateTimeOffset)v! : null;
     }
 
     internal static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string? alias)

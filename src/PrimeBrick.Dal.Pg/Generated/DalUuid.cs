@@ -18,7 +18,7 @@ public static partial class Uuid
     /// </summary>
     public static bool IsUUID(object? v)
     {
-        return v is string && Uuid.UuidRe.IsMatch(v);
+        return v is string && Uuid.UuidRe.IsMatch((string)v!);
     }
 
     /// <summary>
@@ -38,7 +38,7 @@ public static partial class Uuid
     /// </summary>
     public static bool IsUuidV7(object? v)
     {
-        return v is string && Uuid.UuidV7Re.IsMatch(v);
+        return v is string && Uuid.UuidV7Re.IsMatch((string)v!);
     }
 
     /// <summary>
