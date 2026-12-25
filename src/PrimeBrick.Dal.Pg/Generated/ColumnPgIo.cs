@@ -402,12 +402,12 @@ public static partial class ColumnPgIo
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, r => ColumnPgIo.HydrateEntityRow(meta, r)));
     }
 
-    private static bool IsDecimalColumn(ColumnPgPersistenceHints h)
+    internal static bool IsDecimalColumn(ColumnPgPersistenceHints h)
     {
         return h.jsType == "decimal" || new global::System.Text.RegularExpressions.Regex("^(numeric|decimal)\\b").IsMatch(ColumnPgIo.EffectivePgStorageType(h));
     }
 
-    private static string? ArrayElementStorageType(ColumnPgPersistenceHints h)
+    internal static string? ArrayElementStorageType(ColumnPgPersistenceHints h)
     {
         var stor = ColumnPgIo.EffectivePgStorageType(h);
         if (!stor.EndsWith("[]"))
@@ -426,17 +426,17 @@ public static partial class ColumnPgIo
         return el;
     }
 
-    private static bool IsBigintArrayColumn(ColumnPgPersistenceHints h)
+    internal static bool IsBigintArrayColumn(ColumnPgPersistenceHints h)
     {
         return ColumnPgIo.ArrayElementStorageType(h) == "int8";
     }
 
-    private static bool IsDecimalArrayColumn(ColumnPgPersistenceHints h)
+    internal static bool IsDecimalArrayColumn(ColumnPgPersistenceHints h)
     {
         return ColumnPgIo.ArrayElementStorageType(h) == "numeric";
     }
 
-    private static object? DecimalArrayElement(object? value)
+    internal static object? DecimalArrayElement(object? value)
     {
         if (value == null || value == null || value is global::PrimeBrick.Decimal.BigDecimal)
         {
@@ -453,7 +453,7 @@ public static partial class ColumnPgIo
         return value;
     }
 
-    private static object? BigintArrayElement(object? value)
+    internal static object? BigintArrayElement(object? value)
     {
         if (value == null || value == null || value is global::System.Numerics.BigInteger)
         {
@@ -466,12 +466,12 @@ public static partial class ColumnPgIo
         return value;
     }
 
-    private static bool IsVectorColumn(ColumnPgPersistenceHints h)
+    internal static bool IsVectorColumn(ColumnPgPersistenceHints h)
     {
         return h.jsType == "vector" || ColumnPgIo.EffectivePgStorageType(h).StartsWith("vector");
     }
 
-    private static global::System.Collections.Generic.Dictionary<string, string> PropKeyToSqlName(EntityPersistenceMeta meta)
+    internal static global::System.Collections.Generic.Dictionary<string, string> PropKeyToSqlName(EntityPersistenceMeta meta)
     {
         var m = ColumnPgIo.PropKeyToSqlNameCache.MapGetOrNull(meta);
         if (m is null)

@@ -100,7 +100,7 @@ public static partial class SchemaDomainOps
     private static SchemaDomain? Domain;
     private static readonly global::System.Text.RegularExpressions.Regex SchemaIdent = new(@"^[a-z_][a-z0-9_]*$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
     private static readonly global::System.Text.RegularExpressions.Regex TableIdent = new(@"^[a-z_][a-z0-9_]*$", global::System.Text.RegularExpressions.RegexOptions.Compiled);
-    private static readonly OrderedSet<string> PlatformSharedTables = new OrderedSet<string>(new string[] { "user_profiles", "translations", "service_registry" });
+    internal static readonly OrderedSet<string> PlatformSharedTables = new OrderedSet<string>(new string[] { "user_profiles", "translations", "service_registry" });
 
     /// <summary>
     /// Called once by the Dal constructor. Re-calls replace the domain (tests).

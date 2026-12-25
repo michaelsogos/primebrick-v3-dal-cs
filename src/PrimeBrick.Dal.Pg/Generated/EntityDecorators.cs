@@ -1032,7 +1032,7 @@ public sealed class ClassEntityMeta
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class EntityDecorators
 {
-    private static readonly OrderedSet<string> WhereKeywords = new OrderedSet<string>(new string[] { "and", "or", "not", "is", "null", "true", "false", "in", "exists", "between", "like", "ilike", "similar", "to", "case", "when", "then", "else", "end", "distinct", "all", "any", "some", "array", "now", "current_setting", "current_date", "current_timestamp", "coalesce", "nullif", "cast", "count", "lower", "upper", "length" });
+    internal static readonly OrderedSet<string> WhereKeywords = new OrderedSet<string>(new string[] { "and", "or", "not", "is", "null", "true", "false", "in", "exists", "between", "like", "ilike", "similar", "to", "case", "when", "then", "else", "end", "distinct", "all", "any", "some", "array", "now", "current_setting", "current_date", "current_timestamp", "coalesce", "nullif", "cast", "count", "lower", "upper", "length" });
     private static readonly global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta> Meta = new global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta>();
 
     /// <summary>
@@ -1799,7 +1799,7 @@ public static partial class EntityDecorators
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => !(c.fieldSecured is true)));
     }
 
-    private static ClassEntityMeta EnsureMeta(global::System.Type ctor)
+    internal static ClassEntityMeta EnsureMeta(global::System.Type ctor)
     {
         var m = EntityDecorators.Meta.MapGetOrNull(ctor);
         if (m is null)
@@ -1810,7 +1810,7 @@ public static partial class EntityDecorators
         return m;
     }
 
-    private static ColumnRegistration TouchColumn(global::System.Type ctor, string key)
+    internal static ColumnRegistration TouchColumn(global::System.Type ctor, string key)
     {
         var m = EntityDecorators.EnsureMeta(ctor);
         var c = m.columns.MapGetOrNull(key);
@@ -1822,13 +1822,13 @@ public static partial class EntityDecorators
         return c;
     }
 
-    private static global::System.Collections.Generic.List<string> DiscoverInstancePropertyKeys(global::System.Type ctor)
+    internal static global::System.Collections.Generic.List<string> DiscoverInstancePropertyKeys(global::System.Type ctor)
     {
         var inst = global::System.Activator.CreateInstance(ctor)!;
         return new global::System.Collections.Generic.List<string>(Spread.Enumerate(inst).Keys);
     }
 
-    private static global::System.Collections.Generic.List<ClassEntityMeta> CollectMetaChain(global::System.Type ctor)
+    internal static global::System.Collections.Generic.List<ClassEntityMeta> CollectMetaChain(global::System.Type ctor)
     {
         global::System.Collections.Generic.List<ClassEntityMeta> chain = [];
         for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
@@ -1843,7 +1843,7 @@ public static partial class EntityDecorators
         return chain;
     }
 
-    private static bool HasInheritedColumnRegistration(global::System.Type ctor, string key)
+    internal static bool HasInheritedColumnRegistration(global::System.Type ctor, string key)
     {
         for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
         {
@@ -1855,7 +1855,7 @@ public static partial class EntityDecorators
         return false;
     }
 
-    private static global::System.Collections.Generic.Dictionary<string, ColumnRegistration> CollectEntityColumnRegistrations(global::System.Type ctor)
+    internal static global::System.Collections.Generic.Dictionary<string, ColumnRegistration> CollectEntityColumnRegistrations(global::System.Type ctor)
     {
         var merged = new global::System.Collections.Generic.Dictionary<string, ColumnRegistration>();
         foreach (var m in EntityDecorators.CollectMetaChain(ctor))
@@ -1868,7 +1868,7 @@ public static partial class EntityDecorators
         return merged;
     }
 
-    private static global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> CollectCalculatedRegistrations(global::System.Type ctor)
+    internal static global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> CollectCalculatedRegistrations(global::System.Type ctor)
     {
         var merged = new global::System.Collections.Generic.Dictionary<string, CalculatedRegistration>();
         foreach (var m in EntityDecorators.CollectMetaChain(ctor))
@@ -1881,7 +1881,7 @@ public static partial class EntityDecorators
         return merged;
     }
 
-    private static global::System.Collections.Generic.Dictionary<string, OrderedSet<string>> CollectUniqueMemberGroups(global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns)
+    internal static global::System.Collections.Generic.Dictionary<string, OrderedSet<string>> CollectUniqueMemberGroups(global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns)
     {
         var groups = new global::System.Collections.Generic.Dictionary<string, OrderedSet<string>>();
         foreach (var c in columns.Values)
@@ -1906,7 +1906,7 @@ public static partial class EntityDecorators
         return groups;
     }
 
-    private static bool HasInheritedCalculatedRegistration(global::System.Type ctor, string key)
+    internal static bool HasInheritedCalculatedRegistration(global::System.Type ctor, string key)
     {
         for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
         {
@@ -1918,7 +1918,7 @@ public static partial class EntityDecorators
         return false;
     }
 
-    private static void AssertNonEmptyColumnOptions(ColumnOptions o)
+    internal static void AssertNonEmptyColumnOptions(ColumnOptions o)
     {
         if (o.sqlName == null && o.pgType == null && o.length == null && o.precision == null && o.scale == null && o.nullable == null && o.defaultSql == null && o.@default == null && o.jsType == null && o.castInJoin == null && o.writeMode == null)
         {

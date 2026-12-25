@@ -209,8 +209,8 @@ public sealed class SelectQueryInputVectorOrderFrame
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class QueryBuilder
 {
-    private const string FleAlias = "__fle";
-    private static readonly OrderedSet<string> VectorOps = new OrderedSet<string>(new string[] { "<=>", "<->", "<#>", "<+>", "<~>", "<%>" });
+    internal const string FleAlias = "__fle";
+    internal static readonly OrderedSet<string> VectorOps = new OrderedSet<string>(new string[] { "<=>", "<->", "<#>", "<+>", "<~>", "<%>" });
 
     /// <summary>
     /// Converted from the reference export quoteIdent — undocumented in the reference source.
@@ -418,7 +418,7 @@ public static partial class QueryBuilder
         return new SqlQuery { text = text, values = w.values };
     }
 
-    private static void AssertValidIdentPart(string s, string what)
+    internal static void AssertValidIdentPart(string s, string what)
     {
         if (!new global::System.Text.RegularExpressions.Regex("^[A-Za-z_][A-Za-z0-9_]*$").IsMatch(s))
         {
@@ -426,13 +426,13 @@ public static partial class QueryBuilder
         }
     }
 
-    private static void FleSecuredCols(global::System.Type entity)
+    internal static void FleSecuredCols(global::System.Type entity)
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
     }
 
-    private static bool FleIsSecuredRef(global::System.Type baseEntity, FleIsSecuredRefRefFrame @ref)
+    internal static bool FleIsSecuredRef(global::System.Type baseEntity, FleIsSecuredRefRefFrame @ref)
     {
         if (@ref.entity != baseEntity)
         {
@@ -443,13 +443,13 @@ public static partial class QueryBuilder
         return meta.columns.MapGetOrNull(sql)!?.fieldSecured is true;
     }
 
-    private static void FleAssertNoSecuredQueryRefs(global::System.Type baseEntity, global::System.Collections.Generic.List<FilterExpr>? filters, global::System.Collections.Generic.List<SortingExpr>? sorting)
+    internal static void FleAssertNoSecuredQueryRefs(global::System.Type baseEntity, global::System.Collections.Generic.List<FilterExpr>? filters, global::System.Collections.Generic.List<SortingExpr>? sorting)
     {
         var state = new FleAssertNoSecuredQueryRefsState(baseEntity, filters, sorting);
         state.Run();
     }
 
-    private static string QTable(global::System.Type entity, string? tableNameOverride)
+    internal static string QTable(global::System.Type entity, string? tableNameOverride)
     {
         if (tableNameOverride is not null)
         {
@@ -459,14 +459,14 @@ public static partial class QueryBuilder
         return global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
     }
 
-    private static string QCol(global::System.Type entity, string propertyKey)
+    internal static string QCol(global::System.Type entity, string propertyKey)
     {
         var sql = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, propertyKey);
         QueryBuilder.AssertValidIdentPart(sql, "columnName");
         return QueryBuilder.QuoteIdent(sql);
     }
 
-    private static string QQualifiedField(global::System.Type entity, string propertyKey, string? tableNameOverride)
+    internal static string QQualifiedField(global::System.Type entity, string propertyKey, string? tableNameOverride)
     {
         var calc = global::PrimeBrick.Dal.Pg.EntityDecorators.GetCalculatedColumn(entity, propertyKey);
         if (calc is not null)
@@ -476,13 +476,13 @@ public static partial class QueryBuilder
         return $"{(QueryBuilder.QTable(entity, tableNameOverride))}.{(QueryBuilder.QCol(entity, propertyKey))}";
     }
 
-    private static bool HasDeletedAtColumn(global::System.Type entity)
+    internal static bool HasDeletedAtColumn(global::System.Type entity)
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         return meta.columns.MapGetOrNull((string)"deleted_at"!)! is not null;
     }
 
-    private static string ToVectorLiteral(object? v)
+    internal static string ToVectorLiteral(object? v)
     {
         if (v is global::System.Collections.Generic.List<object?>)
         {
@@ -491,7 +491,7 @@ public static partial class QueryBuilder
         return global::System.Convert.ToString(v, global::System.Globalization.CultureInfo.InvariantCulture)!;
     }
 
-    private static string RenderExprOperand(ParamWriter w, RenderExprOperandOFrame o)
+    internal static string RenderExprOperand(ParamWriter w, RenderExprOperandOFrame o)
     {
         var i = 0;
         var @out = "";
@@ -535,7 +535,7 @@ public static partial class QueryBuilder
         return @out;
     }
 
-    private static global::System.Collections.Generic.List<string> RenderProjection(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields, global::System.Collections.Generic.List<JoinExpr>? joins, string? tableNameOverride, ParamWriter w)
+    internal static global::System.Collections.Generic.List<string> RenderProjection(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields, global::System.Collections.Generic.List<JoinExpr>? joins, string? tableNameOverride, ParamWriter w)
     {
         global::System.Collections.Generic.List<string> projections = [];
         if (fields is not null && fields.Count > 0)
@@ -583,7 +583,7 @@ public static partial class QueryBuilder
         return projections;
     }
 
-    private static global::System.Collections.Generic.List<string> RenderJoins(global::System.Collections.Generic.List<JoinExpr>? joins, global::System.Type? baseEntity, string? tableNameOverride)
+    internal static global::System.Collections.Generic.List<string> RenderJoins(global::System.Collections.Generic.List<JoinExpr>? joins, global::System.Type? baseEntity, string? tableNameOverride)
     {
         if (joins is null || joins.Count == 0)
         {
@@ -636,7 +636,7 @@ public static partial class QueryBuilder
         return @out;
     }
 
-    private static bool LikeNeedsTextCast(FieldRef<object?, string> @ref)
+    internal static bool LikeNeedsTextCast(FieldRef<object?, string> @ref)
     {
         var key = global::System.Convert.ToString(@ref.key!, global::System.Globalization.CultureInfo.InvariantCulture)!;
         if (key == "uuid")
@@ -656,7 +656,7 @@ public static partial class QueryBuilder
         return !new global::System.Text.RegularExpressions.Regex("^(text|varchar|character varying|character|char|bpchar|citext|name)$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(col.inferredPgType);
     }
 
-    private static string RenderFilterExpr(ParamWriter w, FilterExpr f, global::System.Type? baseEntity, string? tableNameOverride)
+    internal static string RenderFilterExpr(ParamWriter w, FilterExpr f, global::System.Type? baseEntity, string? tableNameOverride)
     {
         switch (f.kind)
         {
@@ -735,7 +735,7 @@ public static partial class QueryBuilder
         throw new global::System.InvalidOperationException("unreachable — the switch coverage is compile-time exhaustive in the reference (TS2366); control can never fall out");
     }
 
-    private static global::System.Collections.Generic.List<string> RenderWhere(ParamWriter w, global::System.Type entity, string? deletedRecords, global::System.Collections.Generic.List<FilterExpr>? filters, string? tableNameOverride)
+    internal static global::System.Collections.Generic.List<string> RenderWhere(ParamWriter w, global::System.Type entity, string? deletedRecords, global::System.Collections.Generic.List<FilterExpr>? filters, string? tableNameOverride)
     {
         global::System.Collections.Generic.List<string> where = [];
         if (QueryBuilder.HasDeletedAtColumn(entity))
@@ -776,7 +776,7 @@ public static partial class QueryBuilder
         return where;
     }
 
-    private static string? RenderOrderBy(global::System.Type entity, global::System.Collections.Generic.List<SortingExpr>? sorting, string? tableNameOverride, ParamWriter w)
+    internal static string? RenderOrderBy(global::System.Type entity, global::System.Collections.Generic.List<SortingExpr>? sorting, string? tableNameOverride, ParamWriter w)
     {
         if (sorting is null || sorting.Count == 0)
         {
@@ -786,7 +786,7 @@ public static partial class QueryBuilder
         return global::System.String.Join(", ", parts);
     }
 
-    private static global::System.Collections.Generic.List<string> RenderGroupBy(SelectQueryInput input, ParamWriter w)
+    internal static global::System.Collections.Generic.List<string> RenderGroupBy(SelectQueryInput input, ParamWriter w)
     {
         if (input.groupBy is null || input.groupBy.Count == 0)
         {
@@ -844,7 +844,7 @@ public static partial class QueryBuilder
         return [.. cols];
     }
 
-    private static string? RenderHaving(ParamWriter w, SelectQueryInput input)
+    internal static string? RenderHaving(ParamWriter w, SelectQueryInput input)
     {
         if (input.having is null || input.having.Count == 0)
         {
@@ -868,7 +868,7 @@ public static partial class QueryBuilder
         return expr.Trim() != "" ? expr : null;
     }
 
-    private sealed class FleAssertNoSecuredQueryRefsState
+    internal sealed class FleAssertNoSecuredQueryRefsState
     {
         private readonly global::System.Type baseEntity;
         private readonly global::System.Collections.Generic.List<FilterExpr>? filters;

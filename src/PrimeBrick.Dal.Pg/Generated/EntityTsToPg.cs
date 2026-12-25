@@ -290,7 +290,7 @@ public static partial class EntityTsToPg
         return @out;
     }
 
-    private static string ApplyTypeModifiers(string baseType, EntityColumnTypeHints h)
+    internal static string ApplyTypeModifiers(string baseType, EntityColumnTypeHints h)
     {
         var t = baseType.Trim();
         var hasParens = new global::System.Text.RegularExpressions.Regex("\\w\\s*\\(.*\\)$").IsMatch(t);
@@ -338,12 +338,12 @@ public static partial class EntityTsToPg
         return t;
     }
 
-    private static string? SemanticPin(EntityColumnTypeHints h)
+    internal static string? SemanticPin(EntityColumnTypeHints h)
     {
         return (h.auditableType is not null ? EntityTsToPg.AuditableTypePins.MapGetOrNull(h.auditableType)! : null) ?? (h.deletableType is not null ? EntityTsToPg.DeletableTypePins.MapGetOrNull(h.deletableType)! : null) ?? (h.synchronizableType is not null ? EntityTsToPg.SynchronizableTypePins.MapGetOrNull(h.synchronizableType)! : null) ?? (h.isKey && (h.keyGenerated ?? "identity") == "identity" ? "int8" : null) ?? null;
     }
 
-    private static string? JsTypePin(EntityColumnTypeHints h)
+    internal static string? JsTypePin(EntityColumnTypeHints h)
     {
         if (h.jsType is null)
         {
@@ -352,12 +352,12 @@ public static partial class EntityTsToPg
         return h.jsType is global::System.Type ? "jsonb" : EntityTsToPg.JsTypePins.MapGetOrNull((string)h.jsType!)!;
     }
 
-    private static string StripTypeModifiers(string t)
+    internal static string StripTypeModifiers(string t)
     {
         return new global::System.Text.RegularExpressions.Regex("\\s*\\(.*$").Replace(t, "", 1).Trim();
     }
 
-    private static string? AnnotationKey(EntityAnnotationInfo a)
+    internal static string? AnnotationKey(EntityAnnotationInfo a)
     {
         if (a.isArray)
         {

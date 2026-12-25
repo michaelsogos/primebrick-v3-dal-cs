@@ -1112,7 +1112,7 @@ public static partial class RepositoryOps
         return RepositoryOps.PickReturningRow(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
     }
 
-    private static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
+    internal static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
     {
         global::System.Collections.Generic.List<SqlLiteralPair> @out = [];
         foreach (var (field, value) in reasons ?? new global::System.Collections.Generic.Dictionary<string, string?>())
@@ -1136,12 +1136,12 @@ public static partial class RepositoryOps
         return @out;
     }
 
-    private static string EscapeLiteral(string value)
+    internal static string EscapeLiteral(string value)
     {
         return $"'{(value.Replace("'", "''"))}'";
     }
 
-    private static SqlColumnRef? FindPkColumn(EntityPersistenceMeta meta)
+    internal static SqlColumnRef? FindPkColumn(EntityPersistenceMeta meta)
     {
         var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.isKey);
         if (col is null)
@@ -1151,12 +1151,12 @@ public static partial class RepositoryOps
         return new SqlColumnRef { sqlName = col.sqlName, propertyKey = col.propertyKey };
     }
 
-    private static bool HasSurrogateId(EntityPersistenceMeta meta)
+    internal static bool HasSurrogateId(EntityPersistenceMeta meta)
     {
         return meta.columns.MapGetOrNull((string)"id"!)! != null;
     }
 
-    private static void AssertUuidV7Value(string entityName, string propertyKey, object? value)
+    internal static void AssertUuidV7Value(string entityName, string propertyKey, object? value)
     {
         if (!global::PrimeBrick.Dal.Pg.Uuid.IsUuidV7(value))
         {
@@ -1164,7 +1164,7 @@ public static partial class RepositoryOps
         }
     }
 
-    private static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject?> records)
+    internal static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject?> records)
     {
         foreach (var r in records)
         {
@@ -1177,7 +1177,7 @@ public static partial class RepositoryOps
         return null;
     }
 
-    private static global::System.DateTimeOffset? EntityUpdatedAt(EntityUpdatedAtMetaFrame meta, global::PrimeBrick.Core.ExtJsonObject? returningRecord)
+    internal static global::System.DateTimeOffset? EntityUpdatedAt(EntityUpdatedAtMetaFrame meta, global::PrimeBrick.Core.ExtJsonObject? returningRecord)
     {
         if (returningRecord is null)
         {
@@ -1192,18 +1192,18 @@ public static partial class RepositoryOps
         return v is global::System.DateTimeOffset ? v : null;
     }
 
-    private static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string? alias)
+    internal static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string? alias)
     {
         var p = alias is not null ? $"{(alias)}." : "";
         return global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(p)}{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} = ${(paramStart + i)}")));
     }
 
-    private static string IdentitySelfExclusion(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string alias)
+    internal static string IdentitySelfExclusion(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string alias)
     {
         return global::System.String.Join(" OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(alias)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS DISTINCT FROM ${(paramStart + i)}")));
     }
 
-    private static SqlColumnRef? FindVersionColumn(EntityPersistenceMeta meta)
+    internal static SqlColumnRef? FindVersionColumn(EntityPersistenceMeta meta)
     {
         var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
         if (col is null)
@@ -1213,7 +1213,7 @@ public static partial class RepositoryOps
         return new SqlColumnRef { sqlName = col.sqlName, propertyKey = col.propertyKey };
     }
 
-    private static VersionExtractionFrame? ExtractVersion(global::PrimeBrick.Core.ExtJsonObject payload, SqlColumnRef? versionCol, string entityClassName)
+    internal static VersionExtractionFrame? ExtractVersion(global::PrimeBrick.Core.ExtJsonObject payload, SqlColumnRef? versionCol, string entityClassName)
     {
         if (versionCol is null)
         {
@@ -1229,7 +1229,7 @@ public static partial class RepositoryOps
         return new VersionExtractionFrame { expectedVersion = versionValue, remainingPayload = remainingPayload };
     }
 
-    private static void AssertWriteActor(EntityPersistenceMeta meta, object? actor)
+    internal static void AssertWriteActor(EntityPersistenceMeta meta, object? actor)
     {
         if (RepositoryOps.IsAuditableEntity(meta) && actor == null)
         {
@@ -1237,7 +1237,7 @@ public static partial class RepositoryOps
         }
     }
 
-    private static global::PrimeBrick.Core.ExtJsonObject RemapReturningRow(global::PrimeBrick.Core.ExtJsonObject raw, global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName)
+    internal static global::PrimeBrick.Core.ExtJsonObject RemapReturningRow(global::PrimeBrick.Core.ExtJsonObject raw, global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName)
     {
         global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in raw)
@@ -1247,7 +1247,7 @@ public static partial class RepositoryOps
         return @out;
     }
 
-    private static int AutoBatchSize(int columnCount)
+    internal static int AutoBatchSize(int columnCount)
     {
         if (columnCount <= 0)
         {
