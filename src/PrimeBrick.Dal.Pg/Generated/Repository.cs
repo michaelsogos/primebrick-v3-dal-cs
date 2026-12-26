@@ -375,7 +375,7 @@ public sealed class Repository
         {
             return;
         }
-        var uuids = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(items, item => item["uuid"])), u => u is string && ((string)u!).Length > 0));
+        var uuids = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<string>(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(items, item => item["uuid"])), u => u is string && ((string)u!).Length > 0)));
         if (uuids.Count == 0)
         {
             return;
@@ -1365,7 +1365,7 @@ public static partial class RepositoryOps
             var v = r["id"];
             if (v != null && v != null)
             {
-                return v;
+                return (global::System.Numerics.BigInteger)v;
             }
         }
         return null;
@@ -1420,7 +1420,7 @@ public static partial class RepositoryOps
         }
         var remainingPayload = new global::System.Collections.Generic.Dictionary<string, object?>(payload);
         remainingPayload.Remove(versionCol.propertyKey);
-        return new VersionExtractionFrame { expectedVersion = versionValue, remainingPayload = remainingPayload };
+        return new VersionExtractionFrame { expectedVersion = (global::System.Numerics.BigInteger)versionValue, remainingPayload = remainingPayload };
     }
 
     internal static void AssertWriteActor(EntityPersistenceMeta meta, object? actor)
