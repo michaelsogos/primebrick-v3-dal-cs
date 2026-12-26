@@ -398,7 +398,7 @@ public static partial class QueryBuilder
         }
     }
 
-    internal static void FleSecuredCols(global::System.Type entity)
+    internal static global::System.Collections.Generic.List<EntityPersistenceColumnMeta> FleSecuredCols(global::System.Type entity)
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));

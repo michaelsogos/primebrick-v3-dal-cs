@@ -503,7 +503,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
-    private void SeqBoundColumns(EntityPersistenceMeta meta)
+    private global::System.Collections.Generic.List<EntityPersistenceColumnMeta> SeqBoundColumns(EntityPersistenceMeta meta)
     {
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.seqBound != null));
     }
