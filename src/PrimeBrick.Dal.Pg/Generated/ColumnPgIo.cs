@@ -149,7 +149,7 @@ public static partial class ColumnPgIo
     /// </summary>
     public static bool IsLogicalJsDateColumn(ColumnPgPersistenceHints h)
     {
-        if (h.jsType == "instant")
+        if (h.jsType is "instant")
         {
             return true;
         }
@@ -183,7 +183,7 @@ public static partial class ColumnPgIo
         {
             return false;
         }
-        if (col.jsType == "instant")
+        if (col.jsType is "instant")
         {
             return true;
         }
@@ -404,7 +404,7 @@ public static partial class ColumnPgIo
 
     internal static bool IsDecimalColumn(ColumnPgPersistenceHints h)
     {
-        return h.jsType == "decimal" || new global::System.Text.RegularExpressions.Regex("^(numeric|decimal)\\b").IsMatch(ColumnPgIo.EffectivePgStorageType(h));
+        return h.jsType is "decimal" || new global::System.Text.RegularExpressions.Regex("^(numeric|decimal)\\b").IsMatch(ColumnPgIo.EffectivePgStorageType(h));
     }
 
     internal static string? ArrayElementStorageType(ColumnPgPersistenceHints h)
@@ -468,7 +468,7 @@ public static partial class ColumnPgIo
 
     internal static bool IsVectorColumn(ColumnPgPersistenceHints h)
     {
-        return h.jsType == "vector" || ColumnPgIo.EffectivePgStorageType(h).StartsWith("vector");
+        return h.jsType is "vector" || ColumnPgIo.EffectivePgStorageType(h).StartsWith("vector");
     }
 
     internal static global::System.Collections.Generic.Dictionary<string, string> PropKeyToSqlName(EntityPersistenceMeta meta)
