@@ -322,7 +322,7 @@ public static partial class QueryBuilder
             var cfg = w.Add(lex.config ?? "simple");
             var lq = w.Add(lex.query);
             var lexCol = QueryBuilder.QQualifiedField(lex.field.entity!, lex.field.key!, input.tableName);
-            ctes.Add($"lex AS (SELECT {(baseTable)}.{(QueryBuilder.QuoteIdent(pk))}, ts_rank_cd(to_tsvector({(cfg)}, {(lexCol)}), websearch_to_tsquery({(cfg)}, {(lq)})) AS lexical_score FROM {(baseTable)} {(whereSql ? $"{(whereSql)} AND" : "WHERE")} to_tsvector({(cfg)}, {(lexCol)}) @@ websearch_to_tsquery({(cfg)}, {(lq)}) ORDER BY lexical_score DESC LIMIT {(topKParam)}::int * {(overParam)}::int)");
+            ctes.Add($"lex AS (SELECT {(baseTable)}.{(QueryBuilder.QuoteIdent(pk))}, ts_rank_cd(to_tsvector({(cfg)}, {(lexCol)}), websearch_to_tsquery({(cfg)}, {(lq)})) AS lexical_score FROM {(baseTable)} {(!global::System.String.IsNullOrEmpty(whereSql) ? $"{(whereSql)} AND" : "WHERE")} to_tsvector({(cfg)}, {(lexCol)}) @@ websearch_to_tsquery({(cfg)}, {(lq)}) ORDER BY lexical_score DESC LIMIT {(topKParam)}::int * {(overParam)}::int)");
             ctes.Add($"candidates AS (SELECT {(QueryBuilder.QuoteIdent(pk))} FROM vec UNION SELECT {(QueryBuilder.QuoteIdent(pk))} FROM lex)");
         }
         var fromSql = lex is not null ? $"FROM candidates c JOIN {(baseTable)} ON {(baseTable)}.{(QueryBuilder.QuoteIdent(pk))} = c.{(QueryBuilder.QuoteIdent(pk))} LEFT JOIN vec v ON v.{(QueryBuilder.QuoteIdent(pk))} = {(baseTable)}.{(QueryBuilder.QuoteIdent(pk))} LEFT JOIN lex l ON l.{(QueryBuilder.QuoteIdent(pk))} = {(baseTable)}.{(QueryBuilder.QuoteIdent(pk))}" : $"FROM vec v JOIN {(baseTable)} ON {(baseTable)}.{(QueryBuilder.QuoteIdent(pk))} = v.{(QueryBuilder.QuoteIdent(pk))}";
@@ -378,7 +378,7 @@ public static partial class QueryBuilder
             }
             fromSqlKw = $"CROSS JOIN LATERAL (SELECT COUNT(*)::int AS keyword_hits FROM unnest({(termsParam)}::text[]) AS kw WHERE {(global::System.String.Join(" OR ", ilikes))}) k";
         }
-        var fromSqlFull = $"{(fromSql)}{(fromSqlKw ? $" {(fromSqlKw)}" : "")}";
+        var fromSqlFull = $"{(fromSql)}{(!global::System.String.IsNullOrEmpty(fromSqlKw) ? $" {(fromSqlKw)}" : "")}";
         var adj = input.scoreAdjust;
         if (adj is not null && new global::System.Collections.Generic.List<string>(Spread.Enumerate(adj.map).Keys).Count > 0)
         {
@@ -621,7 +621,7 @@ public static partial class QueryBuilder
             return true;
         }
         var col = meta.columns.MapGetOrNull(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(@ref.entity!, key))!;
-        if (!col?.inferredPgType)
+        if (global::System.String.IsNullOrEmpty(col?.inferredPgType))
         {
             return false;
         }
