@@ -524,7 +524,7 @@ public sealed class AuditParams
 
     /// <summary>Wire field delta.</summary>
 
-    public global::System.Collections.Generic.Dictionary<string, object?> delta = null!;
+    public global::System.Collections.Generic.Dictionary<string, AuditParamsDeltaFrame> delta = null!;
 
     /// <summary>Wire field entity_updated_at.</summary>
 
@@ -591,6 +591,20 @@ public sealed class VectorSearchOptionsScoreAdjustFrame
     /// <summary>Wire field fallback.</summary>
 
     public int? fallback;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class AuditParamsDeltaFrame
+{
+
+    /// <summary>Wire field old.</summary>
+
+    public object? old;
+
+    /// <summary>Wire field new.</summary>
+
+    public object? @new;
 
 }
 

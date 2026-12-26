@@ -90,6 +90,13 @@ public sealed class TableNameOverrideFrame
     public string? tableName;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ timeoutMs?: number }</c> — mutable fields.</summary>
+public sealed class TimeoutOverrideFrame
+{
+    /// <summary>Frame field timeoutMs.</summary>
+    public int? timeoutMs;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ page?: number; page_size?: number; search?: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
 public sealed class AuditActorPageFrame
 {
@@ -99,6 +106,13 @@ public sealed class AuditActorPageFrame
     public int? page_size;
     /// <summary>Frame field search.</summary>
     public string? search;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ actor: string }</c> — mutable fields.</summary>
+public sealed class ActorFrame
+{
+    /// <summary>Frame field actor.</summary>
+    public string actor = null!;
 }
 
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ uuid: string }</c> — mutable fields.</summary>
@@ -373,10 +387,22 @@ public sealed class Repository
         }
     }
 
+    /// <summary>Converted from the reference method bulkBegin — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<BulkBeginFrame> BulkBegin(TimeoutOverrideFrame? options)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.bulkBegin — method body conversion pending");
+    }
+
     /// <summary>Converted from the reference method assertBulkAlive — see the reference documentation in the source module.</summary>
     private void AssertBulkAlive(int? deadline, string op)
     {
         throw new global::System.NotImplementedException("unresolved conversion: Repository.assertBulkAlive — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method obliviateRows — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task ObliviateRows(global::System.Collections.Generic.List<ObliviateRowsTargetsFrame> targets, ActorFrame options)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.obliviateRows — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method bulkAbort — see the reference documentation in the source module.</summary>
@@ -1043,7 +1069,21 @@ public sealed class EntityUpdatedAtMetaFrame
 
     /// <summary>Wire field columns.</summary>
 
-    public global::System.Collections.Generic.Dictionary<string, object?> columns = null!;
+    public global::System.Collections.Generic.Dictionary<string, EntityUpdatedAtMetaColumnsFrame> columns = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class EntityUpdatedAtMetaColumnsFrame
+{
+
+    /// <summary>Wire field auditableType.</summary>
+
+    public object? auditableType;
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
 
 }
 
@@ -1073,11 +1113,43 @@ public sealed class EmitEntityEventEvtFrame
 
     /// <summary>Wire field delta.</summary>
 
-    public global::System.Collections.Generic.Dictionary<string, object?>? delta;
+    public global::System.Collections.Generic.Dictionary<string, AuditParamsDeltaFrame>? delta;
 
     /// <summary>Wire field entities.</summary>
 
     public object? entities;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class BulkBeginFrame
+{
+
+    /// <summary>Wire field client.</summary>
+
+    public PoolClient client = null!;
+
+    /// <summary>Wire field deadline.</summary>
+
+    public double? deadline;
+
+    /// <summary>Wire field owned.</summary>
+
+    public bool owned;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class ObliviateRowsTargetsFrame
+{
+
+    /// <summary>Wire field entityClass.</summary>
+
+    public global::System.Type entityClass = null!;
+
+    /// <summary>Wire field uuid.</summary>
+
+    public string uuid = null!;
 
 }
 
@@ -1305,12 +1377,12 @@ public static partial class RepositoryOps
         {
             return null;
         }
-        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => ((global::PrimeBrick.Core.ExtJsonObject)c).GetOrNull("auditableType") == AuditableFieldType.UPDATED_AT);
+        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
         if (col is null)
         {
             return null;
         }
-        var v = returningRecord[((global::PrimeBrick.Core.ExtJsonObject)col).GetOrNull("sqlName")];
+        var v = returningRecord[col.sqlName];
         return v is global::System.DateTimeOffset ? (global::System.DateTimeOffset)v! : null;
     }
 

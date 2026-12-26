@@ -159,7 +159,7 @@ public sealed class GroupByOperand
 
     /// <summary>Union case field key.</summary>
 
-    public object? key;
+    public string? key;
 
     /// <summary>Union case field kind.</summary>
 

@@ -157,34 +157,6 @@ public sealed class ParamWriter
 }
 
 /// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class FleIsSecuredRefRefFrame
-{
-
-    /// <summary>Wire field entity.</summary>
-
-    public global::System.Type entity = null!;
-
-    /// <summary>Wire field key.</summary>
-
-    public string key = null!;
-
-}
-
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class RenderExprOperandOFrame
-{
-
-    /// <summary>Wire field sql.</summary>
-
-    public string sql = null!;
-
-    /// <summary>Wire field params.</summary>
-
-    public global::System.Collections.Generic.List<object?>? @params;
-
-}
-
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
 public sealed class SelectQueryInputVectorOrderFrame
 {
 
@@ -361,7 +333,7 @@ public static partial class QueryBuilder
             {
                 if (f.kind == "expr")
                 {
-                    projection.Add($"{(QueryBuilder.RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.expr!, @params = f.@params! }))} AS {(QueryBuilder.QuoteIdent(f.alias!))}");
+                    projection.Add($"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = f.expr!, @params = f.@params! }))} AS {(QueryBuilder.QuoteIdent(f.alias!))}");
                 }
                 else
                 {
@@ -432,7 +404,7 @@ public static partial class QueryBuilder
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
     }
 
-    internal static bool FleIsSecuredRef(global::System.Type baseEntity, FleIsSecuredRefRefFrame @ref)
+    internal static bool FleIsSecuredRef(global::System.Type baseEntity, FieldRef<object?, string> @ref)
     {
         if (@ref.entity != baseEntity)
         {
@@ -491,7 +463,7 @@ public static partial class QueryBuilder
         return global::System.Convert.ToString(v, global::System.Globalization.CultureInfo.InvariantCulture)!;
     }
 
-    internal static string RenderExprOperand(ParamWriter w, RenderExprOperandOFrame o)
+    internal static string RenderExprOperand(ParamWriter w, ExprOperand o)
     {
         var i = 0;
         var @out = "";
@@ -540,7 +512,7 @@ public static partial class QueryBuilder
         global::System.Collections.Generic.List<string> projections = [];
         if (fields is not null && fields.Count > 0)
         {
-            projections.AddRange(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fields, f => { if (f.kind == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new RenderExprOperandOFrame { sql = f.expr!, @params = f.@params! }))} AS {(QueryBuilder.QuoteIdent(f.alias!))}"; } var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, f.field!.key!); var colMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(f.field!.entity!).columns.MapGetOrNull(sqlN)!; var alias = f.alias! ?? sqlN; QueryBuilder.AssertValidIdentPart(alias, "projectionAlias"); if (tableNameOverride is null && f.field!.entity! == entity && colMeta?.fieldSecured is not null) { return $"{(QueryBuilder.FleAlias)}.{(QueryBuilder.QuoteIdent(sqlN))} AS {(QueryBuilder.QuoteIdent(alias))}"; } var useOverride = tableNameOverride is not null && f.field!.entity! == entity ? tableNameOverride : null; var t = QueryBuilder.QTable(f.field!.entity!, useOverride); var c = QueryBuilder.QCol(f.field!.entity!, f.field!.key!); return $"{(t)}.{(c)} AS {(QueryBuilder.QuoteIdent(alias))}";})));
+            projections.AddRange(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fields, f => { if (f.kind == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = f.expr!, @params = f.@params! }))} AS {(QueryBuilder.QuoteIdent(f.alias!))}"; } var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, f.field!.key!); var colMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(f.field!.entity!).columns.MapGetOrNull(sqlN)!; var alias = f.alias! ?? sqlN; QueryBuilder.AssertValidIdentPart(alias, "projectionAlias"); if (tableNameOverride is null && f.field!.entity! == entity && colMeta?.fieldSecured is not null) { return $"{(QueryBuilder.FleAlias)}.{(QueryBuilder.QuoteIdent(sqlN))} AS {(QueryBuilder.QuoteIdent(alias))}"; } var useOverride = tableNameOverride is not null && f.field!.entity! == entity ? tableNameOverride : null; var t = QueryBuilder.QTable(f.field!.entity!, useOverride); var c = QueryBuilder.QCol(f.field!.entity!, f.field!.key!); return $"{(t)}.{(c)} AS {(QueryBuilder.QuoteIdent(alias))}";})));
         }
         else
         {
@@ -722,8 +694,8 @@ public static partial class QueryBuilder
                 return $"{((string)f.left!)} {(f.op!)} {((string)f.right!)}";
             case "expr":
                 {
-                    var left = QueryBuilder.RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((ExprOperand)f.left!).sql, @params = ((ExprOperand)f.left!).@params });
-                    var right = QueryBuilder.RenderExprOperand(w, new RenderExprOperandOFrame { sql = ((ExprOperand)f.right!).sql, @params = ((ExprOperand)f.right!).@params });
+                    var left = QueryBuilder.RenderExprOperand(w, (ExprOperand)f.left!);
+                    var right = QueryBuilder.RenderExprOperand(w, (ExprOperand)f.right!);
                     return $"{(left)} {(f.op!)} {(right)}";
                 }
             case "group":
@@ -782,7 +754,7 @@ public static partial class QueryBuilder
         {
             return null;
         }
-        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (true && s.kind == "alias") { QueryBuilder.AssertValidIdentPart(s.alias!, "sortAlias"); return $"{(QueryBuilder.QuoteIdent(s.alias!))} {(s.dir)}"; } if (true && s.kind! == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new RenderExprOperandOFrame { sql = s.sql!, @params = s.@params! }))} {(s.dir)}"; } var useOverride = tableNameOverride is not null && s.field!.entity! == entity ? tableNameOverride : null; return $"{(QueryBuilder.QQualifiedField(s.field!.entity!, s.field!.key!, useOverride))} {(s.dir)}";}));
+        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (true && s.kind == "alias") { QueryBuilder.AssertValidIdentPart(s.alias!, "sortAlias"); return $"{(QueryBuilder.QuoteIdent(s.alias!))} {(s.dir)}"; } if (true && s.kind! == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = s.sql!, @params = s.@params! }))} {(s.dir)}"; } var useOverride = tableNameOverride is not null && s.field!.entity! == entity ? tableNameOverride : null; return $"{(QueryBuilder.QQualifiedField(s.field!.entity!, s.field!.key!, useOverride))} {(s.dir)}";}));
         return global::System.String.Join(", ", parts);
     }
 
@@ -797,7 +769,7 @@ public static partial class QueryBuilder
         {
             if (true && g.kind! == "expr")
             {
-                cols.Add(QueryBuilder.RenderExprOperand(w, new RenderExprOperandOFrame { sql = g.sql!, @params = g.@params! }));
+                cols.Add(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = g.sql!, @params = g.@params! }));
                 continue;
             }
             var f = g;
@@ -881,13 +853,13 @@ public static partial class QueryBuilder
             this.sorting = sorting;
         }
 
-        private void Check(FleIsSecuredRefRefFrame @ref, string where)
+        private void Check(FieldRef<object?, string> @ref, string where)
         {
             if (!QueryBuilder.FleIsSecuredRef(baseEntity, @ref))
             {
                 return;
             }
-            var sql = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(@ref.entity, @ref.key);
+            var sql = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(((global::PrimeBrick.Core.ExtJsonObject)@ref).GetOrNull("entity"), ((global::PrimeBrick.Core.ExtJsonObject)@ref).GetOrNull("key"));
             throw new FleSecuredQueryError($"{(where)} references secured column '{(sql)}' — secured columns are never SQL-queryable " + "(the RAM query index is the only query plane); refusing the query instead of silently lying");
         }
 
