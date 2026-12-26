@@ -354,7 +354,7 @@ public static partial class ColumnPgIo
         {
             var h = ColumnPgIo.ColumnHintsFromMetaColumn(col);
             var key = col.propertyKey;
-            var v = instance[key];
+            var v = ((global::PrimeBrick.Core.ExtJsonObject)instance!)[key];
             if (v == null || v == null)
             {
                 continue;

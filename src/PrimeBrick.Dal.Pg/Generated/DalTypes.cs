@@ -72,6 +72,26 @@ public static class ListChain
     }
 }
 
+/// <summary>Regex exec mirror — JS exec semantics: null on no-match, never an unsuccessful-Match object (the unsuccessful Match would flow through the reference's null checks as a truthy value, silently inverting every no-match path).</summary>
+public static class RegexExec
+{
+    /// <summary>exec mirror — the match on success, null on no-match exactly like JavaScript.</summary>
+    public static global::System.Text.RegularExpressions.Match? Exec(this global::System.Text.RegularExpressions.Regex re, string input)
+    {
+        var m = re.Match(input);
+        return m.Success ? m : null;
+    }
+
+    /// <summary>match-indexer mirror — JS match[n] capture-group access. Exact participation semantics: null match, out-of-range index, or a NONPARTICIPATING group yield null (JS undefined — the ?? fall-through trigger); bare Groups[n].Value would yield empty-string for nonparticipating groups and never fall through — the measured silent behavioral lie. A participating empty capture yields empty-string exactly like JS.</summary>
+    public static string? MatchGroup(this global::System.Text.RegularExpressions.Match? m, int n)
+    {
+        if (m is null) return null;
+        if (n < 0 || n >= m.Groups.Count) return null;
+        var g = m.Groups[n];
+        return g.Success ? g.Value : null;
+    }
+}
+
 /// <summary>Mirror of the JavaScript TypeError builtin — the exception type NAME is wire contract (the entity-meta-derivation oracle measures thrown outcomes as "TypeError: &lt;message&gt;").</summary>
 public class TypeError : global::System.Exception
 {

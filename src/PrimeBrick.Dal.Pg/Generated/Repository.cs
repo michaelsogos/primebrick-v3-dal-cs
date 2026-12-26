@@ -7,17 +7,6 @@
 
 namespace PrimeBrick.Dal.Pg;
 
-/// <summary>Regex exec mirror — JS exec semantics: null on no-match, never an unsuccessful-Match object (the unsuccessful Match would flow through the reference's null checks as a truthy value, silently inverting every no-match path).</summary>
-public static class RegexExec
-{
-    /// <summary>exec mirror — the match on success, null on no-match exactly like JavaScript.</summary>
-    public static global::System.Text.RegularExpressions.Match? Exec(this global::System.Text.RegularExpressions.Regex re, string input)
-    {
-        var m = re.Match(input);
-        return m.Success ? m : null;
-    }
-}
-
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; propertyKey: string }</c> — mutable fields, object-literal population.</summary>
 public sealed class SqlColumnRef
 {
@@ -574,7 +563,7 @@ public sealed class Repository
         global::System.Collections.Generic.Dictionary<string, string> merged = new global::System.Collections.Generic.Dictionary<string, string> {  };
         foreach (var slot in new string[] { "sez", "sez2", "sez3" })
         {
-            var owned = spec[slot];
+            var owned = slot switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null };
             var given = partitions.MapGetOrNull((string)slot!);
             if (owned != null)
             {
@@ -681,12 +670,12 @@ public sealed class Repository
         {
             var eq = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*=\\s*(true|false|-?\\d+(?:\\.\\d+)?|'(?:[^']|'')*')\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(term);
             var bare = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(term);
-            var sqlName = (eq[1] ?? bare[1])?.ToLowerInvariant();
+            var sqlName = (eq.MatchGroup(1) ?? bare.MatchGroup(1))?.ToLowerInvariant();
             if (sqlName is null || meta.columns.MapGetOrNull(sqlName)! is null)
             {
                 return null;
             }
-            @out.Add(new EqualityLiteralFrame { sqlName = sqlName, literalSql = eq[2] ?? "true" });
+            @out.Add(new EqualityLiteralFrame { sqlName = sqlName, literalSql = eq.MatchGroup(2) ?? "true" });
         }
         return @out;
     }
