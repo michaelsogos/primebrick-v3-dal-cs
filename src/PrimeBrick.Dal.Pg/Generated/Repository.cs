@@ -7,48 +7,6 @@
 
 namespace PrimeBrick.Dal.Pg;
 
-/// <summary>Carrier curated from the reference interface <c>RelationFacet</c> (@primebrick/core entity-meta.ts) — pure-data wire shape outside the dal conversion perimeter; retires when core entity-meta converts (batch-12 ledgered transitional).</summary>
-public sealed class RelationFacet
-{
-    /// <summary>Wire field parent_field.</summary>
-    public string parent_field = null!;
-    /// <summary>Wire field child_field.</summary>
-    public string child_field = null!;
-    /// <summary>Wire field type_field.</summary>
-    public string? type_field;
-    /// <summary>Wire field hierarchical.</summary>
-    public bool? hierarchical;
-}
-
-/// <summary>Carrier curated from the reference interface <c>SequenceDecl</c> (@primebrick/core sequence.ts) — pure-data wire shape outside the dal conversion perimeter; retires when core sequence converts (batch-12 ledgered transitional). SequenceSezToken positions are string per the ratified string-union precedent.</summary>
-public sealed class SequenceDecl
-{
-    /// <summary>Wire field pattern.</summary>
-    public string pattern = null!;
-    /// <summary>Wire field step.</summary>
-    public global::System.Numerics.BigInteger step;
-    /// <summary>Wire field start.</summary>
-    public global::System.Numerics.BigInteger start;
-    /// <summary>Wire field tz.</summary>
-    public string? tz;
-    /// <summary>Wire field sez.</summary>
-    public string? sez;
-    /// <summary>Wire field sez2.</summary>
-    public string? sez2;
-    /// <summary>Wire field sez3.</summary>
-    public string? sez3;
-    /// <summary>Wire field revive_every.</summary>
-    public string? revive_every;
-    /// <summary>Wire field revive_grace.</summary>
-    public string? revive_grace;
-    /// <summary>Wire field revive_slot.</summary>
-    public string? revive_slot;
-    /// <summary>Resolution-time field uuid — phase-flattened from the reference intersection <c>SequenceBound = SequenceDecl &amp;amp; { uuid: string; name: string }</c>: the authored declaration never carries it, the resolution copy fills it. Absent-in-phase IS the runtime truth — the ratified union-flattened carrier doctrine applied across the phase boundary.</summary>
-    public string? uuid;
-    /// <summary>Resolution-time field name — same phase-flattening as uuid.</summary>
-    public string? name;
-}
-
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; propertyKey: string }</c> — mutable fields, object-literal population.</summary>
 public sealed class SqlColumnRef
 {
@@ -96,17 +54,6 @@ public sealed class VersionExtractionFrame
     public global::System.Collections.Generic.Dictionary<string, object?> remainingPayload = null!;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ partition_key: string; in_use: bigint; max_value: bigint | null }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
-public sealed class SeqPartitionFrame
-{
-    /// <summary>Wire field partition_key.</summary>
-    public string partition_key = null!;
-    /// <summary>Wire field in_use.</summary>
-    public global::System.Numerics.BigInteger in_use;
-    /// <summary>Wire field max_value — nullable bigint.</summary>
-    public global::System.Numerics.BigInteger? max_value;
-}
-
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; literalSql: string }</c> — mutable fields, object-literal population.</summary>
 public sealed class EqualityLiteralFrame
 {
@@ -143,6 +90,13 @@ public sealed class TableNameOverrideFrame
     public string? tableName;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ timeoutMs?: number }</c> — mutable fields.</summary>
+public sealed class TimeoutOverrideFrame
+{
+    /// <summary>Frame field timeoutMs.</summary>
+    public int? timeoutMs;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ page?: number; page_size?: number; search?: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
 public sealed class AuditActorPageFrame
 {
@@ -152,6 +106,13 @@ public sealed class AuditActorPageFrame
     public int? page_size;
     /// <summary>Frame field search.</summary>
     public string? search;
+}
+
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ actor: string }</c> — mutable fields.</summary>
+public sealed class ActorFrame
+{
+    /// <summary>Frame field actor.</summary>
+    public string actor = null!;
 }
 
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ uuid: string }</c> — mutable fields.</summary>
@@ -335,6 +296,17 @@ public sealed class BulkConflictPredicateFrame
     public global::System.Collections.Generic.List<string> keys = null!;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ partition_key: string; in_use: bigint; max_value: bigint | null }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class SeqPartitionFrame
+{
+    /// <summary>Wire field partition_key.</summary>
+    public string partition_key = null!;
+    /// <summary>Wire field in_use.</summary>
+    public global::System.Numerics.BigInteger in_use;
+    /// <summary>Wire field max_value — nullable bigint.</summary>
+    public global::System.Numerics.BigInteger? max_value;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ from_uuid: string; to_uuid: string; name: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
 public sealed class RevivedLinkFrame
 {
@@ -373,7 +345,7 @@ public sealed class Repository
     /// <summary>Constructor converted from the reference — parameter properties expanded, body verbatim-converted.</summary>
     public Repository(Queryable db, object token, int bulkTimeoutMs = 1800000, FieldKeyCustodyPort? fleCustody = null)
     {
-        if (token != RepoInternal)
+        if (token != RepositoryOps.RepoInternal)
         {
             throw new ValidationError("Repository construction is internal to dal-pg — use dal.entityService()/dal.tableAuditPort()");
         }
@@ -382,8 +354,14 @@ public sealed class Repository
         this.fleCustody = fleCustody;
     }
 
+    /// <summary>Converted from the reference method emitEntityEvent — see the reference documentation in the source module.</summary>
+    private void EmitEntityEvent(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<dynamic> options, EmitEntityEventEvtFrame evt)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.emitEntityEvent — method body conversion pending");
+    }
+
     /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
-    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, string action, global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>> items, int affected)
+    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<dynamic> options, string action, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> items, int affected)
     {
         if (affected == 0)
         {
@@ -397,68 +375,51 @@ public sealed class Repository
         {
             return;
         }
-        var uuids = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(items, item => item["uuid"])), u => u is string && u.Length > 0));
+        var uuids = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<string>(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(items, item => item["uuid"])), u => u is string && ((string)u!).Length > 0)));
         if (uuids.Count == 0)
         {
             return;
         }
-        var entities = new global::PrimeBrick.Core.ExtJsonObject { ["batch"] = newUuidV7(), ["uuids"] = uuids };
+        var entities = new global::PrimeBrick.Core.ExtJsonObject { ["batch"] = global::PrimeBrick.Dal.Pg.Uuid.NewUuidV7(), ["uuids"] = uuids };
         foreach (var uuid in uuids)
         {
-            this.emitEntityEvent(entity, meta, options, new global::PrimeBrick.Core.ExtJsonObject { ["action"] = action, ["uuid"] = uuid, ["before"] = null, ["after"] = null, ["delta"] = null, ["entities"] = entities });
+            this.EmitEntityEvent(entity, meta, options, new EmitEntityEventEvtFrame { action = action, uuid = uuid, before = null, after = null, delta = null, entities = entities });
         }
+    }
+
+    /// <summary>Converted from the reference method bulkBegin — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<BulkBeginFrame> BulkBegin(TimeoutOverrideFrame? options)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.bulkBegin — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method assertBulkAlive — see the reference documentation in the source module.</summary>
     private void AssertBulkAlive(int? deadline, string op)
     {
-        if (deadline != null && Date.now() >= deadline)
-        {
-            throw new BulkTimeoutError($"{(op)}: exceeded bulk operation timeout — transaction rolled back");
-        }
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.assertBulkAlive — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method obliviateRows — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task ObliviateRows(global::System.Collections.Generic.List<ObliviateRowsTargetsFrame> targets, ActorFrame options)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.obliviateRows — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method bulkAbort — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task BulkAbort(PoolClient client)
     {
-        await client.query("ROLLBACK").@catch(() => { });
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.bulkAbort — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method findByUUID — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity, TResult>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
         where TEntity : notnull
     {
-        var throwIfNotFound = options?.throwIfNotFound ?? true;
-        if (!isUuidV7(uuid))
-        {
-            throw new ValidationError($"findByUUID on {(global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity).entityClassName)}: expected a uuid v7 value, got {(uuid)}");
-        }
-        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
-        var uuidCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.sqlName == "uuid");
-        if (uuidCol is null)
-        {
-            throw new global::System.Exception($"Entity {(meta.entityClassName)} has no uuid column");
-        }
-        var q = buildSelectQuery(new SelectQueryInput { entity = entity, filters = [Filter.fieldValue(global::PrimeBrick.Dal.Pg.Dsl.Field(entity, uuidCol.propertyKey), "=", uuid)], deletedRecords = options?.deletedRecords });
-        var r = await this.db.query(q.text, q.values);
-        var rows = hydrateEntityRows(meta, r.rows ?? []);
-        if (!throwIfNotFound)
-        {
-            return rows[0] ?? null;
-        }
-        if (rows.Count == 0)
-        {
-            throw new NotFoundError($"No {(meta.tableName)} found with uuid {(uuid)}");
-        }
-        if (rows.Count > 1)
-        {
-            throw new MultipleRowsError($"Expected exactly 1 row, got {(rows.Count)} for {(meta.tableName)} with uuid {(uuid)}");
-        }
-        return rows[0];
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.findByUUID — method body conversion pending");
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TEntity?> FindByUUID<TEntity>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
         where TEntity : notnull
     {
         return await FindByUUID<TEntity, TEntity>(entity, uuid, options);
@@ -468,24 +429,11 @@ public sealed class Repository
     public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity, TResult>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
-        var throwIfNotFound = options?.throwIfNotFound ?? true;
-        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
-        var q = buildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = 1 });
-        var r = await this.db.query(q.text, q.values);
-        var rows = hydrateEntityRows(meta, r.rows ?? []);
-        if (rows.Count == 0)
-        {
-            if (throwIfNotFound)
-            {
-                throw new NotFoundError($"No {(meta.tableName)} found matching filters");
-            }
-            return null;
-        }
-        return rows[0];
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.find — method body conversion pending");
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult?> Find<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<TEntity?> Find<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         return await Find<TEntity, TEntity>(entity, fields, options);
@@ -495,9 +443,7 @@ public sealed class Repository
     public async global::System.Threading.Tasks.Task<bool> Exists<TEntity>(global::System.Type entity, FindOptions? options = null)
         where TEntity : notnull
     {
-        var q = buildSelectQuery(new SelectQueryInput { entity = entity, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, exists = true });
-        var r = await this.db.query(q.text, q.values);
-        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!).exists is true;
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.exists — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method findByPage — see the reference documentation in the source module.</summary>
@@ -508,7 +454,7 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+    public async global::System.Threading.Tasks.Task<PaginatedEntity<TEntity>> FindByPage<TEntity>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
         return await FindByPage<TEntity, TEntity>(entity, page, recordsPerPage, fields, options);
@@ -517,58 +463,25 @@ public sealed class Repository
     /// <summary>Converted from the reference method count — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<global::System.Numerics.BigInteger> Count(global::System.Type entity, TableNameOverrideFrame? options = null)
     {
-        var table = options?.tableName is not null ? $"{(quoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity).tableSchema))}.{(quoteIdent(options.tableName))}" : global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
-        var r = await this.db.query($"SELECT COUNT(*) AS n FROM {(table)}", []);
-        return ((global::PrimeBrick.Core.ExtJsonObject)r.rows[0]).GetOrNull("n") ?? global::System.Numerics.BigInteger.Zero;
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.count — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method sequenceAllocate — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<SeqAllocationFrame> SequenceAllocate(SeqAllocateSpec spec)
     {
-        return await this.sequenceAllocateOn(this.db, spec);
+        return await this.SequenceAllocateOn(this.db, spec);
     }
 
     /// <summary>Converted from the reference method sequenceAllocateOn — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SeqAllocationFrame> SequenceAllocateOn(Queryable q, SeqAllocateSpec spec)
     {
-        if (!Number.isInteger(spec.count) || spec.count < 1)
-        {
-            throw new ValidationError($"sequenceAllocate: count must be a positive integer, got {(spec.count)}");
-        }
-        if (spec.step == global::System.Numerics.BigInteger.Zero)
-        {
-            throw new ValidationError("sequenceAllocate: step must be non-zero");
-        }
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
-        var r = await q.query($"INSERT INTO {(table)}\n         (uuid, sequence_uuid, period_key, partition_key, counter,\n          last_alloc_at, last_alloc_by, last_alloc_count,\n          created_at, created_by, updated_at, updated_by, version)\n       VALUES (uuidv7(), $1, $2, $3, $4::bigint + $5::bigint * $6::bigint,\n               now(), $7, $5::bigint, now(), $8, now(), $8, 1)\n       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE\n         SET counter = {(table)}.counter + $5::bigint * $6::bigint,\n             last_alloc_at = now(),\n             last_alloc_by = $7,\n             last_alloc_count = $5::bigint,\n             updated_at = now(),\n             updated_by = $8,\n             version = {(table)}.version + 1\n       RETURNING counter - $5::bigint * $6::bigint AS first,\n                 counter - $6::bigint AS last", [spec.sequence_uuid, spec.period_key, spec.partition_key, spec.start, spec.count, spec.step, spec.actor, spec.actor]);
-        var row = r.rows[0];
-        if (row is null)
-        {
-            throw new ValidationError("sequenceAllocate: claim returned no row — identity constraint unreachable");
-        }
-        return new SeqAllocationFrame { first = row.first, last = row.last };
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceAllocateOn — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method sequenceSet — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<SeqCounterRowFrame> SequenceSet(SeqSetSpec spec)
     {
-        if (!(spec.next is global::System.Numerics.BigInteger))
-        {
-            throw new ValidationError("sequenceSet: next must be a bigint");
-        }
-        var q = this.db;
-        var s = await this.loadSequence(q, spec.seq);
-        var parts = validateSequencePartitions(s.pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject {  }), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject {  })));
-        var partition_key = sequencePartitionKey(s.pattern, parts);
-        var period_key = derivePeriodKey(s.pattern.period_kind, spec.at ?? global::System.DateTimeOffset.UtcNow, s.tz ?? null);
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
-        var r = await q.query($"INSERT INTO {(table)}\n         (uuid, sequence_uuid, period_key, partition_key, counter,\n          last_alloc_at, last_alloc_by, last_alloc_count,\n          created_at, created_by, updated_at, updated_by, version)\n       VALUES (uuidv7(), $1, $2, $3, $4::bigint, NULL, NULL, NULL,\n               now(), $5, now(), $5, 1)\n       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE\n         SET counter = $4::bigint,\n             updated_at = now(),\n             updated_by = $6,\n             version = {(table)}.version + 1\n       RETURNING uuid, counter", [s.uuid, period_key, partition_key, spec.next, spec.actor, spec.actor]);
-        var row = r.rows[0];
-        if (row is null)
-        {
-            throw new ValidationError("sequenceSet: upsert returned no row — identity constraint unreachable");
-        }
-        return new SeqCounterRowFrame { counter_uuid = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("uuid"), period_key = period_key, partition_key = partition_key, counter = ((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("counter") };
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceSet — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method sequenceRevive — see the reference documentation in the source module.</summary>
@@ -586,122 +499,11 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceAnalyze — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<SeqAnalysisFrame> SequenceAnalyze(SeqAnalyzeSpec spec)
     {
-        var q = this.db;
-        var s = await this.loadSequence(q, spec.seq);
-        var pattern = s.pattern;
-        var IDENT = new global::System.Text.RegularExpressions.Regex("^[a-z_][a-z0-9_]*$");
-        var table = spec.table;
-        var column = spec.column;
-        if (table == null && column == null)
-        {
-            var series = new global::System.Collections.Generic.List<string>((s.binding_key ?? s.name).Split('@'))[0];
-            var parts = new global::System.Collections.Generic.List<string>(series.Split('.'));
-            if (parts.Count == 2)
-            {
-                table = parts[0];
-                column = parts[1];
-            }
-        }
-        if (table == null || column == null)
-        {
-            throw new ValidationError("sequenceAnalyze: table and column are required (the sequence name carries no derivable <table>.<field> binding)");
-        }
-        if (!IDENT.IsMatch(table) || !IDENT.IsMatch(column))
-        {
-            throw new ValidationError("sequenceAnalyze: table/column must be snake_case identifiers");
-        }
-        var domain = global::PrimeBrick.Dal.Pg.SchemaDomainOps.GetSchemaDomain();
-        var probeSchemas = domain is not null ? [.. domain.allowed] : ["public"];
-        var colMeta = await q.query("SELECT table_schema, data_type FROM information_schema.columns\n        WHERE table_schema = ANY($1) AND table_name = $2 AND column_name = $3", [probeSchemas, table, column]);
-        if (colMeta.rows.Count == 0)
-        {
-            throw new ValidationError($"sequenceAnalyze: {{{(global::System.String.Join(",", probeSchemas))}}}.{(table)}.{(column)} does not exist");
-        }
-        if (colMeta.rows.Count > 1)
-        {
-            throw new ValidationError($"sequenceAnalyze: {(table)}.{(column)} is ambiguous — exists in schemas [{(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(colMeta.rows, r => ((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("table_schema")))))}]");
-        }
-        var schema = ((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]!).GetOrNull("table_schema");
-        if (((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]!).GetOrNull("data_type") != "character varying" && ((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]!).GetOrNull("data_type") != "text")
-        {
-            throw new ValidationError($"sequenceAnalyze: {(schema)}.{(table)}.{(column)} is {(((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]).GetOrNull("data_type"))}, expected text/varchar");
-        }
-        var hasDeletedAt = ((global::PrimeBrick.Core.ExtJsonObject)(await q.query("SELECT count(*)::int AS n FROM information_schema.columns\n        WHERE table_schema = $1 AND table_name = $2 AND column_name = 'deleted_at'", [schema, table])).rows[0]!).GetOrNull("n") > 0;
-        global::System.Func<string, string> esc = t => new global::System.Text.RegularExpressions.Regex("[.*+?^${}()|[\\]\\\\]").Replace(t, "\\$&");
-        global::System.Collections.Generic.Dictionary<string, string> DATE_W = new global::PrimeBrick.Core.ExtJsonObject { ["yyyy"] = "4", ["yy"] = "2", ["MM"] = "2", ["dd"] = "2", ["q"] = "1" };
-        var seqIdx = 0;
-        var sezIdx = new global::System.Collections.Generic.Dictionary<string, double>();
-        var groups = 0;
-        var rx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(pattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { seqIdx = ++groups; return $"([0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}})"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!)!)}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } var v = spec[((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")]; if (v != null && v != null && v != "") { return esc(v); } sezIdx[((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")] = ++groups; return "([A-Za-z0-9][A-Za-z0-9_.\\-/]*)";}))) + "$";
-        var qualified = $"\"{(schema)}\".\"{(table)}\"";
-        var alive = hasDeletedAt ? " AND t.\"deleted_at\" IS NULL" : "";
-        var slots = [.. pattern.sez_slots];
-        var scan = await q.query($"SELECT m FROM (\n         SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n           FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n       ) x", [rx]);
-        var groups2 = new global::System.Collections.Generic.Dictionary<string, SeqPartitionFrame>();
-        var in_use = global::System.Numerics.BigInteger.Zero;
-        global::System.Numerics.BigInteger? max_value = null;
-        foreach (var r in scan.rows)
-        {
-            var m = (global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("m");
-            var n = global::System.Numerics.BigInteger.Parse(m[seqIdx - 1], global::System.Globalization.CultureInfo.InvariantCulture);
-            in_use += global::System.Numerics.BigInteger.One;
-            if (max_value == null || n > max_value)
-            {
-                max_value = n;
-            }
-            var key = global::System.String.Join("\u001f", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(slots, (slot, i) => m[(sezIdx.MapGetOrNull(slot) ?? 0) - 1] ?? "")));
-            var g = groups2.MapGetOrNull(key) ?? new SeqPartitionFrame { partition_key = key, in_use = global::System.Numerics.BigInteger.Zero, max_value = null };
-            g.in_use += global::System.Numerics.BigInteger.One;
-            if (g.max_value == null || n > g.max_value)
-            {
-                g.max_value = n;
-            }
-            groups2[key] = g;
-        }
-        var fullyPartitioned = global::System.Linq.Enumerable.All(pattern.sez_slots, slot => spec[slot] != null && spec[slot] != null && spec[slot] != "");
-        string? next_proposed = null;
-        var next_in_use = false;
-        global::System.Numerics.BigInteger? conflicts_above = null;
-        if (pattern.sez_slots.Count == 0 || fullyPartitioned)
-        {
-            var parts = validateSequencePartitions(pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject {  }), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject {  })), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject {  })));
-            var partition_key = sequencePartitionKey(pattern, parts);
-            var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
-            var period_key = derivePeriodKey(pattern.period_kind, at, s.tz ?? null);
-            var counterTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
-            var crow = await q.query($"SELECT counter FROM {(counterTable)}\n          WHERE sequence_uuid = $1 AND period_key = $2 AND partition_key = $3", [s.uuid, period_key, partition_key]);
-            var current = crow.rows[0] is not null ? new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)crow.rows[0]).GetOrNull("counter")) : s.start;
-            next_proposed = renderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = s.tz ?? null, ["partitions"] = parts });
-            var [nextHit, conflicts] = await Promise.all([q.query($"SELECT 1 AS n FROM {(qualified)} t WHERE t.\"{(column)}\" = $1{(alive)} LIMIT 1", [next_proposed]), q.query($"SELECT count(*)::bigint AS n FROM (\n             SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n               FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n           ) x WHERE (m)[{(seqIdx)}]::bigint >= $2", [rx, current])]);
-            next_in_use = nextHit.rows.Count > 0;
-            conflicts_above = new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)conflicts.rows[0]!).GetOrNull("n"));
-        }
-        var seqTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        var others = await q.query($"SELECT name, pattern FROM {(seqTable)} WHERE uuid <> $1 AND deleted_at IS NULL", [s.uuid]);
-        global::System.Collections.Generic.List<string> ambiguous = [];
-        foreach (var o in others.rows)
-        {
-            SequencePattern opattern;
-            try
-            {
-                opattern = parseSequencePattern(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("pattern"));
-            }
-            catch
-            {
-                continue;
-            }
-            var orx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(opattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { return $"[0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!)!)}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } return "[A-Za-z0-9][A-Za-z0-9_.\\-/]*";}))) + "$";
-            var hit = await q.query($"SELECT 1 FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)} LIMIT 1", [orx]);
-            if (((global::System.Collections.Generic.List<object?>)hit.rows).Count > 0)
-            {
-                ambiguous.Add(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("name"));
-            }
-        }
-        return new SeqAnalysisFrame { table = table, column = column, in_use = in_use, max_value = max_value, suggested_start = (max_value ?? s.start - s.step) + s.step, next_proposed = next_proposed, next_in_use = next_in_use, conflicts_above = conflicts_above, partitions = [.. groups2.Values], ambiguous = ambiguous };
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceAnalyze — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
-    private void SeqBoundColumns(EntityPersistenceMeta meta)
+    private global::System.Collections.Generic.List<EntityPersistenceColumnMeta> SeqBoundColumns(EntityPersistenceMeta meta)
     {
         return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.seqBound != null));
     }
@@ -721,39 +523,25 @@ public sealed class Repository
     /// <summary>Converted from the reference method querySequence — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequence(Queryable q, UuidFrame by)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}\n        WHERE \"uuid\" = $1 AND \"deleted_at\" IS NULL", [by.uuid]);
-        var row = r.rows[0];
-        if (row is null)
-        {
-            return null;
-        }
-        return this.sequenceRowSpec(row);
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.querySequence — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method querySequenceSeries — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, Date at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, global::System.DateTimeOffset at)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}\n        WHERE \"binding_key\" = $1 AND \"deleted_at\" IS NULL\n          AND (\"default_from\" IS NULL OR \"default_from\" <= $2)\n        ORDER BY \"default_from\" DESC NULLS LAST\n        LIMIT 1", [binding_key, at]);
-        var row = r.rows[0];
-        if (row is null)
-        {
-            return null;
-        }
-        return this.sequenceRowSpec(row);
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.querySequenceSeries — method body conversion pending");
     }
 
-    /// <summary>Converted from the reference method sequenceRowSpec — see the reference documentation in the source module.</summary>
-    private SequenceRowSpec SequenceRowSpec(SequenceRowSpecRaw row)
+    /// <summary>Converted from the reference method sequenceRowSpecMethod — see the reference documentation in the source module.</summary>
+    private SequenceRowSpec SequenceRowSpecMethod(SequenceRowSpecRaw row)
     {
-        return new SequenceRowSpec { uuid = row.uuid, name = row.name, pattern = parseSequencePattern(row.pattern), step = new global::System.Numerics.BigInteger((double)row.step), start = new global::System.Numerics.BigInteger((double)row.start), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
+        return new SequenceRowSpec { uuid = row.uuid!, name = row.name!, pattern = global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(row.pattern!), step = new global::System.Numerics.BigInteger((double)row.step!), start = new global::System.Numerics.BigInteger((double)row.start!), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
     }
 
     /// <summary>Converted from the reference method loadSequence — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadSequence(Queryable q, UuidFrame by)
     {
-        var spec = await this.querySequence(q, by);
+        var spec = await this.QuerySequence(q, by);
         if (spec is null)
         {
             throw new SequenceNotFoundError(by.uuid);
@@ -764,76 +552,45 @@ public sealed class Repository
     /// <summary>Converted from the reference method materializeSequenceRow — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeSequenceRow(Queryable q, string uuid, string name, SequenceDecl decl, string actor, string? binding_key = null)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        var now = global::System.DateTimeOffset.UtcNow;
-        var tz = decl.tz ?? "UTC";
-        var expire_at = decl.revive_every is not null ? reviveExpireAt(now, decl.revive_every, tz) : null;
-        var switch_at = expire_at is not null ? decl.revive_grace is not null ? reviveAddInterval(expire_at, decl.revive_grace, tz) : expire_at : null;
-        await q.query($"INSERT INTO {(table)}\n         (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\n          \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",\n          \"expire_at\",\"switch_at\",\"default_from\",\n          \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")\n       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,\n               clock_timestamp(),$17,clock_timestamp(),$17,1)\n       ON CONFLICT (\"uuid\") DO NOTHING", [uuid, name, decl.pattern, decl.step, decl.start, tz, decl.sez ?? null, decl.sez2 ?? null, decl.sez3 ?? null, binding_key, decl.revive_every ?? null, decl.revive_grace ?? null, decl.revive_slot ?? null, expire_at, switch_at, now, actor]);
-        var spec = await this.querySequence(q, new UuidFrame { uuid = uuid });
-        if (spec is null)
-        {
-            throw new SequenceNotFoundError(uuid);
-        }
-        return spec;
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.materializeSequenceRow — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method materializeExprSequence — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceBound bound, SequenceDecl decl, string actor, Date at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceDecl bound, SequenceDecl decl, string actor, global::System.DateTimeOffset at)
     {
-        var hash = sha256Hex($"{(decl.pattern)}|{(decl.step)}|{(decl.start)}|{(decl.tz ?? "")}").Substring(0, 16 - 0);
-        var binding_key = $"{(bound.name)}@expr_{(hash)}".Substring(0, 130 - 0);
-        var found = await this.querySequenceSeries(q, binding_key, at);
-        if (found is not null)
-        {
-            return found;
-        }
-        var uuid = global::PrimeBrick.Dal.Pg.EntityDecorators.SequenceBoundUuid($"{(bound.name)}|expr|{(hash)}");
-        var legacy = await this.querySequence(q, new UuidFrame { uuid = uuid });
-        if (legacy is not null)
-        {
-            return await this.adoptSequenceRow(q, uuid, binding_key);
-        }
-        return await this.materializeSequenceRow(q, uuid, binding_key.Substring(0, 100 - 0), decl, actor, binding_key);
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.materializeExprSequence — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method adoptSequenceRow — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> AdoptSequenceRow(Queryable q, string uuid, string binding_key)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
-        await q.query($"UPDATE {(table)} SET \"binding_key\" = $1,\n         \"default_from\" = COALESCE(\"default_from\", \"created_at\")\n       WHERE \"uuid\" = $2 AND \"binding_key\" IS NULL", [binding_key, uuid]);
-        var spec = await this.querySequence(q, new UuidFrame { uuid = uuid });
-        if (spec is null)
-        {
-            throw new SequenceNotFoundError(uuid);
-        }
-        return spec;
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.adoptSequenceRow — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method loadOrMaterializeBound — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceBound bound, string actor, Date at)
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceDecl bound, string actor, global::System.DateTimeOffset at)
     {
-        var found = await this.querySequenceSeries(q, bound.name, at);
+        var found = await this.QuerySequenceSeries(q, bound.name!, at);
         if (found is not null)
         {
             return found;
         }
-        var legacy = await this.querySequence(q, new UuidFrame { uuid = bound.uuid });
+        var legacy = await this.QuerySequence(q, new UuidFrame { uuid = bound.uuid! });
         if (legacy is not null)
         {
-            return await this.adoptSequenceRow(q, bound.uuid, bound.name);
+            return await this.AdoptSequenceRow(q, bound.uuid!, bound.name!);
         }
-        return await this.materializeSequenceRow(q, bound.uuid, bound.name, bound, actor, bound.name);
+        return await this.MaterializeSequenceRow(q, bound.uuid!, bound.name!, bound, actor, bound.name!);
     }
 
     /// <summary>Converted from the reference method mergeSequencePartitions — see the reference documentation in the source module.</summary>
-    private SequencePartitions MergeSequencePartitions(SequenceRowSpec spec, SequencePartitions partitions)
+    private global::System.Collections.Generic.Dictionary<string, string> MergeSequencePartitions(SequenceRowSpec spec, global::System.Collections.Generic.Dictionary<string, string> partitions)
     {
-        global::System.Collections.Generic.Dictionary<string, string> merged = new global::System.Collections.Generic.Dictionary<string, string>();
-        foreach (var slot in ["sez", "sez2", "sez3"])
+        global::System.Collections.Generic.Dictionary<string, string> merged = new global::System.Collections.Generic.Dictionary<string, string> {  };
+        foreach (var slot in new string[] { "sez", "sez2", "sez3" })
         {
-            var owned = spec[slot];
-            var given = partitions[slot];
+            var owned = slot switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null };
+            var given = partitions.MapGetOrNull((string)slot!);
             if (owned != null)
             {
                 if (given != null && given != owned)
@@ -850,31 +607,6 @@ public sealed class Repository
         return merged;
     }
 
-    /// <summary>Converted from the reference method allocateAndRender — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<string>> AllocateAndRender(Queryable q, Awaited<ReturnType<object?>> spec, int? colLength, int count, string actor)
-    {
-        var uuid = spec.uuid;
-        var pattern = spec.pattern;
-        var step = spec.step;
-        var start = spec.start;
-        var tz = spec.tz;
-        var partitions = spec.partitions;
-        var parts = validateSequencePartitions(pattern, partitions);
-        var partition_key = sequencePartitionKey(pattern, parts);
-        var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
-        var period_key = derivePeriodKey(pattern.period_kind, at, tz ?? null);
-        var claim = await this.sequenceAllocateOn(q, new SeqAllocateSpec { sequence_uuid = uuid, period_key = period_key, partition_key = partition_key, count = count, step = step, start = start, actor = actor });
-        var rendered = count == 1 ? [renderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts })] : renderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts });
-        foreach (var value in rendered)
-        {
-            if (colLength != null && value.Length > colLength)
-            {
-                throw new ValidationError($"sequence value exceeds column length {(colLength)}: {(value.Length)} chars rendered by pattern \"{(pattern.source)}\"");
-            }
-        }
-        return rendered;
-    }
-
     /// <summary>Converted from the reference method distinctAuditActors — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<AuditActorListFrame> DistinctAuditActors(global::System.Type entity, AuditActorPageFrame? opts = null)
     {
@@ -884,30 +616,47 @@ public sealed class Repository
     /// <summary>Converted from the reference method truncate — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task Truncate(global::System.Type entity, TruncateOptionsFrame? options = null)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
-        var flags = $"{(options?.restartIdentity is not null ? " RESTART IDENTITY" : "")}{(options?.cascade is not null ? " CASCADE" : "")}";
-        await this.db.query($"TRUNCATE TABLE {(table)}{(flags)}");
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.truncate — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method add — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(global::System.Type entity, Partial row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<TEntity> options)
         where TEntity : notnull
     {
         throw new global::System.NotImplementedException("unresolved conversion: Repository.add — method body conversion pending");
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Add<TEntity>(global::System.Type entity, Partial row, WriteOptions<object?> options)
+    public async global::System.Threading.Tasks.Task<TEntity> Add<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject row, WriteOptions<TEntity> options)
         where TEntity : notnull
     {
         return await Add<TEntity, TEntity>(entity, row, options);
     }
 
+    /// <summary>Converted from the reference method uniqueConflictGroups — see the reference documentation in the source module.</summary>
+    private global::System.Collections.Generic.List<UniqueConflictGroupsFrame> UniqueConflictGroups(EntityPersistenceMeta meta)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.uniqueConflictGroups — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method bulkJoinPredicate — see the reference documentation in the source module.</summary>
+    private string BulkJoinPredicate(string left, string right, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols)
+    {
+        return global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => $"{(left)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} = {(right)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}")));
+    }
+
+    /// <summary>Converted from the reference method bulkAmbiguousSql — see the reference documentation in the source module.</summary>
+    private string BulkAmbiguousSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols, string tmpName, string op)
+    {
+        var join = this.BulkJoinPredicate("t", "tmp", matchCols);
+        return $"WITH dup AS (\n  SELECT tmp.row_ix, count(*) AS hits\n  FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp\n  JOIN {(table)} t ON {(join)}\n  GROUP BY tmp.row_ix\n  HAVING count(*) > 1\n),\ndet AS (\n  SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) AS rows\n  FROM (SELECT row_ix, hits FROM dup ORDER BY row_ix LIMIT 10) x\n)\nSELECT public.pg_raise(\n  'ERR10',\n  {(RepositoryOps.EscapeLiteral($"{(op)}: ambiguous identity — item(s) matched multiple rows on {(meta.entityClassName)}"))},\n  jsonb_build_object(\n    'entity', {(RepositoryOps.EscapeLiteral(meta.entityClassName))},\n    'table', {(RepositoryOps.EscapeLiteral($"{(meta.tableSchema)}.{(meta.tableName)}"))},\n    'rows', det.rows\n  )::text\n)\nFROM det\nWHERE EXISTS (SELECT 1 FROM dup)";
+    }
+
     /// <summary>Converted from the reference method buildGuardCte — see the reference documentation in the source module.</summary>
     private string BuildGuardCte(string table, global::System.Collections.Generic.List<MatchCondition> matchConds, int condParamStart, string matchWhere, string op)
     {
-        var matchObj = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, (c, i) => $"{(EscapeLiteral(c.sqlName))}, ${(condParamStart + i)}")));
-        return $"matched AS (\n  SELECT * FROM {(table)} WHERE {(matchWhere)}\n),\nguard AS (\n  SELECT public.pg_raise(\n    'ERR10',\n    {(EscapeLiteral($"{(op)}: identity match resolved to multiple rows"))},\n    jsonb_build_object(\n      'table', {(EscapeLiteral(table))},\n      'match', jsonb_build_object({(matchObj)})\n    )::text\n  ) AS _raised\n  WHERE (SELECT count(*) FROM matched) > 1\n)";
+        var matchObj = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, (c, i) => $"{(RepositoryOps.EscapeLiteral(c.sqlName))}, ${(condParamStart + i)}")));
+        return $"matched AS (\n  SELECT * FROM {(table)} WHERE {(matchWhere)}\n),\nguard AS (\n  SELECT public.pg_raise(\n    'ERR10',\n    {(RepositoryOps.EscapeLiteral($"{(op)}: identity match resolved to multiple rows"))},\n    jsonb_build_object(\n      'table', {(RepositoryOps.EscapeLiteral(table))},\n      'match', jsonb_build_object({(matchObj)})\n    )::text\n  ) AS _raised\n  WHERE (SELECT count(*) FROM matched) > 1\n)";
     }
 
     /// <summary>Converted from the reference method assertNoPartialIdentity — see the reference documentation in the source module.</summary>
@@ -930,7 +679,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method conflictErrCode — see the reference documentation in the source module.</summary>
     private string ConflictErrCode(global::System.Type entity, EntityPersistenceMeta meta, string deletedRef, string constraintRef)
     {
-        var rev = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity) != null ? $" WHEN {(constraintRef)} = {(EscapeLiteral($"{(meta.tableName)}_pair_uq_reversed"))} THEN 'ERR11'" : "";
+        var rev = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity) != null ? $" WHEN {(constraintRef)} = {(RepositoryOps.EscapeLiteral($"{(meta.tableName)}_pair_uq_reversed"))} THEN 'ERR11'" : "";
         return $"CASE{(rev)} WHEN {(deletedRef)} IS NULL THEN 'ERR04' ELSE 'ERR05' END";
     }
 
@@ -945,14 +694,14 @@ public sealed class Repository
         global::System.Collections.Generic.List<EqualityLiteralFrame> @out = [];
         foreach (var term in terms)
         {
-            var eq = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*=\\s*(true|false|-?\\d+(?:\\.\\d+)?|'(?:[^']|'')*')\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).exec(term);
-            var bare = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).exec(term);
-            var sqlName = (eq[1] ?? bare[1])?.ToLowerInvariant();
+            var eq = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*=\\s*(true|false|-?\\d+(?:\\.\\d+)?|'(?:[^']|'')*')\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(term);
+            var bare = new global::System.Text.RegularExpressions.Regex("^\\s*\\(?\\s*([a-z_][a-z0-9_]*)\\s*\\)?\\s*$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(term);
+            var sqlName = (eq.MatchGroup(1) ?? bare.MatchGroup(1))?.ToLowerInvariant();
             if (sqlName is null || meta.columns.MapGetOrNull(sqlName)! is null)
             {
                 return null;
             }
-            @out.Add(new EqualityLiteralFrame { sqlName = sqlName, literalSql = eq[2] ?? "true" });
+            @out.Add(new EqualityLiteralFrame { sqlName = sqlName, literalSql = eq.MatchGroup(2) ?? "true" });
         }
         return @out;
     }
@@ -960,7 +709,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method uniqueConflictPredicates — see the reference documentation in the source module.</summary>
     private global::System.Collections.Generic.List<ConflictPredicateFrame> UniqueConflictPredicates(global::System.Type entity, EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string> attemptedParam, global::System.Collections.Generic.List<string>? conflictKeys)
     {
-        var groups = this.uniqueConflictGroups(meta);
+        var groups = this.UniqueConflictGroups(meta);
         if (conflictKeys != null)
         {
             var wanted = new OrderedSet<string>();
@@ -973,24 +722,24 @@ public sealed class Repository
                 }
                 wanted.Add(sqlName);
             }
-            groups = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(groups, g => ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").Count == wanted.Count && global::System.Linq.Enumerable.All(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"), c => wanted.Contains(c.sqlName))));
+            groups = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(groups, g => g.cols.Count == wanted.Count && global::System.Linq.Enumerable.All(g.cols, c => wanted.Contains(c.sqlName))));
             if (groups.Count == 0)
             {
                 throw new ValidationError($"add: conflictKeys [{(global::System.String.Join(", ", conflictKeys))}] match no unique constraint on {(meta.entityClassName)}");
             }
         }
         global::System.Collections.Generic.List<ConflictPredicateFrame> predicates = [];
-        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => [spec.name, spec])));
+        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => new global::System.Collections.Generic.KeyValuePair<string, UniqueIndexSpec>(spec.name, spec))));
         foreach (var g in groups)
         {
-            var spec = specByName.MapGetOrNull(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("name"));
+            var spec = specByName.MapGetOrNull(g.name);
             var nullsNotDistinct = spec?.nullsNotDistinct is true;
             global::System.Collections.Generic.List<string> refs = [];
             global::System.Collections.Generic.List<KeyRefFrame> keyRefs = [];
             var bindable = true;
-            foreach (var c in ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"))
+            foreach (var c in g.cols)
             {
-                var @ref = attemptedParam.MapGetOrNull(c.propertyKey) ?? this.constantDefaultSql(c.defaultSql) ?? (c.defaultSql is not null ? null : "NULL");
+                var @ref = attemptedParam.MapGetOrNull(c.propertyKey) ?? this.ConstantDefaultSql(c.defaultSql) ?? (c.defaultSql is not null ? null : "NULL");
                 if (@ref is null)
                 {
                     bindable = false;
@@ -1001,12 +750,12 @@ public sealed class Repository
                     bindable = false;
                     break;
                 }
-                refs.Add(nullsNotDistinct ? $"t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)}" : $"t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)} AND {(@ref)} IS NOT NULL");
+                refs.Add(nullsNotDistinct ? $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)}" : $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)} AND {(@ref)} IS NOT NULL");
                 keyRefs.Add(new KeyRefFrame { sqlName = c.sqlName, @ref = @ref });
             }
             if (bindable && spec?.where != null)
             {
-                var terms = this.parseEqualityLiteralWhereTerms(spec.where, meta);
+                var terms = this.ParseEqualityLiteralWhereTerms(spec.where, meta);
                 if (terms == null)
                 {
                     bindable = false;
@@ -1015,36 +764,36 @@ public sealed class Repository
                 {
                     foreach (var term in terms)
                     {
-                        var col = meta.columns.MapGetOrNull(term.sqlName)!!;
-                        var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
+                        var col = meta.columns.MapGetOrNull(term.sqlName)!;
+                        var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
                         if (@ref is null)
                         {
                             bindable = false;
                             break;
                         }
-                        refs.Add($"({(@ref)}) = {(term.literalSql)} AND t.{(quoteIdent(term.sqlName))} = {(term.literalSql)}");
+                        refs.Add($"({(@ref)}) = {(term.literalSql)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(term.sqlName))} = {(term.literalSql)}");
                     }
                 }
             }
             if (bindable)
             {
-                predicates.Add(new ConflictPredicateFrame { name = ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("name"), sql = global::System.String.Join(" AND ", refs), keyRefs = keyRefs });
+                predicates.Add(new ConflictPredicateFrame { name = g.name, sql = global::System.String.Join(" AND ", refs), keyRefs = keyRefs });
             }
         }
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            global::System.Func<string, KeyRefFrame> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
+            global::System.Func<string, KeyRefFrame?> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
             var p = relRef(rel.parent_field);
             var c = relRef(rel.child_field);
             var t = rel.type_field != null ? relRef(rel.type_field) : null;
             if (p is not null && c is not null && (rel.type_field == null || t != null))
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
-                var typeClause = t is not null ? $" AND t.{(quoteIdent(t.sqlName))} IS NOT DISTINCT FROM {(t.@ref)}" : "";
-                global::System.Collections.Generic.List<KeyRefFrame> storedEnds = [new KeyRefFrame { sqlName = p.sqlName, @ref = $"t.{(quoteIdent(p.sqlName))}" }, new KeyRefFrame { sqlName = c.sqlName, @ref = $"t.{(quoteIdent(c.sqlName))}" }, .. t is not null ? [new KeyRefFrame { sqlName = t.sqlName, @ref = $"t.{(quoteIdent(t.sqlName))}" }] : []];
-                predicates.Add(new ConflictPredicateFrame { name = pairName, sql = $"t.{(quoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(p.@ref)} AND t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(c.@ref)}{(typeClause)}", keyRefs = storedEnds });
-                predicates.Add(new ConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(quoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(c.@ref)} AND t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(p.@ref)}{(typeClause)}", keyRefs = storedEnds });
+                var typeClause = t is not null ? $" AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(t.sqlName))} IS NOT DISTINCT FROM {(t.@ref)}" : "";
+                global::System.Collections.Generic.List<KeyRefFrame> storedEnds = [new KeyRefFrame { sqlName = p.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(p.sqlName))}" }, new KeyRefFrame { sqlName = c.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}" }, .. t is not null ? (global::System.Collections.Generic.List<KeyRefFrame>)[new KeyRefFrame { sqlName = t.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(t.sqlName))}" }] : []];
+                predicates.Add(new ConflictPredicateFrame { name = pairName, sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(p.@ref)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(c.@ref)}{(typeClause)}", keyRefs = storedEnds });
+                predicates.Add(new ConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(c.@ref)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(p.@ref)}{(typeClause)}", keyRefs = storedEnds });
             }
         }
         return predicates;
@@ -1053,7 +802,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method bulkConflictPredicates — see the reference documentation in the source module.</summary>
     private global::System.Collections.Generic.List<BulkConflictPredicateFrame> BulkConflictPredicates(global::System.Type entity, EntityPersistenceMeta meta, global::System.Collections.Generic.List<string> payloadProps, string tmpName, global::System.Collections.Generic.List<string>? conflictKeys)
     {
-        var groups = this.uniqueConflictGroups(meta);
+        var groups = this.UniqueConflictGroups(meta);
         if (conflictKeys != null)
         {
             var wanted = new OrderedSet<string>();
@@ -1066,7 +815,7 @@ public sealed class Repository
                 }
                 wanted.Add(sqlName);
             }
-            groups = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(groups, g => ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols").Count == wanted.Count && global::System.Linq.Enumerable.All(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"), c => wanted.Contains(c.sqlName))));
+            groups = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(groups, g => g.cols.Count == wanted.Count && global::System.Linq.Enumerable.All(g.cols, c => wanted.Contains(c.sqlName))));
             if (groups.Count == 0)
             {
                 throw new ValidationError($"addMany: conflictKeys [{(global::System.String.Join(", ", conflictKeys))}] match no unique constraint on {(meta.entityClassName)}");
@@ -1074,26 +823,26 @@ public sealed class Repository
         }
         var inPayload = new OrderedSet<string>(payloadProps);
         global::System.Collections.Generic.List<BulkConflictPredicateFrame> predicates = [];
-        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => [spec.name, spec])));
+        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => new global::System.Collections.Generic.KeyValuePair<string, UniqueIndexSpec>(spec.name, spec))));
         foreach (var g in groups)
         {
-            var spec = specByName.MapGetOrNull(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("name"));
+            var spec = specByName.MapGetOrNull(g.name);
             var nullsNotDistinct = spec?.nullsNotDistinct is true;
             global::System.Collections.Generic.List<string> refs = [];
             var bindable = true;
-            foreach (var c in ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"))
+            foreach (var c in g.cols)
             {
-                var @ref = inPayload.Contains(c.propertyKey) ? $"tmp.{(quoteIdent(c.sqlName))}" : this.constantDefaultSql(c.defaultSql) ?? (c.defaultSql is not null ? null : "NULL");
+                var @ref = inPayload.Contains(c.propertyKey) ? $"tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}" : this.ConstantDefaultSql(c.defaultSql) ?? (c.defaultSql is not null ? null : "NULL");
                 if (@ref is null || @ref == "NULL" && !nullsNotDistinct)
                 {
                     bindable = false;
                     break;
                 }
-                refs.Add(nullsNotDistinct ? $"t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)}" : $"t.{(quoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)} AND {(@ref)} IS NOT NULL");
+                refs.Add(nullsNotDistinct ? $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)}" : $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(@ref)} AND {(@ref)} IS NOT NULL");
             }
             if (bindable && spec?.where != null)
             {
-                var terms = this.parseEqualityLiteralWhereTerms(spec.where, meta);
+                var terms = this.ParseEqualityLiteralWhereTerms(spec.where, meta);
                 if (terms == null)
                 {
                     bindable = false;
@@ -1102,26 +851,26 @@ public sealed class Repository
                 {
                     foreach (var term in terms)
                     {
-                        var col = meta.columns.MapGetOrNull(term.sqlName)!!;
-                        var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(quoteIdent(col.sqlName))}" : this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
+                        var col = meta.columns.MapGetOrNull(term.sqlName)!;
+                        var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(col.sqlName))}" : this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
                         if (@ref is null)
                         {
                             bindable = false;
                             break;
                         }
-                        refs.Add($"({(@ref)}) = {(term.literalSql)} AND t.{(quoteIdent(term.sqlName))} = {(term.literalSql)}");
+                        refs.Add($"({(@ref)}) = {(term.literalSql)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(term.sqlName))} = {(term.literalSql)}");
                     }
                 }
             }
             if (bindable)
             {
-                predicates.Add(new BulkConflictPredicateFrame { name = ((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("name"), sql = global::System.String.Join(" AND ", refs), keys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(((global::PrimeBrick.Core.ExtJsonObject)g).GetOrNull("cols"), c => c.sqlName)) });
+                predicates.Add(new BulkConflictPredicateFrame { name = g.name, sql = global::System.String.Join(" AND ", refs), keys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(g.cols, c => c.sqlName)) });
             }
         }
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            global::System.Func<string, string> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(quoteIdent(col.sqlName))}" : this.constantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
+            global::System.Func<string, string?> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(col.sqlName))}" : this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
             var pCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.parent_field);
             var cCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.child_field);
             var tCol = rel.type_field != null ? global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.type_field) : null;
@@ -1131,25 +880,318 @@ public sealed class Repository
             if (pCol is not null && cCol is not null && pRef is not null && cRef is not null && (rel.type_field == null || tCol is not null && tRef is not null))
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
-                var typeClause = tCol is not null && tRef is not null ? $" AND t.{(quoteIdent(tCol.sqlName))} IS NOT DISTINCT FROM {(tRef)}" : "";
-                global::System.Collections.Generic.List<string> pairKeys = [pCol.sqlName, cCol.sqlName, .. tCol is not null ? [tCol.sqlName] : []];
-                predicates.Add(new BulkConflictPredicateFrame { name = pairName, sql = $"t.{(quoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(pRef)} AND t.{(quoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(cRef)}{(typeClause)}", keys = pairKeys });
-                predicates.Add(new BulkConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(quoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(cRef)} AND t.{(quoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(pRef)}{(typeClause)}", keys = pairKeys });
+                var typeClause = tCol is not null && tRef is not null ? $" AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tCol.sqlName))} IS NOT DISTINCT FROM {(tRef)}" : "";
+                global::System.Collections.Generic.List<string> pairKeys = [pCol.sqlName, cCol.sqlName, .. tCol is not null ? (global::System.Collections.Generic.List<string>)[tCol.sqlName] : []];
+                predicates.Add(new BulkConflictPredicateFrame { name = pairName, sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(pRef)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(cRef)}{(typeClause)}", keys = pairKeys });
+                predicates.Add(new BulkConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(cRef)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(pRef)}{(typeClause)}", keys = pairKeys });
             }
         }
         return predicates;
     }
 
+    /// <summary>Converted from the reference method extractExpectedVersions — see the reference documentation in the source module.</summary>
+    private ExtractExpectedVersionsFrame ExtractExpectedVersions(EntityPersistenceMeta meta, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, string matchProp, string op)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.extractExpectedVersions — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method bulkStaleDiagnoseSql — see the reference documentation in the source module.</summary>
+    private string BulkStaleDiagnoseSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols, string tmpName, string versionColSqlName, string op)
+    {
+        var pk = RepositoryOps.FindPkColumn(meta);
+        var joinPred = this.BulkJoinPredicate("t", "tmp", matchCols);
+        var v = global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionColSqlName);
+        var pkSql = pk is not null ? global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(pk.sqlName) : global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(matchCols[0].sqlName);
+        var probeCols = matchCols.Count > 1 ? matchCols : [];
+        var probeSelects = global::System.String.Join(",\n         ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(probeCols, (c, i) => $"EXISTS(SELECT 1 FROM {(table)} p{(i)} WHERE p{(i)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} = tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}) AS s_seen_{(i)}")));
+        var anySeen = global::System.String.Join(" OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(probeCols, (_, i) => $"s_seen_{(i)}")));
+        var inputCols = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => $"'{(c.sqlName)}', tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}")));
+        var perRowCode = probeCols.Count != 0 ? $"CASE WHEN s_vanished AND ({(anySeen)}) THEN 'ERR10' WHEN s_vanished THEN 'ERR03' ELSE 'ERR01' END" : "CASE WHEN s_vanished THEN 'ERR03' ELSE 'ERR01' END";
+        var batchCode = probeCols.Count != 0 ? $"CASE WHEN bool_or(s_vanished AND ({(anySeen)})) THEN 'ERR10' WHEN bool_and(s_vanished) THEN 'ERR03' ELSE 'ERR01' END" : "CASE WHEN bool_and(s_vanished) THEN 'ERR03' ELSE 'ERR01' END";
+        return $"WITH st AS (\n  SELECT tmp.row_ix AS s_ix, jsonb_build_object({(inputCols)}) AS s_match,\n         t.{(pkSql)} AS s_pk,\n         t.{(v)} AS s_actual, tmp.expected_version AS s_expected,\n         (t.{(pkSql)} IS NULL) AS s_vanished{(!global::System.String.IsNullOrEmpty(probeSelects) ? ",\n         " + probeSelects : "")}\n  FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp\n  LEFT JOIN {(table)} t ON {(joinPred)}\n  WHERE t.{(pkSql)} IS NULL OR t.{(v)} IS DISTINCT FROM tmp.expected_version\n),\nagg AS (SELECT count(*) AS n, {(batchCode)} AS code FROM st),\ndet AS (\n  SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) AS rows\n  FROM (\n    SELECT s_ix AS row_ix, s_pk AS pk, s_match AS match,\n           s_expected AS expected_version, s_actual AS actual_version,\n           s_vanished AS vanished,\n           {(perRowCode)} AS code\n    FROM st ORDER BY s_ix LIMIT 10\n  ) x\n)\nSELECT public.pg_raise(\n  agg.code,\n  {(RepositoryOps.EscapeLiteral($"{(op)}: stale or missing rows on {(meta.entityClassName)}"))},\n  jsonb_build_object(\n    'entity', {(RepositoryOps.EscapeLiteral(meta.entityClassName))},\n    'table', {(RepositoryOps.EscapeLiteral($"{(meta.tableSchema)}.{(meta.tableName)}"))},\n    'stale', agg.n,\n    'rows', det.rows\n  )::text\n)\nFROM agg, det\nWHERE agg.n > 0";
+    }
+
+    /// <summary>Converted from the reference method bulkWriteOnceDiagnoseSql — see the reference documentation in the source module.</summary>
+    private string BulkWriteOnceDiagnoseSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols, string tmpName, global::System.Collections.Generic.List<string> writeOnceSqlNames, string op)
+    {
+        var joinPred = this.BulkJoinPredicate("t", "tmp", matchCols);
+        var inputCols = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => $"'{(c.sqlName)}', tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}")));
+        var frozenCheck = global::System.String.Join(" OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(writeOnceSqlNames, w => $"NULLIF(t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(w))}::text, '') IS NOT NULL")));
+        var frozenList = global::System.String.Join(" || ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(writeOnceSqlNames, w => $"(CASE WHEN NULLIF(t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(w))}::text, '') IS NOT NULL THEN jsonb_build_array('{(w)}') ELSE '[]'::jsonb END)")));
+        return $"WITH fr AS (\n  SELECT tmp.row_ix AS s_ix, jsonb_build_object({(inputCols)}) AS s_match,\n         ({(frozenList)}) AS s_frozen\n  FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp\n  JOIN {(table)} t ON {(joinPred)}\n  WHERE {(frozenCheck)}\n),\nagg AS (SELECT count(*) AS n FROM fr),\ndet AS (\n  SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) AS rows\n  FROM (\n    SELECT s_ix AS row_ix, s_match AS match, s_frozen AS frozen_columns\n    FROM fr ORDER BY s_ix LIMIT 10\n  ) x\n)\nSELECT public.pg_raise(\n  'ERR12',\n  {(RepositoryOps.EscapeLiteral($"{(op)}: write-once freeze violation on {(meta.entityClassName)}"))},\n  jsonb_build_object(\n    'entity', {(RepositoryOps.EscapeLiteral(meta.entityClassName))},\n    'table', {(RepositoryOps.EscapeLiteral($"{(meta.tableSchema)}.{(meta.tableName)}"))},\n    'frozen', agg.n,\n    'rows', det.rows\n  )::text\n)\nFROM agg, det\nWHERE agg.n > 0";
+    }
+
     /// <summary>Converted from the reference method getClient — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<PoolClient> GetClient()
     {
-        if (this.poolBound())
-        {
-            return await this.db.connect();
-        }
-        var client = this.db;
-        return Object.assign(client, new global::PrimeBrick.Core.ExtJsonObject { ["release"] = () => { } });
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.getClient — method body conversion pending");
     }
+
+}
+
+/// <summary>
+/// Raw SQL projection — pattern still text, bigint possibly un-parsed.
+/// </summary>
+public sealed class SequenceRowSpecRaw
+{
+
+    /// <summary>Wire field uuid.</summary>
+
+    public string uuid = null!;
+
+    /// <summary>Wire field name.</summary>
+
+    public string name = null!;
+
+    /// <summary>Wire field step.</summary>
+
+    public global::System.Numerics.BigInteger step;
+
+    /// <summary>Wire field start.</summary>
+
+    public global::System.Numerics.BigInteger start;
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field sez.</summary>
+
+    public string? sez;
+
+    /// <summary>Wire field sez2.</summary>
+
+    public string? sez2;
+
+    /// <summary>Wire field sez3.</summary>
+
+    public string? sez3;
+
+    /// <summary>Wire field binding_key.</summary>
+
+    public string? binding_key;
+
+    /// <summary>Wire field default_from.</summary>
+
+    public global::System.DateTimeOffset? default_from;
+
+    /// <summary>Wire field pattern.</summary>
+
+    public string pattern = null!;
+
+}
+
+/// <summary>
+/// Resolve which column to use as the WHERE left operand for BULK write ops
+/// (single-column selector — the multi-identity design is single-row only).
+/// matchBy may arrive as a string or 1-element array (shared option type);
+/// arrays with &gt;1 props are rejected — bulk composite match is not
+/// implemented (ERR09).
+/// </summary>
+public sealed class MatchCondition
+{
+
+    /// <summary>Wire field propertyKey.</summary>
+
+    public string propertyKey = null!;
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
+
+    /// <summary>Wire field value.</summary>
+
+    public object? value;
+
+    /// <summary>Wire field hints.</summary>
+
+    public ColumnPgPersistenceHints hints = null!;
+
+}
+
+/// <summary>
+/// Resolved sequence-row spec — identity + parsed pattern + bigint
+/// counters + row-owned sez defaults + the series columns the binding
+/// resolution reads. `pattern` arrives as text, exits parsed.
+/// </summary>
+public sealed class SequenceRowSpec
+{
+
+    /// <summary>Wire field uuid.</summary>
+
+    public string uuid = null!;
+
+    /// <summary>Wire field name.</summary>
+
+    public string name = null!;
+
+    /// <summary>Wire field pattern.</summary>
+
+    public global::PrimeBrick.Core.SequencePattern pattern = null!;
+
+    /// <summary>Wire field step.</summary>
+
+    public global::System.Numerics.BigInteger step;
+
+    /// <summary>Wire field start.</summary>
+
+    public global::System.Numerics.BigInteger start;
+
+    /// <summary>Wire field tz.</summary>
+
+    public string? tz;
+
+    /// <summary>Wire field sez.</summary>
+
+    public string? sez;
+
+    /// <summary>Wire field sez2.</summary>
+
+    public string? sez2;
+
+    /// <summary>Wire field sez3.</summary>
+
+    public string? sez3;
+
+    /// <summary>Wire field binding_key.</summary>
+
+    public string? binding_key;
+
+    /// <summary>Wire field default_from.</summary>
+
+    public global::System.DateTimeOffset? default_from;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class EntityUpdatedAtMetaFrame
+{
+
+    /// <summary>Wire field columns.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, EntityUpdatedAtMetaColumnsFrame> columns = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class EntityUpdatedAtMetaColumnsFrame
+{
+
+    /// <summary>Wire field auditableType.</summary>
+
+    public object? auditableType;
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class EmitEntityEventEvtFrame
+{
+
+    /// <summary>Wire field action.</summary>
+
+    public string action = null!;
+
+    /// <summary>Wire field uuid.</summary>
+
+    public string uuid = null!;
+
+    /// <summary>Wire field version.</summary>
+
+    public global::System.Numerics.BigInteger? version;
+
+    /// <summary>Wire field before.</summary>
+
+    public global::PrimeBrick.Core.ExtJsonObject? before;
+
+    /// <summary>Wire field after.</summary>
+
+    public global::PrimeBrick.Core.ExtJsonObject? after;
+
+    /// <summary>Wire field delta.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, AuditParamsDeltaFrame>? delta;
+
+    /// <summary>Wire field entities.</summary>
+
+    public object? entities;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class BulkBeginFrame
+{
+
+    /// <summary>Wire field client.</summary>
+
+    public PoolClient client = null!;
+
+    /// <summary>Wire field deadline.</summary>
+
+    public double? deadline;
+
+    /// <summary>Wire field owned.</summary>
+
+    public bool owned;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class ObliviateRowsTargetsFrame
+{
+
+    /// <summary>Wire field entityClass.</summary>
+
+    public global::System.Type entityClass = null!;
+
+    /// <summary>Wire field uuid.</summary>
+
+    public string uuid = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class UniqueConflictGroupsFrame
+{
+
+    /// <summary>Wire field name.</summary>
+
+    public string name = null!;
+
+    /// <summary>Wire field cols.</summary>
+
+    public global::System.Collections.Generic.List<EntityPersistenceColumnMeta> cols = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class BulkJoinPredicateMatchColsFrame
+{
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class ExtractExpectedVersionsFrame
+{
+
+    /// <summary>Wire field guard.</summary>
+
+    public bool guard;
+
+    /// <summary>Wire field versionColSqlName.</summary>
+
+    public string versionColSqlName = null!;
+
+    /// <summary>Wire field versions.</summary>
+
+    public global::System.Collections.Generic.List<double> versions = null!;
 
 }
 
@@ -1163,12 +1205,12 @@ public static partial class RepositoryOps
     /// values cannot cross JSON.stringify (throws) or the event wire, so they
     /// degrade to Number the same way the audit hardDelete delta does.
     /// </summary>
-    public static global::System.Collections.Generic.Dictionary<string, object?> EventSafeRecord(global::System.Collections.Generic.Dictionary<string, object?> record)
+    public static global::PrimeBrick.Core.ExtJsonObject EventSafeRecord(global::PrimeBrick.Core.ExtJsonObject record)
     {
-        global::PrimeBrick.Core.ExtJsonObject @out = new global::System.Collections.Generic.Dictionary<string, object?>();
+        global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in record)
         {
-            @out[k] = v is global::System.Numerics.BigInteger ? (double)v : v;
+            @out[k] = v is global::System.Numerics.BigInteger ? (double)(global::System.Numerics.BigInteger)v! : v;
         }
         return @out;
     }
@@ -1176,7 +1218,7 @@ public static partial class RepositoryOps
     /// <summary>
     /// Runtime check: does this entity metadata have auditable columns?
     /// </summary>
-    public static bool IsAuditableEntity(ReturnType<object?> meta)
+    public static bool IsAuditableEntity(EntityPersistenceMeta meta)
     {
         return meta.isAuditable is true || global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isAuditable is true);
     }
@@ -1187,34 +1229,34 @@ public static partial class RepositoryOps
     public static ReturningClauseFrame BuildReturningClause(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null)
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
-        var pk = FindPkColumn(meta);
+        var pk = RepositoryOps.FindPkColumn(meta);
         global::System.Collections.Generic.List<string> projections = [];
         global::System.Collections.Generic.List<string> visibleKeys = [];
         var emittedSqlNames = new OrderedSet<string>();
         var rowKeyToSqlName = new global::System.Collections.Generic.Dictionary<string, string>();
-        global::System.Action<string, string, bool> emit = (sqlName, alias, visible) => { projections.Add($"{(quoteIdent(sqlName))} AS {(quoteIdent(alias))}"); rowKeyToSqlName[alias] = sqlName; if (visible) { visibleKeys.Add(alias); } emittedSqlNames.Add(sqlName);};
+        global::System.Action<string, string, bool> emit = (sqlName, alias, visible) => { projections.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(sqlName))} AS {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(alias))}"); rowKeyToSqlName[alias] = sqlName; if (visible) { visibleKeys.Add(alias); } emittedSqlNames.Add(sqlName);};
         if (fields is not null && fields.Count > 0)
         {
             foreach (var f in fields)
             {
                 if (f.kind == "expr")
                 {
-                    projections.Add($"{(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("expr"))} AS {(quoteIdent(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias")))}");
-                    rowKeyToSqlName[((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias")] = ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias");
-                    visibleKeys.Add(((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias"));
+                    projections.Add($"{(f.expr!)} AS {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(f.alias!))}");
+                    rowKeyToSqlName[f.alias!] = f.alias!;
+                    visibleKeys.Add(f.alias!);
                 }
                 else
                 {
-                    if (((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").entity != entity)
+                    if (f.field!.entity != entity)
                     {
                         throw new ValidationError("returning: field projections must target the base entity — RETURNING cannot reference joined tables");
                     }
-                    var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("field").key);
-                    emit(sqlName, ((global::PrimeBrick.Core.ExtJsonObject)f).GetOrNull("alias") ?? sqlName, true);
+                    var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, f.field!.key);
+                    emit(sqlName, f.alias! ?? sqlName, true);
                 }
             }
             var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
-            foreach (var sqlName in [pk?.sqlName, "uuid", versionCol?.sqlName])
+            foreach (var sqlName in new string?[] { pk?.sqlName, "uuid", versionCol?.sqlName })
             {
                 if (sqlName is not null && meta.columns.MapGetOrNull(sqlName)! is not null && !emittedSqlNames.Contains(sqlName))
                 {
@@ -1224,7 +1266,7 @@ public static partial class RepositoryOps
         }
         else
         {
-            var stripPk = pk != null && HasSurrogateId(meta);
+            var stripPk = pk != null && RepositoryOps.HasSurrogateId(meta);
             foreach (var c in global::PrimeBrick.Dal.Pg.EntityDecorators.PhysicalBaseColumns(meta))
             {
                 if (c.writeMode == "only")
@@ -1241,9 +1283,9 @@ public static partial class RepositoryOps
     /// <summary>
     /// Strip internal bookkeeping keys — the result carries exactly the projected keys.
     /// </summary>
-    public static object? PickReturningRow(global::System.Collections.Generic.Dictionary<string, object?> raw, global::System.Collections.Generic.List<string> visibleKeys)
+    public static object? PickReturningRow(global::PrimeBrick.Core.ExtJsonObject raw, global::System.Collections.Generic.List<string> visibleKeys)
     {
-        global::PrimeBrick.Core.ExtJsonObject @out = new global::System.Collections.Generic.Dictionary<string, object?>();
+        global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var k in visibleKeys)
         {
             @out[k] = raw[k];
@@ -1259,15 +1301,15 @@ public static partial class RepositoryOps
     /// lies at runtime. Hydration resolves aliases through the RETURNING map
     /// and is idempotent — driver-native types pass through unchanged.
     /// </summary>
-    public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningRowFrame ret, global::System.Collections.Generic.Dictionary<string, object?> raw)
+    public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningRowFrame ret, global::PrimeBrick.Core.ExtJsonObject raw)
     {
-        return PickReturningRow(hydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
+        return RepositoryOps.PickReturningRow(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
     }
 
-    private static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(ReturnType<object?> meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
+    internal static global::System.Collections.Generic.List<SqlLiteralPair> ResolveReasonSets(EntityPersistenceMeta meta, global::System.Collections.Generic.Dictionary<string, string?>? reasons)
     {
         global::System.Collections.Generic.List<SqlLiteralPair> @out = [];
-        foreach (var (field, value) in reasons ?? new global::PrimeBrick.Core.ExtJsonObject {  })
+        foreach (var (field, value) in reasons ?? new global::System.Collections.Generic.Dictionary<string, string?>())
         {
             var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.reasonOf == field);
             if (col is null)
@@ -1288,12 +1330,12 @@ public static partial class RepositoryOps
         return @out;
     }
 
-    private static string EscapeLiteral(string value)
+    internal static string EscapeLiteral(string value)
     {
         return $"'{(value.Replace("'", "''"))}'";
     }
 
-    private static SqlColumnRef? FindPkColumn(ReturnType<object?> meta)
+    internal static SqlColumnRef? FindPkColumn(EntityPersistenceMeta meta)
     {
         var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.isKey);
         if (col is null)
@@ -1303,36 +1345,59 @@ public static partial class RepositoryOps
         return new SqlColumnRef { sqlName = col.sqlName, propertyKey = col.propertyKey };
     }
 
-    private static bool HasSurrogateId(ReturnType<object?> meta)
+    internal static bool HasSurrogateId(EntityPersistenceMeta meta)
     {
         return meta.columns.MapGetOrNull((string)"id"!)! != null;
     }
 
-    private static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::System.Collections.Generic.Dictionary<string, object?>?> records)
+    internal static void AssertUuidV7Value(string entityName, string propertyKey, object? value)
+    {
+        if (!global::PrimeBrick.Dal.Pg.Uuid.IsUuidV7(value))
+        {
+            throw new ValidationError($"{(entityName)}: '{(propertyKey)}' must be a uuid v7 value, got {(global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!)}");
+        }
+    }
+
+    internal static global::System.Numerics.BigInteger? AuditEntityId(global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject?> records)
     {
         foreach (var r in records)
         {
-            var v = r["id"];
+            var v = r?["id"];
             if (v != null && v != null)
             {
-                return v;
+                return (global::System.Numerics.BigInteger)v;
             }
         }
         return null;
     }
 
-    private static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string alias)
+    internal static global::System.DateTimeOffset? EntityUpdatedAt(EntityUpdatedAtMetaFrame meta, global::PrimeBrick.Core.ExtJsonObject? returningRecord)
+    {
+        if (returningRecord is null)
+        {
+            return null;
+        }
+        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType is AuditableFieldType.UPDATED_AT);
+        if (col is null)
+        {
+            return null;
+        }
+        var v = returningRecord[col.sqlName];
+        return v is global::System.DateTimeOffset ? (global::System.DateTimeOffset)v! : null;
+    }
+
+    internal static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string? alias)
     {
         var p = alias is not null ? $"{(alias)}." : "";
-        return global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(p)}{(quoteIdent(c.sqlName))} = ${(paramStart + i)}")));
+        return global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(p)}{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} = ${(paramStart + i)}")));
     }
 
-    private static string IdentitySelfExclusion(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string alias)
+    internal static string IdentitySelfExclusion(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string alias)
     {
-        return global::System.String.Join(" OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(alias)}.{(quoteIdent(c.sqlName))} IS DISTINCT FROM ${(paramStart + i)}")));
+        return global::System.String.Join(" OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(alias)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS DISTINCT FROM ${(paramStart + i)}")));
     }
 
-    private static SqlColumnRef? FindVersionColumn(ReturnType<object?> meta)
+    internal static SqlColumnRef? FindVersionColumn(EntityPersistenceMeta meta)
     {
         var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
         if (col is null)
@@ -1342,7 +1407,7 @@ public static partial class RepositoryOps
         return new SqlColumnRef { sqlName = col.sqlName, propertyKey = col.propertyKey };
     }
 
-    private static VersionExtractionFrame? ExtractVersion(global::PrimeBrick.Core.ExtJsonObject payload, SqlColumnRef? versionCol, string entityClassName)
+    internal static VersionExtractionFrame? ExtractVersion(global::PrimeBrick.Core.ExtJsonObject payload, SqlColumnRef? versionCol, string entityClassName)
     {
         if (versionCol is null)
         {
@@ -1355,43 +1420,20 @@ public static partial class RepositoryOps
         }
         var remainingPayload = new global::System.Collections.Generic.Dictionary<string, object?>(payload);
         remainingPayload.Remove(versionCol.propertyKey);
-        return new VersionExtractionFrame { expectedVersion = versionValue, remainingPayload = remainingPayload };
+        return new VersionExtractionFrame { expectedVersion = (global::System.Numerics.BigInteger)versionValue, remainingPayload = remainingPayload };
     }
 
-    private static async global::System.Threading.Tasks.Task DisambiguateZeroRows(Queryable db, string table, global::System.Collections.Generic.List<MatchCondition> conditions, string entityClassName, global::System.Numerics.BigInteger expectedVersion, string versionColSqlName)
+    internal static void AssertWriteActor(EntityPersistenceMeta meta, object? actor)
     {
-        var condSql = global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(quoteIdent(c.sqlName))} = ${(i + 1)}")));
-        var condParams = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, c => jsValueToPgParam(c.value, c.hints)));
-        var checkSql = $"SELECT 1 FROM {(table)} WHERE {(condSql)} LIMIT 1";
-        var checkResult = await db.query(checkSql, condParams);
-        if (checkResult.rowCount == 0)
-        {
-            foreach (var c in conditions)
-            {
-                var partial = await db.query($"SELECT 1 FROM {(table)} WHERE {(quoteIdent(c.sqlName))} = $1 LIMIT 1", [jsValueToPgParam(c.value, c.hints)]);
-                if ((partial.rowCount ?? 0) > 0)
-                {
-                    throw new IdentityConflictError($"Entity {(entityClassName)}: identity mismatch — a row exists for {(c.sqlName)} but the supplied identity fields do not converge on it.");
-                }
-            }
-            throw new RecordVanishedError($"Entity {(entityClassName)}: record vanished — the row was deleted by another writer between read and write.");
-        }
-        var raiseSql = $"DO $$ BEGIN RAISE EXCEPTION 'Optimistic Concurrency Violation' USING ERRCODE = 'ERR01', DETAIL = 'The record exists but the provided version ({(expectedVersion)}) does not match the current version of {(entityClassName)}.'; END $$;";
-        await db.query(raiseSql);
-        throw new global::System.Exception($"Entity {(entityClassName)}: disambiguation failed to raise ERR01");
-    }
-
-    private static void AssertWriteActor(ReturnType<object?> meta, object? actor)
-    {
-        if (IsAuditableEntity(meta) && actor == null)
+        if (RepositoryOps.IsAuditableEntity(meta) && actor == null)
         {
             throw new ValidationError($"Write on auditable entity {(meta.entityClassName)} requires options.actor — audit columns cannot be stamped without it");
         }
     }
 
-    private static global::PrimeBrick.Core.ExtJsonObject RemapReturningRow(global::PrimeBrick.Core.ExtJsonObject raw, global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName)
+    internal static global::PrimeBrick.Core.ExtJsonObject RemapReturningRow(global::PrimeBrick.Core.ExtJsonObject raw, global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName)
     {
-        global::PrimeBrick.Core.ExtJsonObject @out = new global::System.Collections.Generic.Dictionary<string, object?>();
+        global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
         foreach (var (k, v) in raw)
         {
             @out[rowKeyToSqlName.MapGetOrNull(k) ?? k] = v;
@@ -1399,34 +1441,13 @@ public static partial class RepositoryOps
         return @out;
     }
 
-    private static int AutoBatchSize(int columnCount)
+    internal static int AutoBatchSize(int columnCount)
     {
         if (columnCount <= 0)
         {
             return 1000;
         }
-        return Math.min(1000, Math.floor(65535 / columnCount));
+        return global::System.Math.Min(1000, 65535 / columnCount);
     }
 
-    private sealed class MatchCondition
-    {
-        public string propertyKey;
-        public string sqlName;
-        public object? value;
-        public object? hints;
-    }
-    private sealed class SequenceRowSpec
-    {
-        public string uuid;
-        public string name;
-        public object? pattern;
-        public object? step;
-        public object? start;
-        public object? tz = "";
-        public object? sez = "";
-        public object? sez2 = "";
-        public object? sez3 = "";
-        public object? binding_key = "";
-        public object? default_from = "";
-    }
 }

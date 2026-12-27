@@ -10,13 +10,13 @@ namespace PrimeBrick.Dal.Pg;
 /// <summary>JS object-spread merge semantics over record frames — later operands override, insertion positions hold (copy + in-place index assignment).</summary>
 public static class Spread
 {
-    /// <summary>Merge two record frames — the exact {...a, ...b} mirror.</summary>
-    public static global::System.Collections.Generic.Dictionary<string, object?> Merge(
-        global::System.Collections.Generic.Dictionary<string, object?> first,
-        global::System.Collections.Generic.Dictionary<string, object?> second)
+    /// <summary>Merge two record frames — the exact {...a, ...b} mirror. Generic in the value type: statically typed string-dictionaries merge string-valued (the data-object-const partitions family), the tree-domain callers unify object? exactly like before. Null operands mirror the JS spread-of-undefined no-op exactly.</summary>
+    public static global::System.Collections.Generic.Dictionary<string, V> Merge<V>(
+        global::System.Collections.Generic.Dictionary<string, V>? first,
+        global::System.Collections.Generic.Dictionary<string, V>? second)
     {
-        var merged = new global::System.Collections.Generic.Dictionary<string, object?>(first);
-        foreach (var kv in second) merged[kv.Key] = kv.Value;
+        var merged = first is null ? new global::System.Collections.Generic.Dictionary<string, V>() : new global::System.Collections.Generic.Dictionary<string, V>(first);
+        if (second is not null) foreach (var kv in second) merged[kv.Key] = kv.Value;
         return merged;
     }
 
@@ -50,9 +50,9 @@ public static class Spread
 /// <summary>Missing-key-tolerant dictionary access — the JS Map.get/undefined collapse mirror.</summary>
 public static class MapAccess
 {
-    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror.</summary>
-    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key) where K : notnull
-        => map.TryGetValue(key, out var v) ? v : default;
+    /// <summary>Get the value or null/default when the key is absent — the exact Map.get mirror. The receiver itself is null-tolerant: a null map mirrors the undefined receiver of the reference's ?. chains — absence propagates as absence, never a throw.</summary>
+    public static V? MapGetOrNull<K, V>(this global::System.Collections.Generic.Dictionary<K, V>? map, K key) where K : notnull
+        => map is not null && map.TryGetValue(key, out var v) ? v : default;
     /// <summary>Set and return the map — the exact JS Map.set chain mirror (set returns the map for chaining; the C# indexer assignment yields the value, never the receiver).</summary>
     public static global::System.Collections.Generic.Dictionary<K, V> MapSetChain<K, V>(this global::System.Collections.Generic.Dictionary<K, V> map, K key, V value) where K : notnull
     {
@@ -69,6 +69,26 @@ public static class ListChain
     {
         list.Sort(comparison);
         return list;
+    }
+}
+
+/// <summary>Regex exec mirror — JS exec semantics: null on no-match, never an unsuccessful-Match object (the unsuccessful Match would flow through the reference's null checks as a truthy value, silently inverting every no-match path).</summary>
+public static class RegexExec
+{
+    /// <summary>exec mirror — the match on success, null on no-match exactly like JavaScript.</summary>
+    public static global::System.Text.RegularExpressions.Match? Exec(this global::System.Text.RegularExpressions.Regex re, string input)
+    {
+        var m = re.Match(input);
+        return m.Success ? m : null;
+    }
+
+    /// <summary>match-indexer mirror — JS match[n] capture-group access. Exact participation semantics: null match, out-of-range index, or a NONPARTICIPATING group yield null (JS undefined — the ?? fall-through trigger); bare Groups[n].Value would yield empty-string for nonparticipating groups and never fall through — the measured silent behavioral lie. A participating empty capture yields empty-string exactly like JS.</summary>
+    public static string? MatchGroup(this global::System.Text.RegularExpressions.Match? m, int n)
+    {
+        if (m is null) return null;
+        if (n < 0 || n >= m.Groups.Count) return null;
+        var g = m.Groups[n];
+        return g.Success ? g.Value : null;
     }
 }
 
@@ -268,15 +288,15 @@ public sealed class VectorSearchOptions<TEntity> where TEntity : notnull
 
     /// <summary>Wire field lexical.</summary>
 
-    public object? lexical;
+    public VectorSearchOptionsLexicalFrame? lexical;
 
     /// <summary>Wire field keywordBoost.</summary>
 
-    public object? keywordBoost;
+    public VectorSearchOptionsKeywordBoostFrame? keywordBoost;
 
     /// <summary>Wire field scoreAdjust.</summary>
 
-    public object? scoreAdjust;
+    public VectorSearchOptionsScoreAdjustFrame? scoreAdjust;
 
     /// <summary>Wire field _entityBrand.</summary>
 
@@ -504,11 +524,87 @@ public sealed class AuditParams
 
     /// <summary>Wire field delta.</summary>
 
-    public global::System.Collections.Generic.Dictionary<string, object?> delta = null!;
+    public global::System.Collections.Generic.Dictionary<string, AuditParamsDeltaFrame> delta = null!;
 
     /// <summary>Wire field entity_updated_at.</summary>
 
     public global::System.DateTimeOffset? entity_updated_at;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class VectorSearchOptionsLexicalFrame
+{
+
+    /// <summary>Wire field field.</summary>
+
+    public FieldRef<object?, string> field = null!;
+
+    /// <summary>Wire field query.</summary>
+
+    public string query = null!;
+
+    /// <summary>Wire field config.</summary>
+
+    public string? config;
+
+    /// <summary>Wire field boost.</summary>
+
+    public int? boost;
+
+    /// <summary>Wire field minScore.</summary>
+
+    public int? minScore;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class VectorSearchOptionsKeywordBoostFrame
+{
+
+    /// <summary>Wire field terms.</summary>
+
+    public global::System.Collections.Generic.List<string> terms = null!;
+
+    /// <summary>Wire field fields.</summary>
+
+    public global::System.Collections.Generic.List<FieldRef<object?, string>> fields = null!;
+
+    /// <summary>Wire field boost.</summary>
+
+    public int? boost;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class VectorSearchOptionsScoreAdjustFrame
+{
+
+    /// <summary>Wire field expr.</summary>
+
+    public string expr = null!;
+
+    /// <summary>Wire field map.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, double> map = null!;
+
+    /// <summary>Wire field fallback.</summary>
+
+    public int? fallback;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class AuditParamsDeltaFrame
+{
+
+    /// <summary>Wire field old.</summary>
+
+    public object? old;
+
+    /// <summary>Wire field new.</summary>
+
+    public object? @new;
 
 }
 

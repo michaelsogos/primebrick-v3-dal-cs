@@ -719,7 +719,7 @@ public sealed class EntityPersistenceMeta
 
     /// <summary>Wire field reasonCompanionOf.</summary>
 
-    public object? reasonCompanionOf;
+    public ReasonCompanionOfFrame? reasonCompanionOf;
 
     /// <summary>Wire field reasonVocabularyOf.</summary>
 
@@ -774,903 +774,6 @@ public sealed class EntityPersistenceMeta
     public global::System.Collections.Generic.List<ForeignKeyDeclFrame>? foreignKeys;
 
 }
-
-/// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
-public static partial class EntityDecorators
-{
-    private static readonly OrderedSet<string> WhereKeywords = new OrderedSet<string>(new string[] { "and", "or", "not", "is", "null", "true", "false", "in", "exists", "between", "like", "ilike", "similar", "to", "case", "when", "then", "else", "end", "distinct", "all", "any", "some", "array", "now", "current_setting", "current_date", "current_timestamp", "coalesce", "nullif", "cast", "count", "lower", "upper", "length" });
-    private static readonly global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta> Meta = new global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta>();
-
-    /// <summary>
-    /// Registers every implicit column + `design:type` / nullability when not already set by decorators.
-    /// </summary>
-    public static void SyncImplicitEntityColumns(global::System.Type ctor)
-    {
-        var m = Meta.MapGetOrNull(ctor);
-        if (m?.tableName is null)
-        {
-            return;
-        }
-        var discovered = DiscoverInstancePropertyKeys(ctor);
-        var decorated = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(m.columns.Keys, k => k));
-        global::System.Collections.Generic.List<string> keys = [.. new OrderedSet<string>([.. discovered, .. decorated])];
-        foreach (var name in keys)
-        {
-            var key = name;
-            var metaKey = name;
-            if (m.notColumnKeys.Contains(key))
-            {
-                continue;
-            }
-            if (HasInheritedColumnRegistration(ctor, key))
-            {
-                continue;
-            }
-            if (HasInheritedCalculatedRegistration(ctor, key))
-            {
-                continue;
-            }
-            TouchColumn(ctor, key);
-        }
-    }
-
-    /// <summary>
-    /// Deterministic uuid for a self-materialized sequence row — the bound
-    /// name is sha256'd under a fixed namespace and the digest is formatted
-    /// as a uuid (v5-style version/variant bits; NOT RFC 4122 — a private
-    /// deterministic scheme). Any replica derives the same uuid from the
-    /// same seed, so `INSERT … ON CONFLICT ("uuid") DO NOTHING` is
-    /// idempotent without a second functional key. The sequence `name`
-    /// stays display-only.
-    /// </summary>
-    public static string SequenceBoundUuid(string seed)
-    {
-        var h = new global::PrimeBrick.Dal.Pg.Native.CryptoHasherMirror("sha256").Update($"primebrick.sequence|{(seed)}").Digest("hex");
-        return $"{(h.Substring(0, 8 - 0))}-{(h.Substring(8, 12 - 8))}-5{(h.Substring(13, 16 - 13))}-" + $"{(global::System.Convert.ToString(global::System.Convert.ToInt32(h.Substring(16, 1)!, 16) & 0x3 | 0x8, 16))}{(h.Substring(17, 20 - 17))}-{(h.Substring(20, 32 - 20))}";
-    }
-
-    /// <summary>
-    /// Marks a class as a factory-synthesized `@ReasonOf` companion entity.
-    /// Reflection metadata — survives transpilation like every class fact;
-    /// the schema pipeline reads it to pick the runtime-cascade resolution.
-    /// </summary>
-    public static void MarkReasonCompanion(global::System.Type ctor, ReasonCompanionOfFrame? of = null)
-    {
-        EnsureMeta(ctor).reasonCompanion = true;
-        if (of is not null)
-        {
-            EnsureMeta(ctor).reasonCompanionOf = of;
-        }
-    }
-
-    /// <summary>
-    /// Marks the VOCABULARY companion of a
-    /// </summary>
-    public static void MarkReasonVocabulary(global::System.Type ctor, string ownerTable, string parentField)
-    {
-        EnsureMeta(ctor).reasonVocabularyOf = new ReasonVocabularyOfFrame { ownerTable = ownerTable, parentField = parentField };
-    }
-
-    /// <summary>
-    /// The entity's resolved `dict` facet — subclass-first walk of the meta
-    /// chain (same precedence as every class-level flag). `undefined` when no
-    /// ancestor carries `@Dict()`.
-    /// </summary>
-    public static DictFacet? GetDictFacet(global::System.Type ctor)
-    {
-        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
-        {
-            var d = Meta.MapGetOrNull(p)?.dict;
-            if (d != null)
-            {
-                return d;
-            }
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// The entity's resolved `relation` facet — subclass-first walk of the
-    /// meta chain (same precedence as `getDictFacet`). `undefined` when no
-    /// ancestor carries `@Relation()`.
-    /// </summary>
-    public static RelationFacet? GetRelationFacet(global::System.Type ctor)
-    {
-        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
-        {
-            var r = Meta.MapGetOrNull(p)?.relation;
-            if (r != null)
-            {
-                return r;
-            }
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// Converted from the reference export isEntityClass — undocumented in the reference source.
-    /// </summary>
-    public static bool IsEntityClass(object? value)
-    {
-        return value is global::System.Type && Meta.MapGetOrNull((global::System.Type)value)?.tableName != null;
-    }
-
-    /// <summary>
-    /// Capability probes — the entity class is the only source of truth for
-    /// what a service can do. The SDK cannot inspect decorators, so services
-    /// expose these through the `EntityServiceLike` facet contract (same
-    /// pattern as `DomainService.dictFacet`) and consumers never restate them.
-    /// </summary>
-    public static bool HasAuditTrail(global::System.Type ctor)
-    {
-        return GetEntityPersistenceMeta(ctor).isAuditable is true;
-    }
-
-    /// <summary>
-    /// `true` when the entity class declares a `@CloneField` column — the
-    /// `Clonable` mixin's `cloned_from`. Entities without it must not expose
-    /// `/duplicate`: a clone with no tracking columns writes an untracked copy.
-    /// </summary>
-    public static bool IsClonableEntity(global::System.Type ctor)
-    {
-        var meta = GetEntityPersistenceMeta(ctor);
-        return global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isClone is true);
-    }
-
-    /// <summary>
-    /// Converted from the reference export getTableName — undocumented in the reference source.
-    /// </summary>
-    public static string GetTableName(global::System.Type ctor)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
-        }
-        return Meta.MapGetOrNull(ctor)!.tableName!;
-    }
-
-    /// <summary>
-    /// Returns a schema-qualified table reference for SQL generation.
-    /// When the entity has an explicit
-    /// </summary>
-    public static string GetQualifiedTableName(global::System.Type ctor)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
-        }
-        var m = Meta.MapGetOrNull(ctor)!;
-        var table = m.tableName!;
-        if (global::PrimeBrick.Dal.Pg.SchemaDomainOps.GetSchemaDomain() is not null)
-        {
-            return $"\"{(global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(new EntitySchemaMeta { tableSchema = m.tableSchema, tableName = m.tableName }))}\".\"{(table)}\"";
-        }
-        if (m.tableSchema is not null)
-        {
-            return $"\"{(m.tableSchema)}\".\"{(table)}\"";
-        }
-        return $"\"{(table)}\"";
-    }
-
-    /// <summary>
-    /// Logical entity name: the class name (e.g. `CustomerEntity`).
-    /// </summary>
-    public static string GetEntityName(global::System.Type ctor)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
-        }
-        return ctor.Name;
-    }
-
-    /// <summary>
-    /// Converted from the reference export getColumnName — undocumented in the reference source.
-    /// </summary>
-    public static string GetColumnName(global::System.Type ctor, string propertyKey)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
-        }
-        SyncImplicitEntityColumns(ctor);
-        var reg = CollectEntityColumnRegistrations(ctor).MapGetOrNull(propertyKey);
-        return reg?.sqlName ?? propertyKey;
-    }
-
-    /// <summary>
-    /// `@Calculated` registration for `propertyKey`, or undefined when the prop
-    /// is a physical/non-existent column. Used by the query builder to swap the
-    /// column ref for the raw expression in WHERE/ORDER BY.
-    /// </summary>
-    public static CalculatedRegistration? GetCalculatedColumn(global::System.Type ctor, string propertyKey)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            return null;
-        }
-        SyncImplicitEntityColumns(ctor);
-        return CollectCalculatedRegistrations(ctor).MapGetOrNull(propertyKey);
-    }
-
-    /// <summary>
-    /// Converted from the reference export getPrimaryKeyColumn — undocumented in the reference source.
-    /// </summary>
-    public static string GetPrimaryKeyColumn(global::System.Type ctor)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
-        }
-        SyncImplicitEntityColumns(ctor);
-        global::System.Collections.Generic.List<string> keyCols = [];
-        foreach (var (_, v) in CollectEntityColumnRegistrations(ctor))
-        {
-            if (v.isKey)
-            {
-                keyCols.Add(v.sqlName);
-            }
-        }
-        if (keyCols.Count == 0)
-        {
-            throw new TypeError("Entity is missing @Key() on exactly one property");
-        }
-        if (keyCols.Count > 1)
-        {
-            throw new TypeError("Entity has multiple @Key() columns; only one is supported");
-        }
-        return keyCols[0]!;
-    }
-
-    /// <summary>
-    /// Property keys that map to SQL columns (implicit + decorated).
-    /// </summary>
-    public static global::System.Collections.Generic.List<string> ListEntityPersistencePropertyKeys(global::System.Type ctor)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
-        }
-        SyncImplicitEntityColumns(ctor);
-        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(CollectEntityColumnRegistrations(ctor).Keys, k => k));
-    }
-
-    /// <summary>
-    /// Snapshot fragment for one
-    /// </summary>
-    public static EntityPersistenceMeta GetEntityPersistenceMeta(global::System.Type ctor, string? tableSchema = null)
-    {
-        if (!IsEntityClass(ctor))
-        {
-            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
-        }
-        var fn = ctor;
-        SyncImplicitEntityColumns(fn);
-        var classMeta = Meta.MapGetOrNull(fn)!;
-        var effectiveSchema = global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(new EntitySchemaMeta { tableSchema = classMeta.tableSchema, tableName = classMeta.tableName }, tableSchema ?? "public");
-        var tableName = classMeta.tableName!;
-        var entityClassName = fn.Name;
-        global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>();
-        var chain = CollectMetaChain(fn);
-        var colMap = CollectEntityColumnRegistrations(fn);
-        T? inherited<T>(global::System.Func<ClassEntityMeta, T?> pick)
-        {
-            for (int i = chain.Count - 1; i >= 0; i--)
-            {
-                var v = pick(chain[i]);
-                if (v is not null)
-                {
-                    return v;
-                }
-            }
-            return default;
-        }
-        foreach (var (propKey, reg) in colMap)
-        {
-            var propertyKey = propKey;
-            if (reg.defaultSql == null)
-            {
-                if (reg.auditableType == AuditableFieldType.CREATED_AT || reg.auditableType == AuditableFieldType.UPDATED_AT)
-                {
-                    reg.defaultSql = "clock_timestamp()";
-                }
-                else if (reg.auditableType == AuditableFieldType.CREATED_BY || reg.auditableType == AuditableFieldType.UPDATED_BY)
-                {
-                    reg.defaultSql = "'system'";
-                }
-                else if (reg.auditableType == AuditableFieldType.VERSION)
-                {
-                    reg.defaultSql = "1";
-                }
-            }
-            var inferredPgType = global::PrimeBrick.Dal.Pg.EntityTsToPg.InferPgTypeFromEntityColumn(new EntityColumnTypeHints { sqlName = reg.sqlName, propertyKey = propertyKey, isKey = reg.isKey, explicitPgType = reg.pgType, length = reg.length, precision = reg.precision, scale = reg.scale, auditableType = reg.auditableType, deletableType = reg.deletableType, synchronizableType = reg.synchronizableType, keyGenerated = reg.keyGenerated, jsType = reg.jsType });
-            if (reg.defaultSql == null && inferredPgType == "uuid" && (reg.isKey || reg.isUnique && reg.uniques == null))
-            {
-                reg.defaultSql = ColumnDefault.UUID_V7_DEFAULT_GENERATED;
-            }
-            var usePostgresIdentity = reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && global::System.Linq.Enumerable.Contains(["int2", "int4", "int8"], inferredPgType);
-            EntityPersistenceColumnMeta entry = new EntityPersistenceColumnMeta { propertyKey = propertyKey, sqlName = reg.sqlName, isKey = reg.isKey, isUnique = reg.isUnique, inferredPgType = inferredPgType, usePostgresIdentity = usePostgresIdentity };
-            if (reg.uniques != null)
-            {
-                entry.uniques = [.. reg.uniques];
-            }
-            if (reg.pgType != null)
-            {
-                entry.pgType = reg.pgType;
-            }
-            entry.nullable = reg.nullable ?? false;
-            if (reg.nullableAuthored != null)
-            {
-                entry.nullableAuthored = reg.nullableAuthored;
-            }
-            if (reg.defaultSql != null)
-            {
-                entry.defaultSql = reg.defaultSql;
-            }
-            if (reg.length != null)
-            {
-                entry.length = reg.length;
-            }
-            if (reg.precision != null)
-            {
-                entry.precision = reg.precision;
-            }
-            if (reg.scale != null)
-            {
-                entry.scale = reg.scale;
-            }
-            if (reg.jsType != null)
-            {
-                entry.jsType = reg.jsType;
-            }
-            if (reg.isAuditable != null)
-            {
-                entry.isAuditable = reg.isAuditable;
-            }
-            if (reg.auditableType != null)
-            {
-                entry.auditableType = reg.auditableType;
-            }
-            if (reg.isDeletable != null)
-            {
-                entry.isDeletable = reg.isDeletable;
-            }
-            if (reg.deletableType != null)
-            {
-                entry.deletableType = reg.deletableType;
-            }
-            if (reg.isSynchronizable != null)
-            {
-                entry.isSynchronizable = reg.isSynchronizable;
-            }
-            if (reg.synchronizableType != null)
-            {
-                entry.synchronizableType = reg.synchronizableType;
-            }
-            if (reg.isClone != null)
-            {
-                entry.isClone = reg.isClone;
-            }
-            if (reg.cloneType != null)
-            {
-                entry.cloneType = reg.cloneType;
-            }
-            if (reg.refEntity != null)
-            {
-                entry.refEntity = reg.refEntity;
-            }
-            if (reg.seqBound != null)
-            {
-                var facet = reg.refEntity != null ? "ref" : reg.foreignKey != null ? "foreignKey" : reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : null;
-                if (facet != null)
-                {
-                    throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @SequenceField on a {(facet)} column — " + "seq-bound columns are plain business text columns");
-                }
-                if (inferredPgType != "text" && !inferredPgType.StartsWith("varchar"))
-                {
-                    throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @SequenceField requires text/varchar storage, got \"{(inferredPgType)}\"");
-                }
-                var boundName = $"{(tableName)}.{(reg.sqlName)}";
-                entry.seqBound = new SequenceDecl { pattern = reg.seqBound.pattern, step = reg.seqBound.step, start = reg.seqBound.start, tz = reg.seqBound.tz, sez = reg.seqBound.sez, sez2 = reg.seqBound.sez2, sez3 = reg.seqBound.sez3, revive_every = reg.seqBound.revive_every, revive_grace = reg.seqBound.revive_grace, revive_slot = reg.seqBound.revive_slot, name = boundName, uuid = SequenceBoundUuid(boundName) };
-            }
-            if (reg.writeMode != null)
-            {
-                var facet = reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : reg.seqBound != null ? "sequence-bound" : null;
-                if (facet != null)
-                {
-                    throw new TypeError($"{(entityClassName)}.{(propertyKey)}: writeMode:\"{(reg.writeMode)}\" on a {(facet)} column — " + "write lifecycles are user-write contracts on plain business columns");
-                }
-                entry.writeMode = reg.writeMode == "full" ? null : reg.writeMode;
-            }
-            if (reg.castInJoin != null)
-            {
-                entry.castInJoin = reg.castInJoin;
-            }
-            if (reg.isPartition != null)
-            {
-                entry.isPartition = reg.isPartition;
-            }
-            if (reg.partitionOpts != null)
-            {
-                entry.partitionOpts = reg.partitionOpts;
-            }
-            if (reg.isRetention != null)
-            {
-                entry.isRetention = reg.isRetention;
-            }
-            if (reg.retentionOpts != null)
-            {
-                entry.retentionOpts = reg.retentionOpts;
-            }
-            if (reg.fieldSecured is true)
-            {
-                entry.fieldSecured = true;
-                if (reg.securedHot is true)
-                {
-                    entry.securedHot = true;
-                }
-                if (reg.personalData is true)
-                {
-                    entry.personalData = true;
-                }
-                if (reg.isUnique is true && !(reg.securedHot is true))
-                {
-                    throw new global::System.Exception($"entity: column \"{(reg.sqlName)}\" combines @Unique() + @FieldSecured() without hot — " + "uniqueness enforcement requires the RAM query plane; declare @FieldSecured({ hot: true }) or drop @Unique()");
-                }
-            }
-            if (reg.ownershipEdge != null)
-            {
-                entry.ownershipEdge = reg.ownershipEdge;
-            }
-            columns[reg.sqlName] = entry;
-        }
-        var hasSecuredColumns = global::System.Linq.Enumerable.Any(columns.Values, c => c.fieldSecured is true);
-        if (hasSecuredColumns && columns.MapGetOrNull("anonymized_at") == null)
-        {
-            columns["anonymized_at"] = new EntityPersistenceColumnMeta { propertyKey = "anonymized_at", sqlName = "anonymized_at", isKey = false, isUnique = false, inferredPgType = "timestamptz", usePostgresIdentity = false, nullable = true, writeMode = "once", jsType = "instant" };
-        }
-        var ianaBoundInstants = new global::System.Collections.Generic.Dictionary<string, string>();
-        foreach (var (propKey, reg) in colMap)
-        {
-            if (reg.ianaOf == null)
-            {
-                continue;
-            }
-            var propertyKey = propKey;
-            var where = $"{(entityClassName)}.{(propertyKey)}";
-            var entry = columns.MapGetOrNull(reg.sqlName)!;
-            if (reg.seqBound != null)
-            {
-                throw new TypeError($"{(where)}: @IanaOf cannot combine with @SequenceField — " + "a column is either sequence-generated or a user-picked zone, never both");
-            }
-            var facet = reg.refEntity != null ? "ref" : reg.foreignKey != null ? "foreignKey" : reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : null;
-            if (facet != null)
-            {
-                throw new TypeError($"{(where)}: @IanaOf on a {(facet)} column — " + "iana-partner columns are plain business text columns");
-            }
-            if (entry.inferredPgType != "text" && !entry.inferredPgType.StartsWith("varchar"))
-            {
-                throw new TypeError($"{(where)}: @IanaOf requires text/varchar storage, got \"{(entry.inferredPgType)}\"");
-            }
-            var partnerReg = colMap.MapGetOrNull(reg.ianaOf);
-            if (partnerReg == null)
-            {
-                throw new TypeError($"{(where)}: @IanaOf(\"{(reg.ianaOf)}\") names no column on the entity class — " + "the partner is referenced by its class property name");
-            }
-            var partnerEntry = columns.MapGetOrNull(partnerReg.sqlName)!;
-            if (!partnerEntry.inferredPgType.StartsWith("timestamptz"))
-            {
-                throw new TypeError($"{(where)}: @IanaOf partner \"{(reg.ianaOf)}\" must be a timestamptz instant column, " + $"got \"{(partnerEntry.inferredPgType)}\" — a wall-clock pick resolves to a UTC instant");
-            }
-            var existing = ianaBoundInstants.MapGetOrNull(partnerReg.sqlName);
-            if (existing != null)
-            {
-                throw new TypeError($"{(where)}: instant column \"{(partnerReg.sqlName)}\" is already bound to IANA column \"{(existing)}\" — " + "one zone partner per instant");
-            }
-            ianaBoundInstants[partnerReg.sqlName] = reg.sqlName;
-            entry.ianaOf = partnerReg.sqlName;
-        }
-        var reasonBoundFields = new global::System.Collections.Generic.Dictionary<string, string>();
-        foreach (var (propKey, reg) in colMap)
-        {
-            if (reg.reasonOf == null)
-            {
-                continue;
-            }
-            var propertyKey = propKey;
-            var where = $"{(entityClassName)}.{(propertyKey)}";
-            var entry = columns.MapGetOrNull(reg.sqlName)!;
-            if (reg.seqBound != null)
-            {
-                throw new TypeError($"{(where)}: @ReasonOf cannot combine with @SequenceField — " + "a column is either sequence-generated or a user-captured reason, never both");
-            }
-            var facet = reg.refEntity != null ? "ref" : reg.foreignKey != null ? "foreignKey" : reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : null;
-            if (facet != null)
-            {
-                throw new TypeError($"{(where)}: @ReasonOf on a {(facet)} column — " + "reason columns are plain business text columns");
-            }
-            if (entry.inferredPgType != "text" && !entry.inferredPgType.StartsWith("varchar"))
-            {
-                throw new TypeError($"{(where)}: @ReasonOf requires text/varchar storage, got \"{(entry.inferredPgType)}\" — " + "the column persists the vocabulary row label_key verbatim");
-            }
-            if (!(entry.nullable is true))
-            {
-                throw new TypeError($"{(where)}: @ReasonOf requires a nullable column — " + "the reason is empty until the first change of the parent field");
-            }
-            var parentReg = colMap.MapGetOrNull(reg.reasonOf);
-            if (parentReg == null)
-            {
-                throw new TypeError($"{(where)}: @ReasonOf(\"{(reg.reasonOf)}\") names no column on the entity class — " + "the parent field is referenced by its class property name");
-            }
-            var existing = reasonBoundFields.MapGetOrNull(parentReg.sqlName);
-            if (existing != null)
-            {
-                throw new TypeError($"{(where)}: field \"{(parentReg.sqlName)}\" is already bound to reason column \"{(existing)}\" — " + "one reason column per parent field");
-            }
-            reasonBoundFields[parentReg.sqlName] = reg.sqlName;
-            entry.reasonOf = parentReg.sqlName;
-        }
-        global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame> calculated = new global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame>();
-        foreach (var (propKey, reg) in CollectCalculatedRegistrations(fn))
-        {
-            var propertyKey = propKey;
-            if (colMap.ContainsKey(propKey))
-            {
-                throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @Calculated property is also registered as a physical column — remove the conflicting @Column/@Key/@Unique (or @IsNotColumn-style) registration");
-            }
-            calculated[reg.sqlName] = new CalculatedMetaFrame { propertyKey = propertyKey, sqlName = reg.sqlName, expr = reg.expr, pgType = reg.pgType, nullable = reg.nullable };
-        }
-        var partitionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isPartition is true));
-        PartitionDeclFrame? partition = null;
-        if (partitionCols.Count > 1)
-        {
-            throw new TypeError($"{(entityClassName)}: multiple @PartitionField columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(partitionCols, c => c.sqlName))))}) — exactly one is allowed");
-        }
-        if (partitionCols.Count == 1)
-        {
-            var pc = partitionCols[0]!;
-            if (!(pc.nullable is false))
-            {
-                throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be NOT NULL (RANGE partition keys cannot be null)");
-            }
-            var t = (pc.pgType ?? "").ToLowerInvariant();
-            if (t != "" && !new global::System.Text.RegularExpressions.Regex("^(date|timestamp|timestamptz)").IsMatch(t))
-            {
-                throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be date/timestamp/timestamptz (RANGE-time axis), got \"{(pc.pgType)}\"");
-            }
-            var groups = CollectUniqueMemberGroups(columns);
-            foreach (var (group, cols) in groups)
-            {
-                if (!cols.Contains(pc.sqlName))
-                {
-                    throw new TypeError($"{(entityClassName)}: unique constraint \"{(group)}\" ({(global::System.String.Join(", ", cols))}) does not include the partition key \"{(pc.sqlName)}\" — PostgreSQL rejects partitioned tables whose unique constraints lack the partition column. Add @PartitionField's column to the @Unique group (e.g. @Unique(\"{(group == $"__single__:{(pc.sqlName)}" ? $"{(tableName)}_uq" : group)}\", 1)).");
-                }
-            }
-            partition = new PartitionDeclFrame { column = pc.sqlName, interval = pc.partitionOpts?.interval ?? "1 month", keepTable = pc.partitionOpts?.keepTable ?? false, premake = pc.partitionOpts?.premake };
-        }
-        var retentionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isRetention is true));
-        if (retentionCols.Count > 1)
-        {
-            throw new TypeError($"{(entityClassName)}: multiple @Retention columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(retentionCols, c => c.sqlName))))}) — exactly one is allowed");
-        }
-        RetentionDeclFrame? retention = null;
-        if (retentionCols.Count == 1)
-        {
-            var rc = retentionCols[0]!;
-            var t = (rc.pgType ?? "").ToLowerInvariant();
-            if (t != "" && !new global::System.Text.RegularExpressions.Regex("^(date|timestamp|timestamptz)").IsMatch(t))
-            {
-                throw new TypeError($"{(entityClassName)}.{(rc.propertyKey)}: @Retention column must be date/timestamp/timestamptz (expiry is a time axis), got \"{(rc.pgType)}\"");
-            }
-            if (partition is not null && partition.column != rc.sqlName)
-            {
-                throw new TypeError($"{(entityClassName)}: @Retention must sit on the @Partition column \"{(partition.column)}\" — retention drops aged partitions, got \"{(rc.sqlName)}\"");
-            }
-            retention = new RetentionDeclFrame { column = rc.sqlName, duration = rc.retentionOpts!.duration };
-        }
-        PartitionChildOfDeclFrame? partitionChildOf = null;
-        var childOf = inherited(m => m.partitionChildOf);
-        if (childOf is not null)
-        {
-            var refReg = colMap.MapGetOrNull(childOf.@ref);
-            if (refReg is null)
-            {
-                throw new TypeError($"{(entityClassName)}: @PartitionChildOf ref \"{(childOf.@ref)}\" is not a column of this entity");
-            }
-            var parentFn = childOf.parent;
-            if (!IsEntityClass(parentFn))
-            {
-                throw new TypeError($"{(entityClassName)}: @PartitionChildOf parent must be an @Entity class");
-            }
-            SyncImplicitEntityColumns(parentFn);
-            var parentCols = CollectEntityColumnRegistrations(parentFn);
-            var parentRefKey = childOf.parentRef ?? "uuid";
-            var parentRefReg = parentCols.MapGetOrNull(parentRefKey);
-            if (parentRefReg is null)
-            {
-                throw new TypeError($"{(entityClassName)}: @PartitionChildOf parentRef \"{(parentRefKey)}\" is not a column of the parent entity");
-            }
-            partitionChildOf = new PartitionChildOfDeclFrame { parentTable = GetTableName(childOf.parent), parentSchema = Meta.MapGetOrNull(parentFn)?.tableSchema ?? effectiveSchema, refColumn = refReg.sqlName, parentRefColumn = parentRefReg.sqlName };
-        }
-        var indexGroups = new global::System.Collections.Generic.Dictionary<string, IndexGroupFrame>();
-        foreach (var reg in colMap.Values)
-        {
-            if (reg.indexOpts is null)
-            {
-                continue;
-            }
-            var o = reg.indexOpts;
-            var name = o.name ?? $"{(tableName)}_{(reg.sqlName)}_idx";
-            var g = indexGroups.MapGetOrNull(name) ?? new IndexGroupFrame { cols = [], @using = o.@using ?? "btree", opclass = o.opclass, where = o.where, with = o.with };
-            if (o.@using != null && o.@using != g.@using || o.where != null && o.where != g.where || o.opclass != null && o.opclass != g.opclass || o.with != null && (g.with == null || !global::System.Linq.Enumerable.All(o.with, __pair => { var k = __pair.Key; var v = __pair.Value; return v == g.with!.MapGetOrNull(k)!;}) || new global::System.Collections.Generic.List<string>(Spread.Enumerate(o.with).Keys).Count != new global::System.Collections.Generic.List<string>(Spread.Enumerate(g.with).Keys).Count))
-            {
-                throw new TypeError($"{(entityClassName)}.{(reg.sqlName)}: @Index group \"{(name)}\" has inconsistent using/opclass/where/with across its columns — declare them identically on every member");
-            }
-            if (o.@using != null)
-            {
-                g.@using = o.@using;
-            }
-            if (o.opclass != null)
-            {
-                g.opclass = o.opclass;
-            }
-            if (o.where != null)
-            {
-                g.where = o.where;
-            }
-            if (o.with != null)
-            {
-                g.with = o.with;
-            }
-            g.cols.Add(new IndexGroupColFrame { sqlName = reg.sqlName, order = o.order ?? 0, sort = o.sort, nulls = o.nulls });
-            indexGroups[name] = g;
-        }
-        var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups, __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.SortChain((a, b) => a.order - b.order != 0 ? a.order - b.order : global::System.String.CompareOrdinal(a.sqlName, b.sqlName)); return new IndexDeclFrame { name = name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = g.@using, opclass = g.opclass != null ? g.opclass : null, where = g.where != null ? g.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = g.with != null ? g.with : null };})) : null;
-        var indexSpecDecls = new global::System.Collections.Generic.Dictionary<string, IndexSpec>();
-        foreach (var m in CollectMetaChain(ctor))
-        {
-            if (m.indexSpecs is not null)
-            {
-                foreach (var (n, s) in m.indexSpecs)
-                {
-                    indexSpecDecls[n] = s;
-                }
-            }
-        }
-        if (indexSpecDecls.Count != 0)
-        {
-            var columnNames__2 = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
-            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexSpecDecls.Values, spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new IndexSpecColumn { name = (string)entry! } : (IndexSpecColumn)entry!; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexSpecColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames__2.Contains(id))); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return new IndexDeclFrame { name = spec.name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = spec.@using ?? "btree", opclass = spec.opclass != null ? spec.opclass : null, where = spec.where != null ? spec.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = spec.with != null ? spec.with : null };}));
-            indexes = [.. indexes ?? [], .. specIndexes];
-        }
-        var relation = inherited(m => m.relation);
-        if (relation != null)
-        {
-            global::System.Func<string, string, string> refSqlFor = (propKey, role) => { var reg = colMap.MapGetOrNull(propKey); if (reg == null || reg.refEntity == null) { throw new TypeError($"{(entityClassName)}: @Relation {(role)} \"{(propKey)}\" must be a column carrying @Ref — relation ends and the type vocabulary are entity references by definition"); } return reg.sqlName;};
-            var pSql = refSqlFor(relation.parent_field, "parent_field");
-            var cSql = refSqlFor(relation.child_field, "child_field");
-            if (pSql == cSql)
-            {
-                throw new TypeError($"{(entityClassName)}: @Relation parent_field and child_field resolve to the same column \"{(pSql)}\" — an edge needs two distinct ends");
-            }
-            IndexDeclFrame pairIndex = new IndexDeclFrame { name = $"{(tableName)}_pair_uq", expressions = [$"LEAST({(pSql)}, {(cSql)})", $"GREATEST({(pSql)}, {(cSql)})"], columns = relation.type_field != null ? [refSqlFor(relation.type_field, "type_field")] : [], @using = "btree", isUnique = true };
-            (indexes ?? (indexes = [])).Add(pairIndex);
-        }
-        global::System.Collections.Generic.List<ForeignKeyDeclFrame> foreignKeys = [];
-        foreach (var (propKey, reg) in colMap)
-        {
-            if (reg.foreignKey is null)
-            {
-                continue;
-            }
-            var target = reg.foreignKey.target();
-            if (!IsEntityClass(target))
-            {
-                throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target must be an @Entity class (use a lazy thunk: () => TargetEntity)");
-            }
-            var targetMeta = GetEntityPersistenceMeta(target, effectiveSchema);
-            if (targetMeta.partition is not null)
-            {
-                throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target \"{(targetMeta.tableSchema)}.{(targetMeta.tableName)}\" is a partitioned table — PostgreSQL requires every referenced unique constraint to include the partition key. Use @PartitionChildOf for partition-scoped children instead.");
-            }
-            var o = reg.foreignKey.opts;
-            var refReg = global::System.Linq.Enumerable.FirstOrDefault(CollectEntityColumnRegistrations(target), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
-            if (refReg.Key is null)
-            {
-                throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey — target has no column {(o.column is not null ? $"\"{(o.column)}\"" : "marked @Key()")} to reference");
-            }
-            foreignKeys.Add(new ForeignKeyDeclFrame { column = reg.sqlName, refSchema = targetMeta.tableSchema, refTable = targetMeta.tableName, refColumn = refReg.Value.sqlName, onDelete = o.onDelete ?? "restrict", onUpdate = o.onUpdate ?? "no_action", name = o.name ?? $"{(tableName)}_{(reg.sqlName)}_fkey" });
-        }
-        var uniqueIndexDecls = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>();
-        foreach (var m in CollectMetaChain(ctor))
-        {
-            if (m.uniqueIndexes is not null)
-            {
-                foreach (var (n, s) in m.uniqueIndexes)
-                {
-                    uniqueIndexDecls[n] = s;
-                }
-            }
-        }
-        var memberGroups = CollectUniqueMemberGroups(columns);
-        var deletable = global::System.Linq.Enumerable.Any(columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
-        var columnNames = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
-        foreach (var (name, spec) in uniqueIndexDecls)
-        {
-            var members = memberGroups.MapGetOrNull(name);
-            if (members is null || members.Count == 0)
-            {
-                throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\") declares no member columns — " + $"add @Unique(\"{(name)}\", <order>) on the participating column(s)");
-            }
-            if (spec.where != null)
-            {
-                if (new global::System.Text.RegularExpressions.Regex("\\bdeleted_at\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(spec.where))
-                {
-                    throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where must not reference \"deleted_at\" — " + "declare aliveOnly instead (tombstone semantics live in the option, not the predicate)");
-                }
-                var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.Groups[0].Value.ToLowerInvariant())), id => !WhereKeywords.Contains(id) && !columnNames.Contains(id)));
-                if (unknownCols.Count != 0)
-                {
-                    throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))} — partial-index predicates may only use the table's own columns");
-                }
-            }
-            if (spec.aliveOnly is true && !deletable)
-            {
-                throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").aliveOnly is only meaningful on Deletable entities " + "(no \"deleted_at\" column to predicate on)");
-            }
-        }
-        foreach (var c in columns.Values)
-        {
-            foreach (var u in c.uniques ?? [])
-            {
-                if (!uniqueIndexDecls.ContainsKey(u.name))
-                {
-                    throw new TypeError($"{(entityClassName)}.{(c.propertyKey)}: @Unique(\"{(u.name)}\") has no matching class-level " + $"@UniqueIndex({{name:\"{(u.name)}\", …}}) declaration — index options (where/aliveOnly/nullsNotDistinct) " + "are declared once at class level, never per-column");
-                }
-            }
-        }
-        return new EntityPersistenceMeta { entityClassName = entityClassName, tableSchema = effectiveSchema, tableName = tableName, isAuditable = inherited(m => m.isAuditable), reasonCompanion = inherited(m => m.reasonCompanion), reasonVocabularyOf = inherited(m => m.reasonVocabularyOf), isAuditTrailEntity = inherited(m => m.isAuditTrailEntity), auditTrailChangedByColumn = inherited(m => m.auditTrailChangedByColumn), partition = partition, retention = retention, auditRetention = inherited(m => m.auditRetention), events = inherited(m => m.events), partitionChildOf = partitionChildOf, uniqueIndexes = uniqueIndexDecls.Count != 0 ? [.. uniqueIndexDecls.Values] : null, indexes = indexes, foreignKeys = foreignKeys.Count != 0 ? foreignKeys : null, columns = columns, calculated = calculated };
-    }
-
-    /// <summary>
-    /// FLE physical invariant (piece 4/12 ratified) — the columns that PHYSICALLY
-    /// exist in the base table: every declared column EXCEPT `@FieldSecured` ones,
-    /// which live exclusively in the `&lt;table&gt;_pii` ext artifact. Every SQL builder
-    /// enumerating columns against the base table (projection, RETURNING, temp
-    /// tables) MUST use this — enumerating `meta.columns` raw would reference
-    /// columns the base never carries (fail-loud SQL at best).
-    /// </summary>
-    public static global::System.Collections.Generic.List<EntityPersistenceColumnMeta> PhysicalBaseColumns(EntityPersistenceMeta meta)
-    {
-        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => !(c.fieldSecured is true)));
-    }
-
-    private static ClassEntityMeta EnsureMeta(global::System.Type ctor)
-    {
-        var m = Meta.MapGetOrNull(ctor);
-        if (m is null)
-        {
-            m = new ClassEntityMeta { columns = new global::System.Collections.Generic.Dictionary<string, ColumnRegistration>(), calculated = new global::System.Collections.Generic.Dictionary<string, CalculatedRegistration>(), notColumnKeys = new OrderedSet<string>() };
-            Meta[ctor] = m;
-        }
-        return m;
-    }
-
-    private static ColumnRegistration TouchColumn(global::System.Type ctor, string key)
-    {
-        var m = EnsureMeta(ctor);
-        var c = m.columns.MapGetOrNull(key);
-        if (c is null)
-        {
-            c = new ColumnRegistration { sqlName = key, isKey = false, isUnique = false };
-            m.columns[key] = c;
-        }
-        return c;
-    }
-
-    private static global::System.Collections.Generic.List<string> DiscoverInstancePropertyKeys(global::System.Type ctor)
-    {
-        var inst = global::System.Activator.CreateInstance(ctor)!;
-        return new global::System.Collections.Generic.List<string>(Spread.Enumerate(inst).Keys);
-    }
-
-    private static global::System.Collections.Generic.List<ClassEntityMeta> CollectMetaChain(global::System.Type ctor)
-    {
-        global::System.Collections.Generic.List<ClassEntityMeta> chain = [];
-        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
-        {
-            var m = Meta.MapGetOrNull(p);
-            if (m is not null)
-            {
-                SyncImplicitEntityColumns(p);
-                chain.Insert(0, m);
-            }
-        }
-        return chain;
-    }
-
-    private static bool HasInheritedColumnRegistration(global::System.Type ctor, string key)
-    {
-        for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
-        {
-            if (Meta.MapGetOrNull(p)?.columns.ContainsKey(key) is not null)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static global::System.Collections.Generic.Dictionary<string, ColumnRegistration> CollectEntityColumnRegistrations(global::System.Type ctor)
-    {
-        var merged = new global::System.Collections.Generic.Dictionary<string, ColumnRegistration>();
-        foreach (var m in CollectMetaChain(ctor))
-        {
-            foreach (var (propKey, reg) in m.columns)
-            {
-                merged[propKey] = reg;
-            }
-        }
-        return merged;
-    }
-
-    private static global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> CollectCalculatedRegistrations(global::System.Type ctor)
-    {
-        var merged = new global::System.Collections.Generic.Dictionary<string, CalculatedRegistration>();
-        foreach (var m in CollectMetaChain(ctor))
-        {
-            foreach (var (propKey, reg) in m.calculated)
-            {
-                merged[propKey] = reg;
-            }
-        }
-        return merged;
-    }
-
-    private static global::System.Collections.Generic.Dictionary<string, OrderedSet<string>> CollectUniqueMemberGroups(global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns)
-    {
-        var groups = new global::System.Collections.Generic.Dictionary<string, OrderedSet<string>>();
-        foreach (var c in columns.Values)
-        {
-            if (!c.isUnique)
-            {
-                continue;
-            }
-            if (c.uniques?.Count is not null)
-            {
-                foreach (var u in c.uniques)
-                {
-                    (groups.MapGetOrNull(u.name) ?? groups.MapSetChain(u.name, new OrderedSet<string>()).MapGetOrNull(u.name)!).Add(c.sqlName);
-                }
-            }
-            else
-            {
-                var g = $"__single__:{(c.sqlName)}";
-                (groups.MapGetOrNull(g) ?? groups.MapSetChain(g, new OrderedSet<string>()).MapGetOrNull(g)!).Add(c.sqlName);
-            }
-        }
-        return groups;
-    }
-
-    private static bool HasInheritedCalculatedRegistration(global::System.Type ctor, string key)
-    {
-        for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
-        {
-            if (Meta.MapGetOrNull(p)?.calculated.ContainsKey(key) is not null)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void AssertNonEmptyColumnOptions(ColumnOptions o)
-    {
-        if (o.sqlName == null && o.pgType == null && o.length == null && o.precision == null && o.scale == null && o.nullable == null && o.defaultSql == null && o.@default == null && o.jsType == null && o.castInJoin == null && o.writeMode == null)
-        {
-            throw new TypeError("@Column({ … }) requires at least one of: sqlName, pgType, length, precision/scale, nullable, defaultSql, default, jsType, castInJoin, writeMode");
-        }
-    }
 
 /// <summary>Carrier converted from the reference type alias ColumnRegistration.</summary>
 public sealed class ColumnRegistration
@@ -1825,6 +928,7 @@ public sealed class ColumnRegistration
     public string? ownershipEdge;
 
 }
+
 /// <summary>Carrier converted from the reference type alias CalculatedRegistration.</summary>
 public sealed class CalculatedRegistration
 {
@@ -1846,6 +950,7 @@ public sealed class CalculatedRegistration
     public bool? nullable;
 
 }
+
 /// <summary>Carrier converted from the reference type alias ClassEntityMeta.</summary>
 public sealed class ClassEntityMeta
 {
@@ -1880,7 +985,7 @@ public sealed class ClassEntityMeta
 
     /// <summary>Wire field reasonCompanionOf.</summary>
 
-    public object? reasonCompanionOf;
+    public ReasonCompanionOfFrame? reasonCompanionOf;
 
     /// <summary>Wire field reasonVocabularyOf.</summary>
 
@@ -1923,4 +1028,902 @@ public sealed class ClassEntityMeta
     public global::System.Collections.Generic.Dictionary<string, IndexSpec>? indexSpecs;
 
 }
+
+/// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
+public static partial class EntityDecorators
+{
+    internal static readonly OrderedSet<string> WhereKeywords = new OrderedSet<string>(new string[] { "and", "or", "not", "is", "null", "true", "false", "in", "exists", "between", "like", "ilike", "similar", "to", "case", "when", "then", "else", "end", "distinct", "all", "any", "some", "array", "now", "current_setting", "current_date", "current_timestamp", "coalesce", "nullif", "cast", "count", "lower", "upper", "length" });
+    private static readonly global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta> Meta = new global::System.Collections.Generic.Dictionary<global::System.Type, ClassEntityMeta>();
+
+    /// <summary>
+    /// Registers every implicit column + `design:type` / nullability when not already set by decorators.
+    /// </summary>
+    public static void SyncImplicitEntityColumns(global::System.Type ctor)
+    {
+        var m = EntityDecorators.Meta.MapGetOrNull(ctor);
+        if (m?.tableName is null)
+        {
+            return;
+        }
+        var discovered = EntityDecorators.DiscoverInstancePropertyKeys(ctor);
+        var decorated = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(m.columns.Keys, k => k));
+        global::System.Collections.Generic.List<string> keys = [.. new OrderedSet<string>([.. discovered, .. decorated])];
+        foreach (var name in keys)
+        {
+            var key = name;
+            var metaKey = name;
+            if (m.notColumnKeys.Contains(key))
+            {
+                continue;
+            }
+            if (EntityDecorators.HasInheritedColumnRegistration(ctor, key))
+            {
+                continue;
+            }
+            if (EntityDecorators.HasInheritedCalculatedRegistration(ctor, key))
+            {
+                continue;
+            }
+            EntityDecorators.TouchColumn(ctor, key);
+        }
+    }
+
+    /// <summary>
+    /// Deterministic uuid for a self-materialized sequence row — the bound
+    /// name is sha256'd under a fixed namespace and the digest is formatted
+    /// as a uuid (v5-style version/variant bits; NOT RFC 4122 — a private
+    /// deterministic scheme). Any replica derives the same uuid from the
+    /// same seed, so `INSERT … ON CONFLICT ("uuid") DO NOTHING` is
+    /// idempotent without a second functional key. The sequence `name`
+    /// stays display-only.
+    /// </summary>
+    public static string SequenceBoundUuid(string seed)
+    {
+        var h = new global::PrimeBrick.Dal.Pg.Native.CryptoHasherMirror("sha256").Update($"primebrick.sequence|{(seed)}").Digest("hex");
+        return $"{(h.Substring(0, 8 - 0))}-{(h.Substring(8, 12 - 8))}-5{(h.Substring(13, 16 - 13))}-" + $"{(global::System.Convert.ToString(global::System.Convert.ToInt32(h.Substring(16, 1)!, 16) & 0x3 | 0x8, 16))}{(h.Substring(17, 20 - 17))}-{(h.Substring(20, 32 - 20))}";
+    }
+
+    /// <summary>
+    /// Marks a class as a factory-synthesized `@ReasonOf` companion entity.
+    /// Reflection metadata — survives transpilation like every class fact;
+    /// the schema pipeline reads it to pick the runtime-cascade resolution.
+    /// </summary>
+    public static void MarkReasonCompanion(global::System.Type ctor, ReasonCompanionOfFrame? of = null)
+    {
+        EntityDecorators.EnsureMeta(ctor).reasonCompanion = true;
+        if (of is not null)
+        {
+            EntityDecorators.EnsureMeta(ctor).reasonCompanionOf = of;
+        }
+    }
+
+    /// <summary>
+    /// Marks the VOCABULARY companion of a
+    /// </summary>
+    public static void MarkReasonVocabulary(global::System.Type ctor, string ownerTable, string parentField)
+    {
+        EntityDecorators.EnsureMeta(ctor).reasonVocabularyOf = new ReasonVocabularyOfFrame { ownerTable = ownerTable, parentField = parentField };
+    }
+
+    /// <summary>
+    /// The entity's resolved `dict` facet — subclass-first walk of the meta
+    /// chain (same precedence as every class-level flag). `undefined` when no
+    /// ancestor carries `@Dict()`.
+    /// </summary>
+    public static DictFacet? GetDictFacet(global::System.Type ctor)
+    {
+        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
+        {
+            var d = EntityDecorators.Meta.MapGetOrNull(p)?.dict;
+            if (d != null)
+            {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The entity's resolved `relation` facet — subclass-first walk of the
+    /// meta chain (same precedence as `getDictFacet`). `undefined` when no
+    /// ancestor carries `@Relation()`.
+    /// </summary>
+    public static RelationFacet? GetRelationFacet(global::System.Type ctor)
+    {
+        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
+        {
+            var r = EntityDecorators.Meta.MapGetOrNull(p)?.relation;
+            if (r != null)
+            {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Converted from the reference export isEntityClass — undocumented in the reference source.
+    /// </summary>
+    public static bool IsEntityClass(object? value)
+    {
+        return value is global::System.Type && EntityDecorators.Meta.MapGetOrNull((global::System.Type)value)?.tableName != null;
+    }
+
+    /// <summary>
+    /// Capability probes — the entity class is the only source of truth for
+    /// what a service can do. The SDK cannot inspect decorators, so services
+    /// expose these through the `EntityServiceLike` facet contract (same
+    /// pattern as `DomainService.dictFacet`) and consumers never restate them.
+    /// </summary>
+    public static bool HasAuditTrail(global::System.Type ctor)
+    {
+        return EntityDecorators.GetEntityPersistenceMeta(ctor).isAuditable is true;
+    }
+
+    /// <summary>
+    /// `true` when the entity class declares a `@CloneField` column — the
+    /// `Clonable` mixin's `cloned_from`. Entities without it must not expose
+    /// `/duplicate`: a clone with no tracking columns writes an untracked copy.
+    /// </summary>
+    public static bool IsClonableEntity(global::System.Type ctor)
+    {
+        var meta = EntityDecorators.GetEntityPersistenceMeta(ctor);
+        return global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isClone is true);
+    }
+
+    /// <summary>
+    /// Converted from the reference export getTableName — undocumented in the reference source.
+    /// </summary>
+    public static string GetTableName(global::System.Type ctor)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
+        }
+        return EntityDecorators.Meta.MapGetOrNull(ctor)!.tableName!;
+    }
+
+    /// <summary>
+    /// Returns a schema-qualified table reference for SQL generation.
+    /// When the entity has an explicit
+    /// </summary>
+    public static string GetQualifiedTableName(global::System.Type ctor)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
+        }
+        var m = EntityDecorators.Meta.MapGetOrNull(ctor)!;
+        var table = m.tableName!;
+        if (global::PrimeBrick.Dal.Pg.SchemaDomainOps.GetSchemaDomain() is not null)
+        {
+            return $"\"{(global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(new EntitySchemaMeta { tableSchema = m.tableSchema, tableName = m.tableName }))}\".\"{(table)}\"";
+        }
+        if (m.tableSchema is not null)
+        {
+            return $"\"{(m.tableSchema)}\".\"{(table)}\"";
+        }
+        return $"\"{(table)}\"";
+    }
+
+    /// <summary>
+    /// Logical entity name: the class name (e.g. `CustomerEntity`).
+    /// </summary>
+    public static string GetEntityName(global::System.Type ctor)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
+        }
+        return ctor.Name;
+    }
+
+    /// <summary>
+    /// Converted from the reference export getColumnName — undocumented in the reference source.
+    /// </summary>
+    public static string GetColumnName(global::System.Type ctor, string propertyKey)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
+        }
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
+        var reg = EntityDecorators.CollectEntityColumnRegistrations(ctor).MapGetOrNull(propertyKey);
+        return reg?.sqlName ?? propertyKey;
+    }
+
+    /// <summary>
+    /// `@Calculated` registration for `propertyKey`, or undefined when the prop
+    /// is a physical/non-existent column. Used by the query builder to swap the
+    /// column ref for the raw expression in WHERE/ORDER BY.
+    /// </summary>
+    public static CalculatedRegistration? GetCalculatedColumn(global::System.Type ctor, string propertyKey)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            return null;
+        }
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
+        return EntityDecorators.CollectCalculatedRegistrations(ctor).MapGetOrNull(propertyKey);
+    }
+
+    /// <summary>
+    /// Converted from the reference export getPrimaryKeyColumn — undocumented in the reference source.
+    /// </summary>
+    public static string GetPrimaryKeyColumn(global::System.Type ctor)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
+        }
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
+        global::System.Collections.Generic.List<string> keyCols = [];
+        foreach (var (_, v) in EntityDecorators.CollectEntityColumnRegistrations(ctor))
+        {
+            if (v.isKey)
+            {
+                keyCols.Add(v.sqlName);
+            }
+        }
+        if (keyCols.Count == 0)
+        {
+            throw new TypeError("Entity is missing @Key() on exactly one property");
+        }
+        if (keyCols.Count > 1)
+        {
+            throw new TypeError("Entity has multiple @Key() columns; only one is supported");
+        }
+        return keyCols[0]!;
+    }
+
+    /// <summary>
+    /// Property keys that map to SQL columns (implicit + decorated).
+    /// </summary>
+    public static global::System.Collections.Generic.List<string> ListEntityPersistencePropertyKeys(global::System.Type ctor)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
+        }
+        EntityDecorators.SyncImplicitEntityColumns(ctor);
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(EntityDecorators.CollectEntityColumnRegistrations(ctor).Keys, k => k));
+    }
+
+    /// <summary>
+    /// Snapshot fragment for one
+    /// </summary>
+    public static EntityPersistenceMeta GetEntityPersistenceMeta(global::System.Type ctor, string? tableSchema = null)
+    {
+        if (!EntityDecorators.IsEntityClass(ctor))
+        {
+            throw new TypeError("Expected a class decorated with @Entity(…) or @Entity()");
+        }
+        var fn = ctor;
+        EntityDecorators.SyncImplicitEntityColumns(fn);
+        var classMeta = EntityDecorators.Meta.MapGetOrNull(fn)!;
+        var effectiveSchema = global::PrimeBrick.Dal.Pg.SchemaDomainOps.ResolveEntitySchema(new EntitySchemaMeta { tableSchema = classMeta.tableSchema, tableName = classMeta.tableName }, tableSchema ?? "public");
+        var tableName = classMeta.tableName!;
+        var entityClassName = fn.Name;
+        global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>();
+        var chain = EntityDecorators.CollectMetaChain(fn);
+        var colMap = EntityDecorators.CollectEntityColumnRegistrations(fn);
+        T? inherited<T>(global::System.Func<ClassEntityMeta, T?> pick)
+        {
+            for (int i = chain.Count - 1; i >= 0; i--)
+            {
+                var v = pick(chain[i]);
+                if (v is not null)
+                {
+                    return v;
+                }
+            }
+            return default;
+        }
+        foreach (var (propKey, reg) in colMap)
+        {
+            var propertyKey = propKey;
+            if (reg.defaultSql == null)
+            {
+                if (reg.auditableType == AuditableFieldType.CREATED_AT || reg.auditableType == AuditableFieldType.UPDATED_AT)
+                {
+                    reg.defaultSql = "clock_timestamp()";
+                }
+                else if (reg.auditableType == AuditableFieldType.CREATED_BY || reg.auditableType == AuditableFieldType.UPDATED_BY)
+                {
+                    reg.defaultSql = "'system'";
+                }
+                else if (reg.auditableType == AuditableFieldType.VERSION)
+                {
+                    reg.defaultSql = "1";
+                }
+            }
+            var inferredPgType = global::PrimeBrick.Dal.Pg.EntityTsToPg.InferPgTypeFromEntityColumn(new EntityColumnTypeHints { sqlName = reg.sqlName, propertyKey = propertyKey, isKey = reg.isKey, explicitPgType = reg.pgType, length = reg.length, precision = reg.precision, scale = reg.scale, auditableType = reg.auditableType, deletableType = reg.deletableType, synchronizableType = reg.synchronizableType, keyGenerated = reg.keyGenerated, jsType = reg.jsType });
+            if (reg.defaultSql == null && inferredPgType == "uuid" && (reg.isKey || reg.isUnique && reg.uniques == null))
+            {
+                reg.defaultSql = ColumnDefault.UUID_V7_DEFAULT_GENERATED;
+            }
+            var usePostgresIdentity = reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && global::System.Linq.Enumerable.Contains(["int2", "int4", "int8"], inferredPgType);
+            EntityPersistenceColumnMeta entry = new EntityPersistenceColumnMeta { propertyKey = propertyKey, sqlName = reg.sqlName, isKey = reg.isKey, isUnique = reg.isUnique, inferredPgType = inferredPgType, usePostgresIdentity = usePostgresIdentity };
+            if (reg.uniques != null)
+            {
+                entry.uniques = [.. reg.uniques];
+            }
+            if (reg.pgType != null)
+            {
+                entry.pgType = reg.pgType;
+            }
+            entry.nullable = reg.nullable ?? false;
+            if (reg.nullableAuthored != null)
+            {
+                entry.nullableAuthored = reg.nullableAuthored;
+            }
+            if (reg.defaultSql != null)
+            {
+                entry.defaultSql = reg.defaultSql;
+            }
+            if (reg.length != null)
+            {
+                entry.length = reg.length;
+            }
+            if (reg.precision != null)
+            {
+                entry.precision = reg.precision;
+            }
+            if (reg.scale != null)
+            {
+                entry.scale = reg.scale;
+            }
+            if (reg.jsType != null)
+            {
+                entry.jsType = reg.jsType;
+            }
+            if (reg.isAuditable != null)
+            {
+                entry.isAuditable = reg.isAuditable;
+            }
+            if (reg.auditableType != null)
+            {
+                entry.auditableType = reg.auditableType;
+            }
+            if (reg.isDeletable != null)
+            {
+                entry.isDeletable = reg.isDeletable;
+            }
+            if (reg.deletableType != null)
+            {
+                entry.deletableType = reg.deletableType;
+            }
+            if (reg.isSynchronizable != null)
+            {
+                entry.isSynchronizable = reg.isSynchronizable;
+            }
+            if (reg.synchronizableType != null)
+            {
+                entry.synchronizableType = reg.synchronizableType;
+            }
+            if (reg.isClone != null)
+            {
+                entry.isClone = reg.isClone;
+            }
+            if (reg.cloneType != null)
+            {
+                entry.cloneType = reg.cloneType;
+            }
+            if (reg.refEntity != null)
+            {
+                entry.refEntity = reg.refEntity;
+            }
+            if (reg.seqBound != null)
+            {
+                var facet = reg.refEntity != null ? "ref" : reg.foreignKey != null ? "foreignKey" : reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : null;
+                if (facet != null)
+                {
+                    throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @SequenceField on a {(facet)} column — " + "seq-bound columns are plain business text columns");
+                }
+                if (inferredPgType != "text" && !inferredPgType.StartsWith("varchar"))
+                {
+                    throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @SequenceField requires text/varchar storage, got \"{(inferredPgType)}\"");
+                }
+                var boundName = $"{(tableName)}.{(reg.sqlName)}";
+                entry.seqBound = new SequenceDecl { pattern = reg.seqBound.pattern, step = reg.seqBound.step, start = reg.seqBound.start, tz = reg.seqBound.tz, sez = reg.seqBound.sez, sez2 = reg.seqBound.sez2, sez3 = reg.seqBound.sez3, revive_every = reg.seqBound.revive_every, revive_grace = reg.seqBound.revive_grace, revive_slot = reg.seqBound.revive_slot, name = boundName, uuid = EntityDecorators.SequenceBoundUuid(boundName) };
+            }
+            if (reg.writeMode != null)
+            {
+                var facet = reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : reg.seqBound != null ? "sequence-bound" : null;
+                if (facet != null)
+                {
+                    throw new TypeError($"{(entityClassName)}.{(propertyKey)}: writeMode:\"{(reg.writeMode)}\" on a {(facet)} column — " + "write lifecycles are user-write contracts on plain business columns");
+                }
+                entry.writeMode = reg.writeMode == "full" ? null : reg.writeMode;
+            }
+            if (reg.castInJoin != null)
+            {
+                entry.castInJoin = reg.castInJoin;
+            }
+            if (reg.isPartition != null)
+            {
+                entry.isPartition = reg.isPartition;
+            }
+            if (reg.partitionOpts != null)
+            {
+                entry.partitionOpts = reg.partitionOpts;
+            }
+            if (reg.isRetention != null)
+            {
+                entry.isRetention = reg.isRetention;
+            }
+            if (reg.retentionOpts != null)
+            {
+                entry.retentionOpts = reg.retentionOpts;
+            }
+            if (reg.fieldSecured is true)
+            {
+                entry.fieldSecured = true;
+                if (reg.securedHot is true)
+                {
+                    entry.securedHot = true;
+                }
+                if (reg.personalData is true)
+                {
+                    entry.personalData = true;
+                }
+                if (reg.isUnique is true && !(reg.securedHot is true))
+                {
+                    throw new global::System.Exception($"entity: column \"{(reg.sqlName)}\" combines @Unique() + @FieldSecured() without hot — " + "uniqueness enforcement requires the RAM query plane; declare @FieldSecured({ hot: true }) or drop @Unique()");
+                }
+            }
+            if (reg.ownershipEdge != null)
+            {
+                entry.ownershipEdge = reg.ownershipEdge;
+            }
+            columns[reg.sqlName] = entry;
+        }
+        var hasSecuredColumns = global::System.Linq.Enumerable.Any(columns.Values, c => c.fieldSecured is true);
+        if (hasSecuredColumns && columns.MapGetOrNull("anonymized_at") == null)
+        {
+            columns["anonymized_at"] = new EntityPersistenceColumnMeta { propertyKey = "anonymized_at", sqlName = "anonymized_at", isKey = false, isUnique = false, inferredPgType = "timestamptz", usePostgresIdentity = false, nullable = true, writeMode = "once", jsType = "instant" };
+        }
+        var ianaBoundInstants = new global::System.Collections.Generic.Dictionary<string, string>();
+        foreach (var (propKey, reg) in colMap)
+        {
+            if (reg.ianaOf == null)
+            {
+                continue;
+            }
+            var propertyKey = propKey;
+            var where = $"{(entityClassName)}.{(propertyKey)}";
+            var entry = columns.MapGetOrNull(reg.sqlName)!;
+            if (reg.seqBound != null)
+            {
+                throw new TypeError($"{(where)}: @IanaOf cannot combine with @SequenceField — " + "a column is either sequence-generated or a user-picked zone, never both");
+            }
+            var facet = reg.refEntity != null ? "ref" : reg.foreignKey != null ? "foreignKey" : reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : null;
+            if (facet != null)
+            {
+                throw new TypeError($"{(where)}: @IanaOf on a {(facet)} column — " + "iana-partner columns are plain business text columns");
+            }
+            if (entry.inferredPgType != "text" && !entry.inferredPgType.StartsWith("varchar"))
+            {
+                throw new TypeError($"{(where)}: @IanaOf requires text/varchar storage, got \"{(entry.inferredPgType)}\"");
+            }
+            var partnerReg = colMap.MapGetOrNull(reg.ianaOf);
+            if (partnerReg == null)
+            {
+                throw new TypeError($"{(where)}: @IanaOf(\"{(reg.ianaOf)}\") names no column on the entity class — " + "the partner is referenced by its class property name");
+            }
+            var partnerEntry = columns.MapGetOrNull(partnerReg.sqlName)!;
+            if (!partnerEntry.inferredPgType.StartsWith("timestamptz"))
+            {
+                throw new TypeError($"{(where)}: @IanaOf partner \"{(reg.ianaOf)}\" must be a timestamptz instant column, " + $"got \"{(partnerEntry.inferredPgType)}\" — a wall-clock pick resolves to a UTC instant");
+            }
+            var existing = ianaBoundInstants.MapGetOrNull(partnerReg.sqlName);
+            if (existing != null)
+            {
+                throw new TypeError($"{(where)}: instant column \"{(partnerReg.sqlName)}\" is already bound to IANA column \"{(existing)}\" — " + "one zone partner per instant");
+            }
+            ianaBoundInstants[partnerReg.sqlName] = reg.sqlName;
+            entry.ianaOf = partnerReg.sqlName;
+        }
+        var reasonBoundFields = new global::System.Collections.Generic.Dictionary<string, string>();
+        foreach (var (propKey, reg) in colMap)
+        {
+            if (reg.reasonOf == null)
+            {
+                continue;
+            }
+            var propertyKey = propKey;
+            var where = $"{(entityClassName)}.{(propertyKey)}";
+            var entry = columns.MapGetOrNull(reg.sqlName)!;
+            if (reg.seqBound != null)
+            {
+                throw new TypeError($"{(where)}: @ReasonOf cannot combine with @SequenceField — " + "a column is either sequence-generated or a user-captured reason, never both");
+            }
+            var facet = reg.refEntity != null ? "ref" : reg.foreignKey != null ? "foreignKey" : reg.isKey ? "key" : reg.isPartition is not null ? "partition" : reg.isRetention is not null ? "retention" : reg.isAuditable is not null ? "auditable" : reg.isDeletable is not null ? "deletable" : reg.isSynchronizable is not null ? "synchronizable" : reg.isClone is not null ? "clone" : null;
+            if (facet != null)
+            {
+                throw new TypeError($"{(where)}: @ReasonOf on a {(facet)} column — " + "reason columns are plain business text columns");
+            }
+            if (entry.inferredPgType != "text" && !entry.inferredPgType.StartsWith("varchar"))
+            {
+                throw new TypeError($"{(where)}: @ReasonOf requires text/varchar storage, got \"{(entry.inferredPgType)}\" — " + "the column persists the vocabulary row label_key verbatim");
+            }
+            if (!(entry.nullable is true))
+            {
+                throw new TypeError($"{(where)}: @ReasonOf requires a nullable column — " + "the reason is empty until the first change of the parent field");
+            }
+            var parentReg = colMap.MapGetOrNull(reg.reasonOf);
+            if (parentReg == null)
+            {
+                throw new TypeError($"{(where)}: @ReasonOf(\"{(reg.reasonOf)}\") names no column on the entity class — " + "the parent field is referenced by its class property name");
+            }
+            var existing = reasonBoundFields.MapGetOrNull(parentReg.sqlName);
+            if (existing != null)
+            {
+                throw new TypeError($"{(where)}: field \"{(parentReg.sqlName)}\" is already bound to reason column \"{(existing)}\" — " + "one reason column per parent field");
+            }
+            reasonBoundFields[parentReg.sqlName] = reg.sqlName;
+            entry.reasonOf = parentReg.sqlName;
+        }
+        global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame> calculated = new global::System.Collections.Generic.Dictionary<string, CalculatedMetaFrame>();
+        foreach (var (propKey, reg) in EntityDecorators.CollectCalculatedRegistrations(fn))
+        {
+            var propertyKey = propKey;
+            if (colMap.ContainsKey(propKey))
+            {
+                throw new TypeError($"{(entityClassName)}.{(propertyKey)}: @Calculated property is also registered as a physical column — remove the conflicting @Column/@Key/@Unique (or @IsNotColumn-style) registration");
+            }
+            calculated[reg.sqlName] = new CalculatedMetaFrame { propertyKey = propertyKey, sqlName = reg.sqlName, expr = reg.expr, pgType = reg.pgType, nullable = reg.nullable };
+        }
+        var partitionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isPartition is true));
+        PartitionDeclFrame? partition = null;
+        if (partitionCols.Count > 1)
+        {
+            throw new TypeError($"{(entityClassName)}: multiple @PartitionField columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(partitionCols, c => c.sqlName))))}) — exactly one is allowed");
+        }
+        if (partitionCols.Count == 1)
+        {
+            var pc = partitionCols[0]!;
+            if (!(pc.nullable is false))
+            {
+                throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be NOT NULL (RANGE partition keys cannot be null)");
+            }
+            var t = (pc.pgType ?? "").ToLowerInvariant();
+            if (t != "" && !new global::System.Text.RegularExpressions.Regex("^(date|timestamp|timestamptz)").IsMatch(t))
+            {
+                throw new TypeError($"{(entityClassName)}.{(pc.propertyKey)}: @PartitionField column must be date/timestamp/timestamptz (RANGE-time axis), got \"{(pc.pgType)}\"");
+            }
+            var groups = EntityDecorators.CollectUniqueMemberGroups(columns);
+            foreach (var (group, cols) in groups)
+            {
+                if (!cols.Contains(pc.sqlName))
+                {
+                    throw new TypeError($"{(entityClassName)}: unique constraint \"{(group)}\" ({(global::System.String.Join(", ", cols))}) does not include the partition key \"{(pc.sqlName)}\" — PostgreSQL rejects partitioned tables whose unique constraints lack the partition column. Add @PartitionField's column to the @Unique group (e.g. @Unique(\"{(group == $"__single__:{(pc.sqlName)}" ? $"{(tableName)}_uq" : group)}\", 1)).");
+                }
+            }
+            partition = new PartitionDeclFrame { column = pc.sqlName, interval = pc.partitionOpts?.interval ?? "1 month", keepTable = pc.partitionOpts?.keepTable ?? false, premake = pc.partitionOpts?.premake };
+        }
+        var retentionCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(columns.Values, c => c.isRetention is true));
+        if (retentionCols.Count > 1)
+        {
+            throw new TypeError($"{(entityClassName)}: multiple @Retention columns ({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(retentionCols, c => c.sqlName))))}) — exactly one is allowed");
+        }
+        RetentionDeclFrame? retention = null;
+        if (retentionCols.Count == 1)
+        {
+            var rc = retentionCols[0]!;
+            var t = (rc.pgType ?? "").ToLowerInvariant();
+            if (t != "" && !new global::System.Text.RegularExpressions.Regex("^(date|timestamp|timestamptz)").IsMatch(t))
+            {
+                throw new TypeError($"{(entityClassName)}.{(rc.propertyKey)}: @Retention column must be date/timestamp/timestamptz (expiry is a time axis), got \"{(rc.pgType)}\"");
+            }
+            if (partition is not null && partition.column != rc.sqlName)
+            {
+                throw new TypeError($"{(entityClassName)}: @Retention must sit on the @Partition column \"{(partition.column)}\" — retention drops aged partitions, got \"{(rc.sqlName)}\"");
+            }
+            retention = new RetentionDeclFrame { column = rc.sqlName, duration = rc.retentionOpts!.duration };
+        }
+        PartitionChildOfDeclFrame? partitionChildOf = null;
+        var childOf = inherited(m => m.partitionChildOf);
+        if (childOf is not null)
+        {
+            var refReg = colMap.MapGetOrNull(childOf.@ref);
+            if (refReg is null)
+            {
+                throw new TypeError($"{(entityClassName)}: @PartitionChildOf ref \"{(childOf.@ref)}\" is not a column of this entity");
+            }
+            var parentFn = childOf.parent;
+            if (!EntityDecorators.IsEntityClass(parentFn))
+            {
+                throw new TypeError($"{(entityClassName)}: @PartitionChildOf parent must be an @Entity class");
+            }
+            EntityDecorators.SyncImplicitEntityColumns(parentFn);
+            var parentCols = EntityDecorators.CollectEntityColumnRegistrations(parentFn);
+            var parentRefKey = childOf.parentRef ?? "uuid";
+            var parentRefReg = parentCols.MapGetOrNull(parentRefKey);
+            if (parentRefReg is null)
+            {
+                throw new TypeError($"{(entityClassName)}: @PartitionChildOf parentRef \"{(parentRefKey)}\" is not a column of the parent entity");
+            }
+            partitionChildOf = new PartitionChildOfDeclFrame { parentTable = EntityDecorators.GetTableName(childOf.parent), parentSchema = EntityDecorators.Meta.MapGetOrNull(parentFn)?.tableSchema ?? effectiveSchema, refColumn = refReg.sqlName, parentRefColumn = parentRefReg.sqlName };
+        }
+        var indexGroups = new global::System.Collections.Generic.Dictionary<string, IndexGroupFrame>();
+        foreach (var reg in colMap.Values)
+        {
+            if (reg.indexOpts is null)
+            {
+                continue;
+            }
+            var o = reg.indexOpts;
+            var name = o.name ?? $"{(tableName)}_{(reg.sqlName)}_idx";
+            var g = indexGroups.MapGetOrNull(name) ?? new IndexGroupFrame { cols = [], @using = o.@using ?? "btree", opclass = o.opclass, where = o.where, with = o.with };
+            if (o.@using != null && o.@using != g.@using || o.where != null && o.where != g.where || o.opclass != null && o.opclass != g.opclass || o.with != null && (g.with == null || !global::System.Linq.Enumerable.All(o.with, __pair => { var k = __pair.Key; var v = __pair.Value; return v == g.with!.MapGetOrNull(k)!;}) || new global::System.Collections.Generic.List<string>(Spread.Enumerate(o.with).Keys).Count != new global::System.Collections.Generic.List<string>(Spread.Enumerate(g.with).Keys).Count))
+            {
+                throw new TypeError($"{(entityClassName)}.{(reg.sqlName)}: @Index group \"{(name)}\" has inconsistent using/opclass/where/with across its columns — declare them identically on every member");
+            }
+            if (o.@using != null)
+            {
+                g.@using = o.@using;
+            }
+            if (o.opclass != null)
+            {
+                g.opclass = o.opclass;
+            }
+            if (o.where != null)
+            {
+                g.where = o.where;
+            }
+            if (o.with != null)
+            {
+                g.with = o.with;
+            }
+            g.cols.Add(new IndexGroupColFrame { sqlName = reg.sqlName, order = o.order ?? 0, sort = o.sort, nulls = o.nulls });
+            indexGroups[name] = g;
+        }
+        var indexes = indexGroups.Count != 0 ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexGroups, __pair => { var name = __pair.Key; var g = __pair.Value; var cols = g.cols.SortChain((a, b) => a.order - b.order != 0 ? a.order - b.order : global::System.String.CompareOrdinal(a.sqlName, b.sqlName)); return new IndexDeclFrame { name = name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = g.@using, opclass = g.opclass != null ? g.opclass : null, where = g.where != null ? g.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = g.with != null ? g.with : null };})) : null;
+        var indexSpecDecls = new global::System.Collections.Generic.Dictionary<string, IndexSpec>();
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
+        {
+            if (m.indexSpecs is not null)
+            {
+                foreach (var (n, s) in m.indexSpecs)
+                {
+                    indexSpecDecls[n] = s;
+                }
+            }
+        }
+        if (indexSpecDecls.Count != 0)
+        {
+            var columnNames__2 = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
+            var specIndexes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(indexSpecDecls.Values, spec => { if (indexGroups.ContainsKey(spec.name)) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" collides with a property-level @Index group — " + "one index is owned by either a class spec or column members, not both"); } var cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(spec.columns, entry => { var member = entry is string ? new IndexSpecColumn { name = (string)entry! } : (IndexSpecColumn)entry!; var reg = colMap.MapGetOrNull(member.name); if (reg is null) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\" column \"{(member.name)}\" is not a column of the entity"); } return new IndexSpecColFrame { sqlName = reg.sqlName, sort = member.sort, nulls = member.nulls };})); if (spec.where != null) { var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.MatchGroup(0)!.ToLowerInvariant())), id => !EntityDecorators.WhereKeywords.Contains(id) && !columnNames__2.Contains(id))); if (unknownCols.Count != 0) { throw new TypeError($"{(entityClassName)}: @Index spec \"{(spec.name)}\".where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))}"); } } return new IndexDeclFrame { name = spec.name, columns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sqlName)), @using = spec.@using ?? "btree", opclass = spec.opclass != null ? spec.opclass : null, where = spec.where != null ? spec.where : null, sort = global::System.Linq.Enumerable.Any(cols, c => c.sort != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.sort ?? "asc")) : null, nulls = global::System.Linq.Enumerable.Any(cols, c => c.nulls != null) ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, c => c.nulls ?? ((c.sort ?? "asc") == "desc" ? "first" : "last"))) : null, with = spec.with != null ? spec.with : null };}));
+            indexes = [.. indexes ?? [], .. specIndexes];
+        }
+        var relation = inherited(m => m.relation);
+        if (relation != null)
+        {
+            global::System.Func<string, string, string> refSqlFor = (propKey, role) => { var reg = colMap.MapGetOrNull(propKey); if (reg == null || reg.refEntity == null) { throw new TypeError($"{(entityClassName)}: @Relation {(role)} \"{(propKey)}\" must be a column carrying @Ref — relation ends and the type vocabulary are entity references by definition"); } return reg.sqlName;};
+            var pSql = refSqlFor(relation.parent_field, "parent_field");
+            var cSql = refSqlFor(relation.child_field, "child_field");
+            if (pSql == cSql)
+            {
+                throw new TypeError($"{(entityClassName)}: @Relation parent_field and child_field resolve to the same column \"{(pSql)}\" — an edge needs two distinct ends");
+            }
+            IndexDeclFrame pairIndex = new IndexDeclFrame { name = $"{(tableName)}_pair_uq", expressions = [$"LEAST({(pSql)}, {(cSql)})", $"GREATEST({(pSql)}, {(cSql)})"], columns = relation.type_field != null ? (global::System.Collections.Generic.List<string>)[refSqlFor(relation.type_field, "type_field")] : [], @using = "btree", isUnique = true };
+            (indexes ?? (indexes = [])).Add(pairIndex);
+        }
+        global::System.Collections.Generic.List<ForeignKeyDeclFrame> foreignKeys = [];
+        foreach (var (propKey, reg) in colMap)
+        {
+            if (reg.foreignKey is null)
+            {
+                continue;
+            }
+            var target = reg.foreignKey.target();
+            if (!EntityDecorators.IsEntityClass(target))
+            {
+                throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target must be an @Entity class (use a lazy thunk: () => TargetEntity)");
+            }
+            var targetMeta = EntityDecorators.GetEntityPersistenceMeta(target, effectiveSchema);
+            if (targetMeta.partition is not null)
+            {
+                throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey target \"{(targetMeta.tableSchema)}.{(targetMeta.tableName)}\" is a partitioned table — PostgreSQL requires every referenced unique constraint to include the partition key. Use @PartitionChildOf for partition-scoped children instead.");
+            }
+            var o = reg.foreignKey.opts;
+            var refReg = global::System.Linq.Enumerable.FirstOrDefault(EntityDecorators.CollectEntityColumnRegistrations(target), __pair => { var r = __pair.Value; return o.column != null ? r.sqlName == o.column : r.isKey;});
+            if (refReg.Key is null)
+            {
+                throw new TypeError($"{(entityClassName)}.{(propKey)}: @ForeignKey — target has no column {(o.column is not null ? $"\"{(o.column)}\"" : "marked @Key()")} to reference");
+            }
+            foreignKeys.Add(new ForeignKeyDeclFrame { column = reg.sqlName, refSchema = targetMeta.tableSchema, refTable = targetMeta.tableName, refColumn = refReg.Value.sqlName, onDelete = o.onDelete ?? "restrict", onUpdate = o.onUpdate ?? "no_action", name = o.name ?? $"{(tableName)}_{(reg.sqlName)}_fkey" });
+        }
+        var uniqueIndexDecls = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>();
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
+        {
+            if (m.uniqueIndexes is not null)
+            {
+                foreach (var (n, s) in m.uniqueIndexes)
+                {
+                    uniqueIndexDecls[n] = s;
+                }
+            }
+        }
+        var memberGroups = EntityDecorators.CollectUniqueMemberGroups(columns);
+        var deletable = global::System.Linq.Enumerable.Any(columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
+        var columnNames = new OrderedSet<string>(new global::System.Collections.Generic.List<string>(Spread.Enumerate(columns).Keys));
+        foreach (var (name, spec) in uniqueIndexDecls)
+        {
+            var members = memberGroups.MapGetOrNull(name);
+            if (members is null || members.Count == 0)
+            {
+                throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\") declares no member columns — " + $"add @Unique(\"{(name)}\", <order>) on the participating column(s)");
+            }
+            if (spec.where != null)
+            {
+                if (new global::System.Text.RegularExpressions.Regex("\\bdeleted_at\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(spec.where))
+                {
+                    throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where must not reference \"deleted_at\" — " + "declare aliveOnly instead (tombstone semantics live in the option, not the predicate)");
+                }
+                var unknownCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(new global::System.Text.RegularExpressions.Regex("\\b[a-z_][a-z0-9_]*\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Matches(spec.where), m2 => m2.MatchGroup(0)!.ToLowerInvariant())), id => !EntityDecorators.WhereKeywords.Contains(id) && !columnNames.Contains(id)));
+                if (unknownCols.Count != 0)
+                {
+                    throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").where references column(s) not on the entity: " + $"{(global::System.String.Join(", ", new OrderedSet<string>(unknownCols)))} — partial-index predicates may only use the table's own columns");
+                }
+            }
+            if (spec.aliveOnly is true && !deletable)
+            {
+                throw new TypeError($"{(entityClassName)}: @UniqueIndex(\"{(name)}\").aliveOnly is only meaningful on Deletable entities " + "(no \"deleted_at\" column to predicate on)");
+            }
+        }
+        foreach (var c in columns.Values)
+        {
+            foreach (var u in c.uniques ?? [])
+            {
+                if (!uniqueIndexDecls.ContainsKey(u.name))
+                {
+                    throw new TypeError($"{(entityClassName)}.{(c.propertyKey)}: @Unique(\"{(u.name)}\") has no matching class-level " + $"@UniqueIndex({{name:\"{(u.name)}\", …}}) declaration — index options (where/aliveOnly/nullsNotDistinct) " + "are declared once at class level, never per-column");
+                }
+            }
+        }
+        return new EntityPersistenceMeta { entityClassName = entityClassName, tableSchema = effectiveSchema, tableName = tableName, isAuditable = inherited(m => m.isAuditable), reasonCompanion = inherited(m => m.reasonCompanion), reasonVocabularyOf = inherited(m => m.reasonVocabularyOf), isAuditTrailEntity = inherited(m => m.isAuditTrailEntity), auditTrailChangedByColumn = inherited(m => m.auditTrailChangedByColumn), partition = partition, retention = retention, auditRetention = inherited(m => m.auditRetention), events = inherited(m => m.events), partitionChildOf = partitionChildOf, uniqueIndexes = uniqueIndexDecls.Count != 0 ? [.. uniqueIndexDecls.Values] : null, indexes = indexes, foreignKeys = foreignKeys.Count != 0 ? foreignKeys : null, columns = columns, calculated = calculated };
+    }
+
+    /// <summary>
+    /// FLE physical invariant (piece 4/12 ratified) — the columns that PHYSICALLY
+    /// exist in the base table: every declared column EXCEPT `@FieldSecured` ones,
+    /// which live exclusively in the `&lt;table&gt;_pii` ext artifact. Every SQL builder
+    /// enumerating columns against the base table (projection, RETURNING, temp
+    /// tables) MUST use this — enumerating `meta.columns` raw would reference
+    /// columns the base never carries (fail-loud SQL at best).
+    /// </summary>
+    public static global::System.Collections.Generic.List<EntityPersistenceColumnMeta> PhysicalBaseColumns(EntityPersistenceMeta meta)
+    {
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => !(c.fieldSecured is true)));
+    }
+
+    internal static ClassEntityMeta EnsureMeta(global::System.Type ctor)
+    {
+        var m = EntityDecorators.Meta.MapGetOrNull(ctor);
+        if (m is null)
+        {
+            m = new ClassEntityMeta { columns = new global::System.Collections.Generic.Dictionary<string, ColumnRegistration>(), calculated = new global::System.Collections.Generic.Dictionary<string, CalculatedRegistration>(), notColumnKeys = new OrderedSet<string>() };
+            EntityDecorators.Meta[ctor] = m;
+        }
+        return m;
+    }
+
+    internal static ColumnRegistration TouchColumn(global::System.Type ctor, string key)
+    {
+        var m = EntityDecorators.EnsureMeta(ctor);
+        var c = m.columns.MapGetOrNull(key);
+        if (c is null)
+        {
+            c = new ColumnRegistration { sqlName = key, isKey = false, isUnique = false };
+            m.columns[key] = c;
+        }
+        return c;
+    }
+
+    internal static global::System.Collections.Generic.List<string> DiscoverInstancePropertyKeys(global::System.Type ctor)
+    {
+        var inst = global::System.Activator.CreateInstance(ctor)!;
+        return new global::System.Collections.Generic.List<string>(Spread.Enumerate(inst).Keys);
+    }
+
+    internal static global::System.Collections.Generic.List<ClassEntityMeta> CollectMetaChain(global::System.Type ctor)
+    {
+        global::System.Collections.Generic.List<ClassEntityMeta> chain = [];
+        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
+        {
+            var m = EntityDecorators.Meta.MapGetOrNull(p);
+            if (m is not null)
+            {
+                EntityDecorators.SyncImplicitEntityColumns(p);
+                chain.Insert(0, m);
+            }
+        }
+        return chain;
+    }
+
+    internal static bool HasInheritedColumnRegistration(global::System.Type ctor, string key)
+    {
+        for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
+        {
+            if (EntityDecorators.Meta.MapGetOrNull(p)?.columns.ContainsKey(key) is not null)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    internal static global::System.Collections.Generic.Dictionary<string, ColumnRegistration> CollectEntityColumnRegistrations(global::System.Type ctor)
+    {
+        var merged = new global::System.Collections.Generic.Dictionary<string, ColumnRegistration>();
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
+        {
+            foreach (var (propKey, reg) in m.columns)
+            {
+                merged[propKey] = reg;
+            }
+        }
+        return merged;
+    }
+
+    internal static global::System.Collections.Generic.Dictionary<string, CalculatedRegistration> CollectCalculatedRegistrations(global::System.Type ctor)
+    {
+        var merged = new global::System.Collections.Generic.Dictionary<string, CalculatedRegistration>();
+        foreach (var m in EntityDecorators.CollectMetaChain(ctor))
+        {
+            foreach (var (propKey, reg) in m.calculated)
+            {
+                merged[propKey] = reg;
+            }
+        }
+        return merged;
+    }
+
+    internal static global::System.Collections.Generic.Dictionary<string, OrderedSet<string>> CollectUniqueMemberGroups(global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns)
+    {
+        var groups = new global::System.Collections.Generic.Dictionary<string, OrderedSet<string>>();
+        foreach (var c in columns.Values)
+        {
+            if (!c.isUnique)
+            {
+                continue;
+            }
+            if (c.uniques?.Count is not null)
+            {
+                foreach (var u in c.uniques)
+                {
+                    (groups.MapGetOrNull(u.name) ?? groups.MapSetChain(u.name, new OrderedSet<string>()).MapGetOrNull(u.name)!).Add(c.sqlName);
+                }
+            }
+            else
+            {
+                var g = $"__single__:{(c.sqlName)}";
+                (groups.MapGetOrNull(g) ?? groups.MapSetChain(g, new OrderedSet<string>()).MapGetOrNull(g)!).Add(c.sqlName);
+            }
+        }
+        return groups;
+    }
+
+    internal static bool HasInheritedCalculatedRegistration(global::System.Type ctor, string key)
+    {
+        for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
+        {
+            if (EntityDecorators.Meta.MapGetOrNull(p)?.calculated.ContainsKey(key) is not null)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    internal static void AssertNonEmptyColumnOptions(ColumnOptions o)
+    {
+        if (o.sqlName == null && o.pgType == null && o.length == null && o.precision == null && o.scale == null && o.nullable == null && o.defaultSql == null && o.@default == null && o.jsType == null && o.castInJoin == null && o.writeMode == null)
+        {
+            throw new TypeError("@Column({ … }) requires at least one of: sqlName, pgType, length, precision/scale, nullable, defaultSql, default, jsType, castInJoin, writeMode");
+        }
+    }
+
 }
