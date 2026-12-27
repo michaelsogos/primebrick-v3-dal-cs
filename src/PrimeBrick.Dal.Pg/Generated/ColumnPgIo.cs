@@ -284,7 +284,7 @@ public static partial class ColumnPgIo
                 var flags = global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic;
                 var fromJson = cls.GetMethod("fromJson", flags) ?? cls.GetMethod("FromJson", flags);
                 if (fromJson is not null) return fromJson.Invoke(null, new[] { v });
-                var instance = global::System.Runtime.Serialization.FormatterServices.GetUninitializedObject(cls);
+                var instance = global::System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(cls);
                 if (v is global::PrimeBrick.Core.ExtJsonObject tree)
                 {
                     foreach (var kv in tree)

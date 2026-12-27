@@ -390,13 +390,29 @@ public sealed class Repository
     /// <summary>Converted from the reference method bulkBegin — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<BulkBeginFrame> BulkBegin(TimeoutOverrideFrame? options)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.bulkBegin — method body conversion pending");
+        var client = await this.GetClient();
+        var owned = this.PoolBound();
+        if (owned)
+        {
+            await client.query("BEGIN");
+        }
+        var budget = options?.timeoutMs ?? this.bulkTimeoutMs;
+        long? deadline = null;
+        if (budget > 0)
+        {
+            await client.query($"SET LOCAL statement_timeout TO {(budget)}");
+            deadline = global::System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + budget;
+        }
+        return new BulkBeginFrame { client = client, deadline = deadline, owned = owned };
     }
 
     /// <summary>Converted from the reference method assertBulkAlive — see the reference documentation in the source module.</summary>
-    private void AssertBulkAlive(int? deadline, string op)
+    private void AssertBulkAlive(long? deadline, string op)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.assertBulkAlive — method body conversion pending");
+        if (deadline != null && global::System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= deadline)
+        {
+            throw new BulkTimeoutError($"{(op)}: exceeded bulk operation timeout — transaction rolled back");
+        }
     }
 
     /// <summary>Converted from the reference method obliviateRows — see the reference documentation in the source module.</summary>

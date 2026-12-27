@@ -754,7 +754,7 @@ public static partial class QueryBuilder
         {
             return null;
         }
-        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (true && s.kind == "alias") { QueryBuilder.AssertValidIdentPart(s.alias!, "sortAlias"); return $"{(QueryBuilder.QuoteIdent(s.alias!))} {(s.dir)}"; } if (true && s.kind! == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = s.sql!, @params = s.@params! }))} {(s.dir)}"; } var useOverride = tableNameOverride is not null && s.field!.entity! == entity ? tableNameOverride : null; return $"{(QueryBuilder.QQualifiedField(s.field!.entity!, s.field!.key!, useOverride))} {(s.dir)}";}));
+        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (s.kind == "alias") { QueryBuilder.AssertValidIdentPart(s.alias!, "sortAlias"); return $"{(QueryBuilder.QuoteIdent(s.alias!))} {(s.dir)}"; } if (s.kind! == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = s.sql!, @params = s.@params! }))} {(s.dir)}"; } var useOverride = tableNameOverride is not null && s.field!.entity! == entity ? tableNameOverride : null; return $"{(QueryBuilder.QQualifiedField(s.field!.entity!, s.field!.key!, useOverride))} {(s.dir)}";}));
         return global::System.String.Join(", ", parts);
     }
 
@@ -767,7 +767,7 @@ public static partial class QueryBuilder
         var cols = new OrderedSet<string>();
         foreach (var g in input.groupBy)
         {
-            if (true && g.kind! == "expr")
+            if (g.kind! == "expr")
             {
                 cols.Add(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = g.sql!, @params = g.@params! }));
                 continue;
@@ -883,7 +883,7 @@ public static partial class QueryBuilder
             Walk(filters);
             foreach (var so in sorting ?? [])
             {
-                if (true && so.field! is not null)
+                if (so.field! is not null)
                 {
                     Check((FieldRef<object?, string>)so.field!, "sort");
                 }

@@ -1112,7 +1112,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static DictFacet? GetDictFacet(global::System.Type ctor)
     {
-        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
+        for (var p = ctor; p is not null && p != typeof(object); p = p.BaseType)
         {
             var d = EntityDecorators.Meta.MapGetOrNull(p)?.dict;
             if (d != null)
@@ -1130,7 +1130,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static RelationFacet? GetRelationFacet(global::System.Type ctor)
     {
-        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
+        for (var p = ctor; p is not null && p != typeof(object); p = p.BaseType)
         {
             var r = EntityDecorators.Meta.MapGetOrNull(p)?.relation;
             if (r != null)
@@ -1831,7 +1831,7 @@ public static partial class EntityDecorators
     internal static global::System.Collections.Generic.List<ClassEntityMeta> CollectMetaChain(global::System.Type ctor)
     {
         global::System.Collections.Generic.List<ClassEntityMeta> chain = [];
-        for (var p = ctor; p is not null && true && p != typeof(object); p = p.BaseType)
+        for (var p = ctor; p is not null && p != typeof(object); p = p.BaseType)
         {
             var m = EntityDecorators.Meta.MapGetOrNull(p);
             if (m is not null)
@@ -1845,7 +1845,7 @@ public static partial class EntityDecorators
 
     internal static bool HasInheritedColumnRegistration(global::System.Type ctor, string key)
     {
-        for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
+        for (var p = ctor.BaseType; p is not null && p != typeof(object); p = p.BaseType)
         {
             if (EntityDecorators.Meta.MapGetOrNull(p)?.columns.ContainsKey(key) is not null)
             {
@@ -1908,7 +1908,7 @@ public static partial class EntityDecorators
 
     internal static bool HasInheritedCalculatedRegistration(global::System.Type ctor, string key)
     {
-        for (var p = ctor.BaseType; p is not null && true && p != typeof(object); p = p.BaseType)
+        for (var p = ctor.BaseType; p is not null && p != typeof(object); p = p.BaseType)
         {
             if (EntityDecorators.Meta.MapGetOrNull(p)?.calculated.ContainsKey(key) is not null)
             {
