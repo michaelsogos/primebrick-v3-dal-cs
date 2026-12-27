@@ -230,7 +230,7 @@ public static partial class QueryBuilder
         var projection = QueryBuilder.RenderProjection(input.entity, input.fields, input.joins, input.tableName, w);
         var fleMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(input.entity);
         var fleCols = QueryBuilder.FleSecuredCols(input.entity);
-        var fleProjected = input.fields is not null && input.fields.Count > 0 ? global::System.Linq.Enumerable.Any(input.fields, f => f.kind == "field" && QueryBuilder.FleIsSecuredRef(input.entity, f.field!)) : fleCols.Count > 0;
+        var fleProjected = input.fields is not null && input.fields.Count > 0 ? global::System.Linq.Enumerable.Any(input.fields, f => f.kind == "field" && QueryBuilder.FleIsSecuredRef(input.entity, (FieldRef<object?, string>)f.field!)) : fleCols.Count > 0;
         var fleJoin = input.tableName is null && fleProjected && fleCols.Count > 0 ? $"LEFT JOIN {(QueryBuilder.QuoteIdent(fleMeta.tableSchema))}.{(QueryBuilder.QuoteIdent(fleMeta.tableName + "_pii"))} {(QueryBuilder.FleAlias)} ON {(QueryBuilder.FleAlias)}.{(QueryBuilder.QuoteIdent("entity_uuid"))} = {(baseTable)}.{(QueryBuilder.QuoteIdent("uuid"))}" : null;
         if (input.vectorOrder?.scoreAlias is not null)
         {
@@ -859,7 +859,7 @@ public static partial class QueryBuilder
             {
                 return;
             }
-            var sql = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(((global::PrimeBrick.Core.ExtJsonObject)@ref).GetOrNull("entity"), ((global::PrimeBrick.Core.ExtJsonObject)@ref).GetOrNull("key"));
+            var sql = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(@ref.entity, @ref.key);
             throw new FleSecuredQueryError($"{(where)} references secured column '{(sql)}' — secured columns are never SQL-queryable " + "(the RAM query index is the only query plane); refusing the query instead of silently lying");
         }
 
@@ -869,7 +869,7 @@ public static partial class QueryBuilder
             {
                 if (f.kind == "field_value" || f.kind == "field_field")
                 {
-                    Check(f.left, "filter");
+                    Check((FieldRef<object?, string>)f.left!, "filter");
                 }
                 if (f.kind == "group")
                 {
@@ -885,7 +885,7 @@ public static partial class QueryBuilder
             {
                 if (true && so.field! is not null)
                 {
-                    Check(so.field!, "sort");
+                    Check((FieldRef<object?, string>)so.field!, "sort");
                 }
             }
         }
