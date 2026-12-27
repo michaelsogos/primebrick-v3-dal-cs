@@ -535,7 +535,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceRowSpecMethod — see the reference documentation in the source module.</summary>
     private SequenceRowSpec SequenceRowSpecMethod(SequenceRowSpecRaw row)
     {
-        return new SequenceRowSpec { uuid = row.uuid, name = row.name, pattern = global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(row.pattern), step = new global::System.Numerics.BigInteger((double)row.step), start = new global::System.Numerics.BigInteger((double)row.start), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
+        return new SequenceRowSpec { uuid = row.uuid!, name = row.name!, pattern = global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(row.pattern!), step = new global::System.Numerics.BigInteger((double)row.step!), start = new global::System.Numerics.BigInteger((double)row.start!), tz = row.tz, sez = row.sez ?? null, sez2 = row.sez2 ?? null, sez3 = row.sez3 ?? null, binding_key = row.binding_key ?? null, default_from = row.default_from ?? null };
     }
 
     /// <summary>Converted from the reference method loadSequence — see the reference documentation in the source module.</summary>
@@ -570,17 +570,17 @@ public sealed class Repository
     /// <summary>Converted from the reference method loadOrMaterializeBound — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> LoadOrMaterializeBound(Queryable q, SequenceDecl bound, string actor, global::System.DateTimeOffset at)
     {
-        var found = await this.QuerySequenceSeries(q, bound.name, at);
+        var found = await this.QuerySequenceSeries(q, bound.name!, at);
         if (found is not null)
         {
             return found;
         }
-        var legacy = await this.QuerySequence(q, new UuidFrame { uuid = bound.uuid });
+        var legacy = await this.QuerySequence(q, new UuidFrame { uuid = bound.uuid! });
         if (legacy is not null)
         {
-            return await this.AdoptSequenceRow(q, bound.uuid, bound.name);
+            return await this.AdoptSequenceRow(q, bound.uuid!, bound.name!);
         }
-        return await this.MaterializeSequenceRow(q, bound.uuid, bound.name, bound, actor, bound.name);
+        return await this.MaterializeSequenceRow(q, bound.uuid!, bound.name!, bound, actor, bound.name!);
     }
 
     /// <summary>Converted from the reference method mergeSequencePartitions — see the reference documentation in the source module.</summary>
@@ -729,7 +729,7 @@ public sealed class Repository
             }
         }
         global::System.Collections.Generic.List<ConflictPredicateFrame> predicates = [];
-        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => [spec.name, spec])));
+        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => new global::System.Collections.Generic.KeyValuePair<string, UniqueIndexSpec>(spec.name, spec))));
         foreach (var g in groups)
         {
             var spec = specByName.MapGetOrNull(g.name);
@@ -764,7 +764,7 @@ public sealed class Repository
                 {
                     foreach (var term in terms)
                     {
-                        var col = meta.columns.MapGetOrNull(term.sqlName)!!;
+                        var col = meta.columns.MapGetOrNull(term.sqlName)!;
                         var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
                         if (@ref is null)
                         {
@@ -783,7 +783,7 @@ public sealed class Repository
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            global::System.Func<string, KeyRefFrame> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
+            global::System.Func<string, KeyRefFrame?> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = attemptedParam.MapGetOrNull(col.propertyKey) ?? this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); if (@ref is null || @ref == "NULL") { return null; } return new KeyRefFrame { sqlName = col.sqlName, @ref = @ref };};
             var p = relRef(rel.parent_field);
             var c = relRef(rel.child_field);
             var t = rel.type_field != null ? relRef(rel.type_field) : null;
@@ -823,7 +823,7 @@ public sealed class Repository
         }
         var inPayload = new OrderedSet<string>(payloadProps);
         global::System.Collections.Generic.List<BulkConflictPredicateFrame> predicates = [];
-        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => [spec.name, spec])));
+        var specByName = new global::System.Collections.Generic.Dictionary<string, UniqueIndexSpec>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.uniqueIndexes ?? [], spec => new global::System.Collections.Generic.KeyValuePair<string, UniqueIndexSpec>(spec.name, spec))));
         foreach (var g in groups)
         {
             var spec = specByName.MapGetOrNull(g.name);
@@ -851,7 +851,7 @@ public sealed class Repository
                 {
                     foreach (var term in terms)
                     {
-                        var col = meta.columns.MapGetOrNull(term.sqlName)!!;
+                        var col = meta.columns.MapGetOrNull(term.sqlName)!;
                         var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(col.sqlName))}" : this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL");
                         if (@ref is null)
                         {
@@ -870,7 +870,7 @@ public sealed class Repository
         var rel = global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity);
         if (rel != null)
         {
-            global::System.Func<string, string> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(col.sqlName))}" : this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
+            global::System.Func<string, string?> relRef = propKey => { var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == propKey); if (col is null) { return null; } var @ref = inPayload.Contains(col.propertyKey) ? $"tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(col.sqlName))}" : this.ConstantDefaultSql(col.defaultSql) ?? (col.defaultSql is not null ? null : "NULL"); return @ref is not null && @ref != "NULL" ? @ref : null;};
             var pCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.parent_field);
             var cCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.child_field);
             var tCol = rel.type_field != null ? global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == rel.type_field) : null;
@@ -1256,7 +1256,7 @@ public static partial class RepositoryOps
                 }
             }
             var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
-            foreach (var sqlName in [pk?.sqlName, "uuid", versionCol?.sqlName])
+            foreach (var sqlName in new string?[] { pk?.sqlName, "uuid", versionCol?.sqlName })
             {
                 if (sqlName is not null && meta.columns.MapGetOrNull(sqlName)! is not null && !emittedSqlNames.Contains(sqlName))
                 {

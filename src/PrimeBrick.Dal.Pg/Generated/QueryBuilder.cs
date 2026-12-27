@@ -145,7 +145,7 @@ public sealed class VectorHybridInput
 public sealed class ParamWriter
 {
     /// <summary>Instance field converted from the reference property.</summary>
-    internal global::System.Collections.Generic.List<object?> values;
+    internal global::System.Collections.Generic.List<object?> values = [];
 
     /// <summary>Converted from the reference method add — see the reference documentation in the source module.</summary>
     public string Add(object? v)
