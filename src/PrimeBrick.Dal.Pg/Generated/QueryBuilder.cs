@@ -564,7 +564,7 @@ public static partial class QueryBuilder
         global::System.Collections.Generic.List<string> @out = [];
         foreach (var j in joins)
         {
-            var leftOverride = null;
+            dynamic? leftOverride = null;
             var rightOverride = tableNameOverride is not null && j.right.entity! == baseEntity ? tableNameOverride : null;
             var joinTable = QueryBuilder.QTable(j.left.entity!, leftOverride);
             var aliasClause = j.alias is not null ? $" AS {(QueryBuilder.QuoteIdent(j.alias))}" : "";
@@ -573,7 +573,7 @@ public static partial class QueryBuilder
             var rightTableRef = j.right.entity! == baseEntity ? QueryBuilder.QTable(j.right.entity!, rightOverride) : j.alias is not null ? QueryBuilder.QuoteIdent(j.alias) : QueryBuilder.QTable(j.right.entity!, rightOverride);
             var rightExpr = j.options?.rightExpr != null ? j.options.rightExpr.Replace("{self}", rightTableRef) : $"{(rightTableRef)}.{(QueryBuilder.QuoteIdent(rightColName))}";
             var rightExprRaw = rightExpr;
-            var colMeta = null;
+            dynamic? colMeta = null;
             if (j.options?.castRightTo is not null)
             {
                 rightExpr = $"{(rightExpr)}::{(j.options.castRightTo)}";

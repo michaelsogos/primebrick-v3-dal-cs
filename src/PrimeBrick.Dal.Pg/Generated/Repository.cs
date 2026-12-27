@@ -355,13 +355,13 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method emitEntityEvent — see the reference documentation in the source module.</summary>
-    private void EmitEntityEvent(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, EmitEntityEventEvtFrame evt)
+    private void EmitEntityEvent(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<dynamic> options, EmitEntityEventEvtFrame evt)
     {
         throw new global::System.NotImplementedException("unresolved conversion: Repository.emitEntityEvent — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
-    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<object?> options, string action, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> items, int affected)
+    private void EmitBulkEntityEvents(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<dynamic> options, string action, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> items, int affected)
     {
         if (affected == 0)
         {
@@ -1362,7 +1362,7 @@ public static partial class RepositoryOps
     {
         foreach (var r in records)
         {
-            var v = r["id"];
+            var v = r?["id"];
             if (v != null && v != null)
             {
                 return (global::System.Numerics.BigInteger)v;
@@ -1377,7 +1377,7 @@ public static partial class RepositoryOps
         {
             return null;
         }
-        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType is AuditableFieldType.UPDATED_AT);
         if (col is null)
         {
             return null;

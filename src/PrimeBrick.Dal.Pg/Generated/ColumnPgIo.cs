@@ -388,7 +388,7 @@ public static partial class ColumnPgIo
                 @out[k] = ColumnPgIo.PgValueToJsValue(v, ColumnPgIo.ColumnHintsFromMetaColumn(col));
                 continue;
             }
-            var calc = ((global::PrimeBrick.Core.ExtJsonObject)meta!).GetOrNull("calculated")[sqlName ?? k];
+            var calc = ((global::PrimeBrick.Core.ExtJsonObject)meta!).GetOrNull("calculated")?[sqlName ?? k];
             @out[k] = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") is not null ? ColumnPgIo.PgValueToJsValue(v, new ColumnPgPersistenceHints { sqlName = sqlName ?? k, inferredPgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType"), pgType = ((global::PrimeBrick.Core.ExtJsonObject)calc).GetOrNull("pgType") }) : v;
         }
         return @out;
