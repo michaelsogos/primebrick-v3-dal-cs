@@ -639,13 +639,13 @@ public static partial class QueryBuilder
                     var left = (f.op! == "ILIKE" || f.op! == "LIKE") && QueryBuilder.LikeNeedsTextCast((FieldRef<object?, string>)f.left!) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
                     if (f.op! == "IN" || f.op! == "NOT IN")
                     {
-                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? f.right! : [f.right!];
+                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? (global::System.Collections.Generic.List<object?>)f.right! : [f.right!];
                         var @params = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(arr, v => w.Add(v))));
                         return $"{(left)} {(f.op!)} ({(@params)})";
                     }
                     if (f.op! == "BETWEEN")
                     {
-                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? f.right! : [f.right!];
+                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? (global::System.Collections.Generic.List<object?>)f.right! : [f.right!];
                         if (((global::System.Collections.Generic.List<object?>)arr).Count == 2)
                         {
                             return $"{(left)} BETWEEN {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[0]))} AND {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[1]))}";

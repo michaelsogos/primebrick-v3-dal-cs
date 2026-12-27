@@ -791,7 +791,7 @@ public sealed class Repository
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
                 var typeClause = t is not null ? $" AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(t.sqlName))} IS NOT DISTINCT FROM {(t.@ref)}" : "";
-                global::System.Collections.Generic.List<KeyRefFrame> storedEnds = [new KeyRefFrame { sqlName = p.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(p.sqlName))}" }, new KeyRefFrame { sqlName = c.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}" }, .. t is not null ? [new KeyRefFrame { sqlName = t.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(t.sqlName))}" }] : []];
+                global::System.Collections.Generic.List<KeyRefFrame> storedEnds = [new KeyRefFrame { sqlName = p.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(p.sqlName))}" }, new KeyRefFrame { sqlName = c.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}" }, .. t is not null ? (global::System.Collections.Generic.List<KeyRefFrame>)[new KeyRefFrame { sqlName = t.sqlName, @ref = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(t.sqlName))}" }] : []];
                 predicates.Add(new ConflictPredicateFrame { name = pairName, sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(p.@ref)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(c.@ref)}{(typeClause)}", keyRefs = storedEnds });
                 predicates.Add(new ConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(p.sqlName))} IS NOT DISTINCT FROM {(c.@ref)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} IS NOT DISTINCT FROM {(p.@ref)}{(typeClause)}", keyRefs = storedEnds });
             }
@@ -881,7 +881,7 @@ public sealed class Repository
             {
                 var pairName = $"{(meta.tableName)}_pair_uq";
                 var typeClause = tCol is not null && tRef is not null ? $" AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tCol.sqlName))} IS NOT DISTINCT FROM {(tRef)}" : "";
-                global::System.Collections.Generic.List<string> pairKeys = [pCol.sqlName, cCol.sqlName, .. tCol is not null ? [tCol.sqlName] : []];
+                global::System.Collections.Generic.List<string> pairKeys = [pCol.sqlName, cCol.sqlName, .. tCol is not null ? (global::System.Collections.Generic.List<string>)[tCol.sqlName] : []];
                 predicates.Add(new BulkConflictPredicateFrame { name = pairName, sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(pRef)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(cRef)}{(typeClause)}", keys = pairKeys });
                 predicates.Add(new BulkConflictPredicateFrame { name = $"{(pairName)}_reversed", sql = $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(pCol.sqlName))} IS NOT DISTINCT FROM {(cRef)} AND t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(cCol.sqlName))} IS NOT DISTINCT FROM {(pRef)}{(typeClause)}", keys = pairKeys });
             }

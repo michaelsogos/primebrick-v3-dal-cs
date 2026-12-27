@@ -1707,7 +1707,7 @@ public static partial class EntityDecorators
             {
                 throw new TypeError($"{(entityClassName)}: @Relation parent_field and child_field resolve to the same column \"{(pSql)}\" — an edge needs two distinct ends");
             }
-            IndexDeclFrame pairIndex = new IndexDeclFrame { name = $"{(tableName)}_pair_uq", expressions = [$"LEAST({(pSql)}, {(cSql)})", $"GREATEST({(pSql)}, {(cSql)})"], columns = relation.type_field != null ? [refSqlFor(relation.type_field, "type_field")] : [], @using = "btree", isUnique = true };
+            IndexDeclFrame pairIndex = new IndexDeclFrame { name = $"{(tableName)}_pair_uq", expressions = [$"LEAST({(pSql)}, {(cSql)})", $"GREATEST({(pSql)}, {(cSql)})"], columns = relation.type_field != null ? (global::System.Collections.Generic.List<string>)[refSqlFor(relation.type_field, "type_field")] : [], @using = "btree", isUnique = true };
             (indexes ?? (indexes = [])).Add(pairIndex);
         }
         global::System.Collections.Generic.List<ForeignKeyDeclFrame> foreignKeys = [];
