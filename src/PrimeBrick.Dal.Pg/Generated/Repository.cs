@@ -340,7 +340,7 @@ public sealed class Repository
     public readonly FieldKeyCustodyPort? fleCustody;
     /// <summary>Instance field converted from the reference property.</summary>
     internal global::System.Collections.Generic.List<EntityEventDraft>? eventBuffer;
-    private static readonly object? SEQ_SPEC_COLS = default!;
+    private static readonly string SEQ_SPEC_COLS = "\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\"binding_key\",\"default_from\"";
 
     /// <summary>Constructor converted from the reference — parameter properties expanded, body verbatim-converted.</summary>
     public Repository(Queryable db, object token, int bulkTimeoutMs = 1800000, FieldKeyCustodyPort? fleCustody = null)
@@ -517,7 +517,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method poolBound — see the reference documentation in the source module.</summary>
     private bool PoolBound()
     {
-        return !(this.db.release is global::System.Type);
+        return !(this.db is PoolClient);
     }
 
     /// <summary>Converted from the reference method querySequence — see the reference documentation in the source module.</summary>

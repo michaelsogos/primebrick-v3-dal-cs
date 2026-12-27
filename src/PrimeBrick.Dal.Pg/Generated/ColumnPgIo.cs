@@ -316,7 +316,7 @@ public static partial class ColumnPgIo
         if (IsVectorColumn(h))
         {
             if (value is Vector) return value;
-            if (value is string || value is global::System.Collections.Generic.List<object?>) return Vector.from(value);
+            if (value is string || value is global::System.Collections.Generic.List<object?>) return Vector.From(value);
             return value;
         }
         if (IsLogicalJsDateColumn(h))

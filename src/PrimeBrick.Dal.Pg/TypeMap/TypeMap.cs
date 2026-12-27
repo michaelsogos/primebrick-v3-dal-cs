@@ -91,6 +91,37 @@ public sealed class Vector
 
     /// <summary><c>[1,2,3]</c> — the pgvector text input/output literal.</summary>
     public string Literal() => "[" + string.Join(",", values.Select(TypeMap.PlainNumber)) + "]";
+
+    /// <summary>The reference <c>toString</c> IS the literal — the override carries it exactly.</summary>
+    public override string ToString() => Literal();
+
+    /// <summary>
+    /// The union-dispatch factory — the exact mirror of the reference
+    /// <c>Vector.from(v)</c> static (types/vector.ts): a Vector instance passes
+    /// through by identity; a string parses leniently (bracketed or bare —
+    /// the reference strips brackets only when present, never requires them);
+    /// anything else is treated as the component sequence. Finite validation
+    /// lives in the constructor exactly like the reference fromNumbers loop.
+    /// </summary>
+    public static Vector From(object? v)
+    {
+        if (v is Vector existing) return existing;
+        if (v is string s)
+        {
+            var trimmed = s.Trim();
+            var inner = trimmed.StartsWith("[", StringComparison.Ordinal) && trimmed.EndsWith("]", StringComparison.Ordinal)
+                ? trimmed.Substring(1, trimmed.Length - 2)
+                : trimmed;
+            if (inner.Trim().Length == 0) return new Vector(Array.Empty<double>());
+            return new Vector(inner.Split(',').Select(part => double.Parse(part.Trim(), CultureInfo.InvariantCulture)));
+        }
+        if (v is System.Collections.IEnumerable seq)
+            return new Vector(seq.Cast<object?>().Select(x => Convert.ToDouble(x, CultureInfo.InvariantCulture)));
+        throw new ArgumentException($"Vector.From: unsupported component source {v?.GetType().FullName ?? "null"}");
+    }
+
+    /// <summary>Component-sequence construction — the reference <c>fromNumbers</c> mirror.</summary>
+    public static Vector FromNumbers(IEnumerable<double> components) => new Vector(components);
 }
 
 /// <summary>
