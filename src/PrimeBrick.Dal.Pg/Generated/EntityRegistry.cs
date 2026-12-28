@@ -38,12 +38,14 @@ public sealed class RegisterEntityServiceCfgFrame
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class EntityRegistry
 {
+    private static readonly global::System.Collections.Generic.Dictionary<string, RegisteredEntityService> EntityServices = new global::System.Collections.Generic.Dictionary<string, RegisteredEntityService>();
+
     /// <summary>
     /// `JobTriggerEntity` → `job_trigger`, `AiCerebellumEntity` → `ai_cerebellum`.
     /// </summary>
     public static string EntityApiName(global::System.Type ctor)
     {
-        return new global::System.Text.RegularExpressions.Regex("([a-z0-9])([A-Z])").Replace(new global::System.Text.RegularExpressions.Regex("Entity$").Replace(ctor.name, "", 1), "$1_$2").ToLowerInvariant();
+        return new global::System.Text.RegularExpressions.Regex("([a-z0-9])([A-Z])").Replace(new global::System.Text.RegularExpressions.Regex("Entity$").Replace(ctor.Name, "", 1), "$1_$2").ToLowerInvariant();
     }
 
     /// <summary>
@@ -53,7 +55,7 @@ public static partial class EntityRegistry
     {
         var key = EntityRegistry.EntityApiName(cfg.entity);
         var prev = EntityRegistry.EntityServices.MapGetOrNull(key);
-        EntityRegistry.EntityServices[key] = new RegisterEntityServiceCfgFrame { entity = cfg.entity, display = cfg.display ?? prev?.display ?? null };
+        EntityRegistry.EntityServices[key] = new RegisteredEntityService { entity = cfg.entity, display = cfg.display ?? prev?.display ?? null };
     }
 
     /// <summary>

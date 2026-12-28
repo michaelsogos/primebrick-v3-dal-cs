@@ -70,8 +70,6 @@
          verify judges every regeneration byte-identical, the exclusions never
          hide drift. Removal is part of the compile-frontier closeout — tracked
          in the workspace plan. -->
-    <Compile Remove="Generated\EntityRegistry.cs" />
-    <Compile Remove="Generated\DeltaCalculator.cs" />
     <!-- DalTypes.cs joins the same transitional state (CS-W03 batch 6): the
          carriers reference the not-yet-converted dsl/metadata web types
          (FilterExpr/FieldProjector/EntityEventPort/...) — compile resolution

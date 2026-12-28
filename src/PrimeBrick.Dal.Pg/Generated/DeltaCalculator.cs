@@ -44,4 +44,31 @@ public static partial class DeltaCalculator
         return delta;
     }
 
+    internal static object? BigintToNumber(object? val)
+    {
+        if (val is global::System.Numerics.BigInteger)
+        {
+            var num = (double)(global::System.Numerics.BigInteger)val!;
+            if (global::System.Math.Abs(num) > 9007199254740991.0)
+            {
+                return ((global::System.Numerics.BigInteger)val!).ToString(global::System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return num;
+        }
+        if (val is global::System.Collections.Generic.List<object?>)
+        {
+            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)val!, DeltaCalculator.BigintToNumber));
+        }
+        if (val != null && val is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?> && val is global::PrimeBrick.Core.ExtJsonObject)
+        {
+            global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
+            foreach (string k in ((global::PrimeBrick.Core.ExtJsonObject)val!).Keys)
+            {
+                @out[k] = DeltaCalculator.BigintToNumber(((global::PrimeBrick.Core.ExtJsonObject)val!)[k]);
+            }
+            return @out;
+        }
+        return val;
+    }
+
 }
