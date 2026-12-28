@@ -476,7 +476,7 @@ public sealed class Repository
         }
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, filters = [Filter.fieldValue(global::PrimeBrick.Dal.Pg.Dsl.Field(entity, uuidCol.propertyKey), "=", uuid)], deletedRecords = options?.deletedRecords });
         var r = await this.db.query(q.text, q.values);
-        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, r.rows ?? []);
+        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
         if (!throwIfNotFound)
         {
             return rows[0] ?? null;
@@ -507,7 +507,7 @@ public sealed class Repository
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = 1 });
         var r = await this.db.query(q.text, q.values);
-        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, r.rows ?? []);
+        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
         if (rows.Count == 0)
         {
             if (throwIfNotFound)

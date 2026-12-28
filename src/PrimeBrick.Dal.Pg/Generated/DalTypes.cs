@@ -99,6 +99,14 @@ public class TypeError : global::System.Exception
     public TypeError(string message) : base(message) { }
 }
 
+/// <summary>Duck-typed member read on shape-asserted objects — the JS structural-recognition mirror: present-member value, null when the member is absent, never a throw.</summary>
+public static class ShapeRead
+{
+    /// <summary>Read the public instance property by name — null when the object is null or carries no such member, exactly like the reference undefined.</summary>
+    public static object? MemberOrNull(object? obj, string name)
+        => obj is null ? null : obj.GetType().GetProperty(name)?.GetValue(obj);
+}
+
 /// <summary>
 /// Per-operation timeout override for dedicated-client work
 /// (`transaction`, `partitionMaintenance`).
