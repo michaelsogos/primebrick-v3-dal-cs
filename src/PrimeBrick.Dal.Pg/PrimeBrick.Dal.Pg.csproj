@@ -51,6 +51,27 @@
          regeneration byte-identical, the exclusions never hide drift. Removal
          is part of the batch-13 closeout — tracked in the workspace plan. -->
     <Compile Remove="Generated\ColumnPgIo.cs" />
+    <!-- PatchNaming.cs joins the same transitional state (round-15 wave-G inc-6a):
+         conversion admitted the module for sha256Hex (consumed by Repository) but
+         the patchSlugFromDiff signature honestly references SchemaMetaDiffV2 — the
+         schema-snapshot type web, never admitted to the conversion perimeter
+         (CS0246 measured). Same contract: verify judges every regeneration
+         byte-identical, the exclusion never hides drift. Removal is part of the
+         compile-frontier closeout — tracked in the workspace plan. -->
+    <Compile Remove="Generated\PatchNaming.cs" />
+    <!-- EntityRegistry.cs / DeltaCalculator.cs — same transitional state (round-15
+         wave-G inc-6a): conversion admitted the modules and the exported surfaces
+         converted, but the compile closure needs four measured converter-machinery
+         gaps, censused in coverage-report.json honestly: (1) ENTITY_SERVICES —
+         module-level new Map() storage outside the deterministic-data table;
+         (2) bigintToNumber dies at Math.abs — the JS Math library surface never
+         mirrored; (3) ctor.name → Type.Name member mapping; (4) the V/display
+         generic typing fallout of (1). CS0117/CS1061 measured x9. Same contract:
+         verify judges every regeneration byte-identical, the exclusions never
+         hide drift. Removal is part of the compile-frontier closeout — tracked
+         in the workspace plan. -->
+    <Compile Remove="Generated\EntityRegistry.cs" />
+    <Compile Remove="Generated\DeltaCalculator.cs" />
     <!-- DalTypes.cs joins the same transitional state (CS-W03 batch 6): the
          carriers reference the not-yet-converted dsl/metadata web types
          (FilterExpr/FieldProjector/EntityEventPort/...) — compile resolution

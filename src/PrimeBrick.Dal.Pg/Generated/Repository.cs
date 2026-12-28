@@ -357,7 +357,26 @@ public sealed class Repository
     /// <summary>Converted from the reference method emitEntityEvent — see the reference documentation in the source module.</summary>
     private void EmitEntityEvent(global::System.Type entity, EntityPersistenceMeta meta, WriteOptions<dynamic> options, EmitEntityEventEvtFrame evt)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.emitEntityEvent — method body conversion pending");
+        if (!global::PrimeBrick.Dal.Pg.EntityEvents.EntityEventsEnabled(meta.events, evt.action))
+        {
+            return;
+        }
+        if (meta.isAuditTrailEntity is not null)
+        {
+            return;
+        }
+        if (this.eventBuffer is null && options.events is null)
+        {
+            return;
+        }
+        var actor = options.actor! ?? options.eventActor ?? "system";
+        EntityEventDraft draft = Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["event"] = new global::PrimeBrick.Core.ExtJsonObject { ["schema"] = 3, ["entity"] = global::PrimeBrick.Dal.Pg.EntityRegistry.EntityApiName(entity), ["action"] = evt.action, ["uuid"] = evt.uuid, ["version"] = evt.version, ["emitted_by"] = actor, ["emitted_at"] = global::System.DateTimeOffset.UtcNow.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", global::System.Globalization.CultureInfo.InvariantCulture) }, ["entity_diff"] = new global::PrimeBrick.Core.ExtJsonObject { ["before"] = evt.before is not null ? RepositoryOps.EventSafeRecord(evt.before) : null, ["after"] = evt.after is not null ? RepositoryOps.EventSafeRecord(evt.after) : null, ["delta"] = evt.delta } }, Spread.Enumerate(evt.entities is not null ? new EntityEventDraft { entities = evt.entities } : new global::PrimeBrick.Core.ExtJsonObject()));
+        if (this.eventBuffer is not null)
+        {
+            this.eventBuffer.Add(draft);
+            return;
+        }
+        options.events!.emit(draft).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Entity Event Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
     }
 
     /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
@@ -686,7 +705,20 @@ public sealed class Repository
     /// <summary>Converted from the reference method materializeExprSequence — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceDecl bound, SequenceDecl decl, string actor, global::System.DateTimeOffset at)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.materializeExprSequence — method body conversion pending");
+        var hash = global::PrimeBrick.Dal.Pg.PatchNaming.Sha256Hex($"{(decl.pattern)}|{(decl.step)}|{(decl.start)}|{(decl.tz ?? "")}").Substring(0, 16 - 0);
+        var binding_key = $"{(bound.name!)}@expr_{(hash)}".Substring(0, 130 - 0);
+        var found = await this.QuerySequenceSeries(q, binding_key, at);
+        if (found is not null)
+        {
+            return found;
+        }
+        var uuid = global::PrimeBrick.Dal.Pg.EntityDecorators.SequenceBoundUuid($"{(bound.name!)}|expr|{(hash)}");
+        var legacy = await this.QuerySequence(q, new UuidFrame { uuid = uuid });
+        if (legacy is not null)
+        {
+            return await this.AdoptSequenceRow(q, uuid, binding_key);
+        }
+        return await this.MaterializeSequenceRow(q, uuid, binding_key.Substring(0, 100 - 0), decl, actor, binding_key);
     }
 
     /// <summary>Converted from the reference method adoptSequenceRow — see the reference documentation in the source module.</summary>
@@ -1183,7 +1215,119 @@ public sealed class Repository
     public async global::System.Threading.Tasks.Task<TResult> Delete<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.delete — method body conversion pending");
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var matchConds = this.ResolveMatchConditions(meta, (global::PrimeBrick.Core.ExtJsonObject)match!, options.matchBy).conditions;
+        var auditable = RepositoryOps.IsAuditableEntity(meta);
+        var actor = options.actor!;
+        RepositoryOps.AssertWriteActor(meta, actor);
+        var isDeletable = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isDeletable is true);
+        if (!isDeletable)
+        {
+            throw new global::System.Exception($"Entity {(meta.entityClassName)} has no @DeletableField — cannot soft delete");
+        }
+        var versionCol = RepositoryOps.FindVersionColumn(meta);
+        var versionExtract = RepositoryOps.ExtractVersion((global::PrimeBrick.Core.ExtJsonObject)match!, versionCol, meta.entityClassName);
+        var expectedVersion = versionExtract?.expectedVersion ?? null;
+        global::System.Collections.Generic.List<string> setClauses = [];
+        global::System.Collections.Generic.List<object?> values = [];
+        var deletedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
+        var deletedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_BY);
+        var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+        var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
+        if (deletedAtCol is not null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedAtCol.sqlName))} = {(DAL_NOW_SQL)}");
+        }
+        if (deletedByCol is not null && auditable && actor != null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            values.Add(actor);
+        }
+        if (updatedAtCol is not null && auditable && actor != null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedAtCol.sqlName))} = {(DAL_NOW_SQL)}");
+        }
+        if (updatedByCol is not null && auditable && actor != null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            values.Add(actor);
+        }
+        if (versionCol is not null && auditable)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} + 1");
+        }
+        foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            values.Add(r.value);
+        }
+        var condParamStart = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+        foreach (var c in matchConds)
+        {
+            values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints));
+        }
+        var matchWhere = RepositoryOps.IdentityWhere(matchConds, condParamStart);
+        global::PrimeBrick.Core.ExtJsonObject? oldRecord = null;
+        if (auditable && options.audit is not null && actor != null)
+        {
+            var oldSql = $"SELECT * FROM {(table)} WHERE {(RepositoryOps.IdentityWhere(matchConds, 1))}";
+            var oldResult = await this.db.query(oldSql, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints))));
+            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)oldResult.rows)[0]! ?? null;
+        }
+        var whereClause = $"WHERE {(matchWhere)}";
+        if (expectedVersion != null && versionCol is not null)
+        {
+            var versionParamIndex = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+            values.Add(expectedVersion);
+            whereClause += $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(versionParamIndex)}";
+        }
+        var ret = RepositoryOps.BuildReturningClause(entity, options.returning);
+        var sql = $"WITH {(this.BuildGuardCte(table, matchConds, condParamStart, matchWhere, "delete"))},\nw AS (\n  UPDATE {(table)} SET {(global::System.String.Join(", ", setClauses))} {(whereClause)}\n    AND NOT EXISTS (SELECT 1 FROM guard)\n  {(ret.clause)}\n)\nSELECT * FROM w";
+        var result = await this.db.query(sql, values);
+        if (result.rowCount == 0)
+        {
+            if (expectedVersion != null && versionCol is not null)
+            {
+                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion, versionCol.sqlName);
+            }
+            await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
+            throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
+        }
+        var deletedRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!, ret.rowKeyToSqlName);
+        var deleted = RepositoryOps.RemapReturningRow(deletedRaw, ret.rowKeyToSqlName);
+        if (auditable && options.audit is not null && actor != null && oldRecord is not null)
+        {
+            var entityId = RepositoryOps.AuditEntityId(deleted, oldRecord);
+            var entityUuid = (string?)deleted["uuid"] ?? "";
+            var newVersion = versionCol is not null ? (global::System.Numerics.BigInteger)deleted[versionCol.sqlName] : global::System.Numerics.BigInteger.One;
+            global::System.Collections.Generic.List<string> forcedFields = [];
+            if (deletedAtCol is not null)
+            {
+                forcedFields.Add(deletedAtCol.sqlName);
+            }
+            if (deletedByCol is not null)
+            {
+                forcedFields.Add(deletedByCol.sqlName);
+            }
+            if (updatedAtCol is not null)
+            {
+                forcedFields.Add(updatedAtCol.sqlName);
+            }
+            if (updatedByCol is not null)
+            {
+                forcedFields.Add(updatedByCol.sqlName);
+            }
+            var delta = global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDeltaWithForcedFields(oldRecord, Spread.Merge(oldRecord, deleted), forcedFields);
+            options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.SOFT_DELETE, changedAt = DAL_NOW, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, deleted), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+        }
+        {
+            var before = oldRecord is not null ? RepositoryOps.EventSafeRecord(oldRecord) : null;
+            var merged = RepositoryOps.EventSafeRecord(Spread.Merge(oldRecord, deleted));
+            var evtForced = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where([deletedAtCol, deletedByCol, updatedAtCol, updatedByCol], c => c != null)), c => c.sqlName));
+            this.EmitEntityEvent(entity, meta, options, new EmitEntityEventEvtFrame { action = "delete", uuid = (string?)deleted["uuid"] ?? "", version = versionCol is not null ? (global::System.Numerics.BigInteger)deleted[versionCol.sqlName] : null, before = oldRecord ?? null, after = merged, delta = before is not null ? global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDeltaWithForcedFields(before, merged, evtForced) : global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDelta(new global::PrimeBrick.Core.ExtJsonObject(), merged) });
+        }
+        return RepositoryOps.FinalizeReturningRow(meta, ret, deletedRaw);
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
@@ -1197,7 +1341,118 @@ public sealed class Repository
     public async global::System.Threading.Tasks.Task<TResult> Restore<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.restore — method body conversion pending");
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var matchConds = this.ResolveMatchConditions(meta, (global::PrimeBrick.Core.ExtJsonObject)match!, options.matchBy).conditions;
+        var auditable = RepositoryOps.IsAuditableEntity(meta);
+        var actor = options.actor!;
+        RepositoryOps.AssertWriteActor(meta, actor);
+        var isDeletable = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isDeletable is true);
+        if (!isDeletable)
+        {
+            throw new global::System.Exception($"Entity {(meta.entityClassName)} has no @DeletableField — cannot restore");
+        }
+        var versionCol = RepositoryOps.FindVersionColumn(meta);
+        var versionExtract = RepositoryOps.ExtractVersion((global::PrimeBrick.Core.ExtJsonObject)match!, versionCol, meta.entityClassName);
+        var expectedVersion = versionExtract?.expectedVersion ?? null;
+        global::System.Collections.Generic.List<string> setClauses = [];
+        global::System.Collections.Generic.List<object?> values = [];
+        var deletedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
+        var deletedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_BY);
+        var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+        var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
+        if (deletedAtCol is not null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedAtCol.sqlName))} = NULL");
+        }
+        if (deletedByCol is not null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = NULL");
+        }
+        if (updatedAtCol is not null && auditable && actor != null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedAtCol.sqlName))} = {(DAL_NOW_SQL)}");
+        }
+        if (updatedByCol is not null && auditable && actor != null)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            values.Add(actor);
+        }
+        if (versionCol is not null && auditable)
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} + 1");
+        }
+        foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
+        {
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            values.Add(r.value);
+        }
+        var condParamStart = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+        foreach (var c in matchConds)
+        {
+            values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints));
+        }
+        var matchWhere = RepositoryOps.IdentityWhere(matchConds, condParamStart);
+        global::PrimeBrick.Core.ExtJsonObject? oldRecord = null;
+        if (auditable && options.audit is not null && actor != null)
+        {
+            var oldSql = $"SELECT * FROM {(table)} WHERE {(RepositoryOps.IdentityWhere(matchConds, 1))}";
+            var oldResult = await this.db.query(oldSql, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints))));
+            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)oldResult.rows)[0]! ?? null;
+        }
+        var whereClause = $"WHERE {(matchWhere)}";
+        if (expectedVersion != null && versionCol is not null)
+        {
+            var versionParamIndex = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+            values.Add(expectedVersion);
+            whereClause += $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(versionParamIndex)}";
+        }
+        var ret = RepositoryOps.BuildReturningClause(entity, options.returning);
+        var sql = $"WITH {(this.BuildGuardCte(table, matchConds, condParamStart, matchWhere, "restore"))},\nw AS (\n  UPDATE {(table)} SET {(global::System.String.Join(", ", setClauses))} {(whereClause)}\n    AND NOT EXISTS (SELECT 1 FROM guard)\n  {(ret.clause)}\n)\nSELECT * FROM w";
+        var result = await this.db.query(sql, values);
+        if (result.rowCount == 0)
+        {
+            if (expectedVersion != null && versionCol is not null)
+            {
+                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion, versionCol.sqlName);
+            }
+            await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
+            throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
+        }
+        var restoredRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!, ret.rowKeyToSqlName);
+        var restored = RepositoryOps.RemapReturningRow(restoredRaw, ret.rowKeyToSqlName);
+        if (auditable && options.audit is not null && actor != null && oldRecord is not null)
+        {
+            var entityId = RepositoryOps.AuditEntityId(restored, oldRecord);
+            var entityUuid = (string?)restored["uuid"] ?? "";
+            var newVersion = versionCol is not null ? (global::System.Numerics.BigInteger)restored[versionCol.sqlName] : global::System.Numerics.BigInteger.One;
+            global::System.Collections.Generic.List<string> forcedFields = [];
+            if (deletedAtCol is not null)
+            {
+                forcedFields.Add(deletedAtCol.sqlName);
+            }
+            if (deletedByCol is not null)
+            {
+                forcedFields.Add(deletedByCol.sqlName);
+            }
+            if (updatedAtCol is not null)
+            {
+                forcedFields.Add(updatedAtCol.sqlName);
+            }
+            if (updatedByCol is not null)
+            {
+                forcedFields.Add(updatedByCol.sqlName);
+            }
+            var delta = global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDeltaWithForcedFields(oldRecord, Spread.Merge(oldRecord, restored), forcedFields);
+            options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.RESTORE, changedAt = DAL_NOW, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, restored), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+        }
+        {
+            var before = oldRecord is not null ? RepositoryOps.EventSafeRecord(oldRecord) : null;
+            var merged = RepositoryOps.EventSafeRecord(Spread.Merge(oldRecord, restored));
+            var evtForced = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where([deletedAtCol, deletedByCol, updatedAtCol, updatedByCol], c => c != null)), c => c.sqlName));
+            this.EmitEntityEvent(entity, meta, options, new EmitEntityEventEvtFrame { action = "restore", uuid = (string?)restored["uuid"] ?? "", version = versionCol is not null ? (global::System.Numerics.BigInteger)restored[versionCol.sqlName] : null, before = oldRecord ?? null, after = merged, delta = before is not null ? global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDeltaWithForcedFields(before, merged, evtForced) : global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDelta(new global::PrimeBrick.Core.ExtJsonObject(), merged) });
+        }
+        return RepositoryOps.FinalizeReturningRow(meta, ret, restoredRaw);
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
