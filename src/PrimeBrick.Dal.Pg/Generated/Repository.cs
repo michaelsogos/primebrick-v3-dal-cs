@@ -776,6 +776,24 @@ public sealed class Repository
         throw new global::System.NotImplementedException("unresolved conversion: Repository.uniqueConflictGroups — method body conversion pending");
     }
 
+    /// <summary>Converted from the reference method resolveSelectorProps — see the reference documentation in the source module.</summary>
+    private OrderedSet<string> ResolveSelectorProps(EntityPersistenceMeta meta, object? matchBy)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.resolveSelectorProps — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method resolveMatchConditions — see the reference documentation in the source module.</summary>
+    private ResolveMatchConditionsFrame ResolveMatchConditions(EntityPersistenceMeta meta, global::PrimeBrick.Core.ExtJsonObject payload, object? matchBy)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.resolveMatchConditions — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method resolveBulkMatchColumns — see the reference documentation in the source module.</summary>
+    private global::System.Collections.Generic.List<ResolveBulkMatchColumnsFrame> ResolveBulkMatchColumns(EntityPersistenceMeta meta, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> items, object? matchBy, string op)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.resolveBulkMatchColumns — method body conversion pending");
+    }
+
     /// <summary>Converted from the reference method bulkJoinPredicate — see the reference documentation in the source module.</summary>
     private string BulkJoinPredicate(string left, string right, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols)
     {
@@ -1069,6 +1087,97 @@ public sealed class Repository
         return $"WITH fr AS (\n  SELECT tmp.row_ix AS s_ix, jsonb_build_object({(inputCols)}) AS s_match,\n         ({(frozenList)}) AS s_frozen\n  FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp\n  JOIN {(table)} t ON {(joinPred)}\n  WHERE {(frozenCheck)}\n),\nagg AS (SELECT count(*) AS n FROM fr),\ndet AS (\n  SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) AS rows\n  FROM (\n    SELECT s_ix AS row_ix, s_match AS match, s_frozen AS frozen_columns\n    FROM fr ORDER BY s_ix LIMIT 10\n  ) x\n)\nSELECT public.pg_raise(\n  'ERR12',\n  {(RepositoryOps.EscapeLiteral($"{(op)}: write-once freeze violation on {(meta.entityClassName)}"))},\n  jsonb_build_object(\n    'entity', {(RepositoryOps.EscapeLiteral(meta.entityClassName))},\n    'table', {(RepositoryOps.EscapeLiteral($"{(meta.tableSchema)}.{(meta.tableName)}"))},\n    'frozen', agg.n,\n    'rows', det.rows\n  )::text\n)\nFROM agg, det\nWHERE agg.n > 0";
     }
 
+    /// <summary>Converted from the reference method update — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TResult> Update<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject updates, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.update — method body conversion pending");
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<TEntity> Update<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject updates, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        return await Update<TEntity, TEntity>(entity, updates, options);
+    }
+
+    /// <summary>Converted from the reference method delete — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TResult> Delete<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.delete — method body conversion pending");
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<TEntity> Delete<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        return await Delete<TEntity, TEntity>(entity, match, options);
+    }
+
+    /// <summary>Converted from the reference method restore — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TResult> Restore<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.restore — method body conversion pending");
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<TEntity> Restore<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        return await Restore<TEntity, TEntity>(entity, match, options);
+    }
+
+    /// <summary>Converted from the reference method hardDelete — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TResult> HardDelete<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.hardDelete — method body conversion pending");
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<TEntity> HardDelete<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        return await HardDelete<TEntity, TEntity>(entity, match, options);
+    }
+
+    /// <summary>Converted from the reference method addMany — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<BulkResult> AddMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, WriteOptionsBulkOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.addMany — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method deleteMany — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<BulkResult> DeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.deleteMany — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method hardDeleteMany — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<BulkResult> HardDeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptionsBulkOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.hardDeleteMany — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method restoreMany — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<BulkResult> RestoreMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptionsBulkOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.restoreMany — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method updateMany — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<BulkResult> UpdateMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> updates, WriteOptionsMatchByOptionsBulkOptions options)
+        where TEntity : notnull
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.updateMany — method body conversion pending");
+    }
+
     /// <summary>Converted from the reference method getClient — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<PoolClient> GetClient()
     {
@@ -1126,6 +1235,156 @@ public sealed class SequenceRowSpecRaw
     /// <summary>Wire field pattern.</summary>
 
     public string pattern = null!;
+
+}
+
+/// <summary>Flattened carrier of the reference inline intersection — the write-path options signature family (round-15 wave-G inc-4).</summary>
+public sealed class WriteOptionsMatchByOptions
+{
+
+    /// <summary>Wire field audit.</summary>
+
+    public AuditPort? audit;
+
+    /// <summary>Wire field events.</summary>
+
+    public object? events;
+
+    /// <summary>Wire field eventActor.</summary>
+
+    public string? eventActor;
+
+    /// <summary>Wire field logger.</summary>
+
+    public LoggerPort? logger;
+
+    /// <summary>Wire field tableName.</summary>
+
+    public string? tableName;
+
+    /// <summary>Wire field onConflict.</summary>
+
+    public string? onConflict;
+
+    /// <summary>Wire field conflictKeys.</summary>
+
+    public global::System.Collections.Generic.List<object>? conflictKeys;
+
+    /// <summary>Wire field reasons.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
+
+    /// <summary>Wire field returning.</summary>
+
+    public global::System.Collections.Generic.List<FieldProjector>? returning;
+
+    /// <summary>Wire field matchBy.</summary>
+
+    public object? matchBy;
+
+}
+
+/// <summary>Flattened carrier of the reference inline intersection — the write-path options signature family (round-15 wave-G inc-4).</summary>
+public sealed class WriteOptionsBulkOptions
+{
+
+    /// <summary>Wire field audit.</summary>
+
+    public AuditPort? audit;
+
+    /// <summary>Wire field events.</summary>
+
+    public object? events;
+
+    /// <summary>Wire field eventActor.</summary>
+
+    public string? eventActor;
+
+    /// <summary>Wire field logger.</summary>
+
+    public LoggerPort? logger;
+
+    /// <summary>Wire field tableName.</summary>
+
+    public string? tableName;
+
+    /// <summary>Wire field onConflict.</summary>
+
+    public string? onConflict;
+
+    /// <summary>Wire field conflictKeys.</summary>
+
+    public global::System.Collections.Generic.List<object>? conflictKeys;
+
+    /// <summary>Wire field reasons.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
+
+    /// <summary>Wire field returning.</summary>
+
+    public global::System.Collections.Generic.List<FieldProjector>? returning;
+
+    /// <summary>Wire field batchSize.</summary>
+
+    public double? batchSize;
+
+    /// <summary>Wire field timeoutMs.</summary>
+
+    public double? timeoutMs;
+
+}
+
+/// <summary>Flattened carrier of the reference inline intersection — the write-path options signature family (round-15 wave-G inc-4).</summary>
+public sealed class WriteOptionsMatchByOptionsBulkOptions
+{
+
+    /// <summary>Wire field audit.</summary>
+
+    public AuditPort? audit;
+
+    /// <summary>Wire field events.</summary>
+
+    public object? events;
+
+    /// <summary>Wire field eventActor.</summary>
+
+    public string? eventActor;
+
+    /// <summary>Wire field logger.</summary>
+
+    public LoggerPort? logger;
+
+    /// <summary>Wire field tableName.</summary>
+
+    public string? tableName;
+
+    /// <summary>Wire field onConflict.</summary>
+
+    public string? onConflict;
+
+    /// <summary>Wire field conflictKeys.</summary>
+
+    public global::System.Collections.Generic.List<object>? conflictKeys;
+
+    /// <summary>Wire field reasons.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
+
+    /// <summary>Wire field returning.</summary>
+
+    public global::System.Collections.Generic.List<FieldProjector>? returning;
+
+    /// <summary>Wire field matchBy.</summary>
+
+    public object? matchBy;
+
+    /// <summary>Wire field batchSize.</summary>
+
+    public double? batchSize;
+
+    /// <summary>Wire field timeoutMs.</summary>
+
+    public double? timeoutMs;
 
 }
 
@@ -1312,6 +1571,38 @@ public sealed class UniqueConflictGroupsFrame
     /// <summary>Wire field cols.</summary>
 
     public global::System.Collections.Generic.List<EntityPersistenceColumnMeta> cols = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class ResolveMatchConditionsFrame
+{
+
+    /// <summary>Wire field conditions.</summary>
+
+    public global::System.Collections.Generic.List<MatchCondition> conditions = null!;
+
+    /// <summary>Wire field remaining.</summary>
+
+    public global::PrimeBrick.Core.ExtJsonObject remaining = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class ResolveBulkMatchColumnsFrame
+{
+
+    /// <summary>Wire field sqlName.</summary>
+
+    public string sqlName = null!;
+
+    /// <summary>Wire field propertyKey.</summary>
+
+    public string propertyKey = null!;
+
+    /// <summary>Wire field hints.</summary>
+
+    public ColumnPgPersistenceHints hints = null!;
 
 }
 
