@@ -779,13 +779,91 @@ public sealed class Repository
     /// <summary>Converted from the reference method resolveSelectorProps — see the reference documentation in the source module.</summary>
     private OrderedSet<string> ResolveSelectorProps(EntityPersistenceMeta meta, object? matchBy)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.resolveSelectorProps — method body conversion pending");
+        var entityName = meta.entityClassName;
+        var colByProp = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.columns.Values, c => new global::System.Collections.Generic.KeyValuePair<string, EntityPersistenceColumnMeta>(c.propertyKey, c))));
+        var pk = RepositoryOps.FindPkColumn(meta);
+        var groups = this.UniqueConflictGroups(meta);
+        var groupColsOf = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>>();
+        foreach (var g in groups)
+        {
+            foreach (var c in g.cols)
+            {
+                var m = groupColsOf.MapGetOrNull(c.propertyKey) ?? new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>();
+                foreach (var gc in g.cols)
+                {
+                    m[gc.sqlName] = gc;
+                }
+                groupColsOf[c.propertyKey] = m;
+            }
+        }
+        var requested = matchBy == null ? (global::System.Collections.Generic.List<string>)[] : matchBy is string ? (global::System.Collections.Generic.List<string>)[(string)matchBy!] : [.. matchBy];
+        var required = new OrderedSet<string>();
+        foreach (var prop in requested)
+        {
+            var col = colByProp.MapGetOrNull(prop);
+            if (col is null)
+            {
+                throw new MatchSelectorError($"matchBy: '{(prop)}' is not a column of {(entityName)}");
+            }
+            var gCols = groupColsOf.MapGetOrNull(prop);
+            if (prop != pk?.propertyKey && gCols is null)
+            {
+                throw new MatchSelectorError($"matchBy: '{(prop)}' on {(entityName)} is not a @Unique/@Key column — " + "writes must uniquely identify the target row(s)");
+            }
+            if (gCols is not null)
+            {
+                foreach (var c in gCols.Values)
+                {
+                    required.Add(c.propertyKey);
+                }
+            }
+            else
+            {
+                required.Add(prop);
+            }
+        }
+        return required;
     }
 
     /// <summary>Converted from the reference method resolveMatchConditions — see the reference documentation in the source module.</summary>
     private ResolveMatchConditionsFrame ResolveMatchConditions(EntityPersistenceMeta meta, global::PrimeBrick.Core.ExtJsonObject payload, object? matchBy)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.resolveMatchConditions — method body conversion pending");
+        var entityName = meta.entityClassName;
+        var colByProp = new global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.columns.Values, c => new global::System.Collections.Generic.KeyValuePair<string, EntityPersistenceColumnMeta>(c.propertyKey, c))));
+        var pk = RepositoryOps.FindPkColumn(meta);
+        var uuidCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.sqlName == "uuid");
+        var required = this.ResolveSelectorProps(meta, matchBy);
+        foreach (var prop in required)
+        {
+            if (payload[prop] == null)
+            {
+                throw new MatchSelectorError($"matchBy on {(entityName)}: '{(prop)}' is required in the payload (composite @Unique group must be complete)");
+            }
+        }
+        foreach (var prop in new string?[] { pk?.propertyKey, uuidCol?.propertyKey })
+        {
+            if (prop is not null && payload[prop] != null)
+            {
+                required.Add(prop);
+            }
+        }
+        global::System.Collections.Generic.List<MatchCondition> conditions = [];
+        var remaining = new global::System.Collections.Generic.Dictionary<string, object?>(payload);
+        foreach (var prop in required)
+        {
+            var col = colByProp.MapGetOrNull(prop)!;
+            if (col.sqlName == "uuid")
+            {
+                RepositoryOps.AssertUuidV7Value(entityName, prop, payload[prop]);
+            }
+            conditions.Add(new MatchCondition { propertyKey = prop, sqlName = col.sqlName, value = payload[prop], hints = global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(col) });
+            remaining.Remove(prop);
+        }
+        if (conditions.Count == 0)
+        {
+            throw new MatchSelectorError($"write on {(entityName)}: payload carries no identity field — provide id, uuid, or a complete matchBy @Unique selector");
+        }
+        return new ResolveMatchConditionsFrame { conditions = conditions, remaining = remaining };
     }
 
     /// <summary>Converted from the reference method resolveBulkMatchColumns — see the reference documentation in the source module.</summary>

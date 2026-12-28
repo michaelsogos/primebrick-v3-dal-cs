@@ -388,7 +388,7 @@ public static partial class ColumnPgIo
                 @out[k] = ColumnPgIo.PgValueToJsValue(v, ColumnPgIo.ColumnHintsFromMetaColumn(col));
                 continue;
             }
-            var calc = meta.calculated?[sqlName ?? k];
+            var calc = meta.calculated.MapGetOrNull(sqlName ?? k);
             @out[k] = calc?.pgType is not null ? ColumnPgIo.PgValueToJsValue(v, new ColumnPgPersistenceHints { sqlName = sqlName ?? k, inferredPgType = calc.pgType, pgType = calc.pgType }) : v;
         }
         return @out;

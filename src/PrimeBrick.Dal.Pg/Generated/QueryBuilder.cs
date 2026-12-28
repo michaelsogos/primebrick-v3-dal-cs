@@ -582,9 +582,9 @@ public static partial class QueryBuilder
             {
                 var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(j.right.entity!);
                 colMeta = meta.columns.MapGetOrNull(rightColName)!;
-                if (colMeta?.castInJoin is not null)
+                if (((EntityPersistenceColumnMeta)colMeta!)?.castInJoin is not null)
                 {
-                    rightExpr = $"{(rightExpr)}::{(colMeta.castInJoin)}";
+                    rightExpr = $"{(rightExpr)}::{(((EntityPersistenceColumnMeta)colMeta!).castInJoin)}";
                 }
             }
             var leftTableRef = j.alias is not null ? QueryBuilder.QuoteIdent(j.alias) : QueryBuilder.QTable(j.left.entity!, leftOverride);
