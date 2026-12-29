@@ -849,6 +849,37 @@ public sealed class Repository
         return merged;
     }
 
+    /// <summary>Converted from the reference method sequenceSpecFor — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<SequenceRowSpec> SequenceSpecFor(Queryable q, SequenceDecl bound, global::PrimeBrick.Core.SequenceDirective? dir, string actor)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceSpecFor — method body conversion pending");
+    }
+
+    /// <summary>Converted from the reference method allocateAndRender — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<string>> AllocateAndRender(Queryable q, SequenceRowSpec spec, long? colLength, int count, string actor)
+    {
+        var uuid = spec.uuid;
+        var pattern = spec.pattern;
+        var step = spec.step;
+        var start = spec.start;
+        var tz = spec.tz;
+        var partitions = spec.partitions;
+        var parts = global::PrimeBrick.Core.SequenceMeta.ValidateSequencePartitions(pattern, partitions);
+        var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(pattern, parts);
+        var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
+        var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(pattern.period_kind, at, tz ?? null);
+        var claim = await this.SequenceAllocateOn(q, new SeqAllocateSpec { sequence_uuid = uuid, period_key = period_key, partition_key = partition_key, count = count, step = step, start = start, actor = actor });
+        var rendered = count == 1 ? (global::System.Collections.Generic.List<string>)[global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts })] : global::PrimeBrick.Core.SequenceMeta.RenderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts });
+        foreach (var value in rendered)
+        {
+            if (colLength != null && value.Length > colLength)
+            {
+                throw new ValidationError($"sequence value exceeds column length {(colLength)}: {(value.Length)} chars rendered by pattern \"{(pattern.source)}\"");
+            }
+        }
+        return rendered;
+    }
+
     /// <summary>Converted from the reference method resolveSeqColumns — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task ResolveSeqColumns(Queryable q, EntityPersistenceMeta meta, global::PrimeBrick.Core.ExtJsonObject rec, string mode, string actor)
     {
@@ -3101,6 +3132,14 @@ public sealed class SequenceRowSpec
     /// <summary>Wire field default_from.</summary>
 
     public global::System.DateTimeOffset? default_from;
+
+    /// <summary>Resolution-time field partitions — phase-flattened from the reference intersection: the row shape never carries it, the resolution copy fills it. Absent-in-phase IS the runtime truth — the ratified union-flattened carrier doctrine applied across the phase boundary.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string>? partitions;
+
+    /// <summary>Resolution-time field at — phase-flattened from the reference intersection: the row shape never carries it, the resolution copy fills it. Absent-in-phase IS the runtime truth — the ratified union-flattened carrier doctrine applied across the phase boundary.</summary>
+
+    public global::System.DateTimeOffset? at;
 
 }
 
