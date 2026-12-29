@@ -119,6 +119,24 @@ public static class JsScalarString
     };
 }
 
+/// <summary>JS truthiness over the mirror value domain — the exact coercion table: absence falsy (undefined collapses into null per the ratified doctrine), boolean identity, empty string falsy, numeric zero falsy across every numeric mirror type, NaN falsy (IEEE semantics contractual), every object truthy. The constructor-call Boolean(x) and the method-group positions (some/filter/every) both mirror through this table — contravariant delegate binding makes the object?-parameter method group bind exactly at every element type.</summary>
+public static class JsTruthy
+{
+    /// <summary>The exact truthiness coercion — Boolean(x) semantics.</summary>
+    public static bool Of(object? value) => value switch
+    {
+        null => false,
+        bool b => b,
+        string s => s.Length > 0,
+        double d => d != 0.0 && !global::System.Double.IsNaN(d),
+        float f => f != 0.0f && !global::System.Single.IsNaN(f),
+        decimal dec => dec != 0m,
+        global::System.Numerics.BigInteger bi => bi.Sign != 0,
+        byte or sbyte or short or ushort or int or uint or long or ulong => global::System.Convert.ToDecimal(value) != 0m,
+        _ => true,
+    };
+}
+
 /// <summary>
 /// Per-operation timeout override for dedicated-client work
 /// (`transaction`, `partitionMaintenance`).

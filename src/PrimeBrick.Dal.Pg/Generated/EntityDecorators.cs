@@ -1342,7 +1342,7 @@ public static partial class EntityDecorators
             {
                 reg.defaultSql = ColumnDefault.UUID_V7_DEFAULT_GENERATED;
             }
-            var usePostgresIdentity = reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && global::System.Linq.Enumerable.Contains(["int2", "int4", "int8"], inferredPgType);
+            var usePostgresIdentity = JsTruthy.Of(reg.isKey && (reg.keyGenerated ?? "identity") == "identity" && global::System.Linq.Enumerable.Contains(["int2", "int4", "int8"], inferredPgType));
             EntityPersistenceColumnMeta entry = new EntityPersistenceColumnMeta { propertyKey = propertyKey, sqlName = reg.sqlName, isKey = reg.isKey, isUnique = reg.isUnique, inferredPgType = inferredPgType, usePostgresIdentity = usePostgresIdentity };
             if (reg.uniques != null)
             {

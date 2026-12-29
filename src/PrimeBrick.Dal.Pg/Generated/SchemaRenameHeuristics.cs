@@ -268,7 +268,7 @@ public static partial class SchemaRenameHeuristics
 
     internal static bool BothPrimaryKey(SchemaColumnMeta eMeta, SchemaColumnMeta dMeta)
     {
-        return (eMeta.isPrimaryKey is true && dMeta.isPrimaryKey is true) is true;
+        return JsTruthy.Of(eMeta.isPrimaryKey is true && dMeta.isPrimaryKey is true);
     }
 
     internal static global::System.Collections.Generic.Dictionary<int, global::System.Collections.Generic.List<string>> BuildOrdinalIndex(global::System.Collections.Generic.List<string> onlyNames, global::System.Collections.Generic.Dictionary<string, SchemaColumnMeta> columns)

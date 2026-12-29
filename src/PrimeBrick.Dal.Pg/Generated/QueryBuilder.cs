@@ -451,7 +451,7 @@ public static partial class QueryBuilder
     internal static bool HasDeletedAtColumn(global::System.Type entity)
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
-        return meta.columns.MapGetOrNull((string)"deleted_at"!)! is not null;
+        return JsTruthy.Of(meta.columns.MapGetOrNull((string)"deleted_at"!)!);
     }
 
     internal static string ToVectorLiteral(object? v)
