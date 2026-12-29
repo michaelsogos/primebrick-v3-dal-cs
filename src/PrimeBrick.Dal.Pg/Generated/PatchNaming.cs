@@ -16,7 +16,7 @@ public static partial class PatchNaming
     public static string SlugifyPatchSegment(string s)
     {
         var x = new global::System.Text.RegularExpressions.Regex("_+").Replace(new global::System.Text.RegularExpressions.Regex("^_+|_+$").Replace(new global::System.Text.RegularExpressions.Regex("[^a-zA-Z0-9]+").Replace(s, "_"), ""), "_").ToLowerInvariant().Substring(0, 72 - 0);
-        return x || "patch";
+        return global::System.String.IsNullOrEmpty(x) ? "patch" : x;
     }
 
     /// <summary>
@@ -24,7 +24,41 @@ public static partial class PatchNaming
     /// </summary>
     public static string PatchSlugFromDiff(SchemaMetaDiffV2 diff)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: PatchSlugFromDiff — unsupported construct: destructured lambda parameter arity ≠ 2 — the prologue-extraction mirror covers the entries pair only — no fragment ledger entry for structural hash abc521284ed557d4");
+        if (diff.onlyInEntityTables.Count > 0)
+        {
+            return PatchNaming.SlugifyPatchSegment($"create_{(global::System.String.Join("__", diff.onlyInEntityTables))}");
+        }
+        var alterTables = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(diff.tables, __pair => { var t = __pair.Value; return t.onlyInEntityColumns.Count > 0;})), __pair => { var k = __pair.Key; return k;}));
+        if (alterTables.Count > 0)
+        {
+            return PatchNaming.SlugifyPatchSegment($"addcols_{(global::System.String.Join("__", alterTables))}");
+        }
+        var renames = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(diff.tables, __pair => { var t = __pair.Value; return t.likelyRenames.Count > 0;}));
+        if (renames.Count > 0)
+        {
+            return PatchNaming.SlugifyPatchSegment($"rename_{(global::System.String.Join("__", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(renames, __pair => { var k = __pair.Key; return k;}))))}");
+        }
+        var drift = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(diff.tables, __pair => { var t = __pair.Value; return t.typeMismatches.Count > 0 || t.nullabilityMismatches.Count > 0;}));
+        if (drift.Count > 0)
+        {
+            return PatchNaming.SlugifyPatchSegment($"drift_{(global::System.String.Join("__", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(drift, __pair => { var k = __pair.Key; return k;}))))}");
+        }
+        var defs = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(diff.tables, __pair => { var t = __pair.Value; return (t.defaultMismatches?.Count ?? 0) > 0;}));
+        if (defs.Count > 0)
+        {
+            return PatchNaming.SlugifyPatchSegment($"defaults_{(global::System.String.Join("__", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(defs, __pair => { var k = __pair.Key; return k;}))))}");
+        }
+        var idx = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(diff.tables, __pair => { var t = __pair.Value; return (t.onlyInEntityIndexes?.Count ?? 0) > 0 || (t.indexMismatches?.Count ?? 0) > 0;}));
+        if (idx.Count > 0)
+        {
+            return PatchNaming.SlugifyPatchSegment($"indexes_{(global::System.String.Join("__", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(idx, __pair => { var k = __pair.Key; return k;}))))}");
+        }
+        var fks = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(diff.tables, __pair => { var t = __pair.Value; return (t.onlyInEntityForeignKeys?.Count ?? 0) > 0 || (t.foreignKeyMismatches?.Count ?? 0) > 0;}));
+        if (fks.Count > 0)
+        {
+            return PatchNaming.SlugifyPatchSegment($"fks_{(global::System.String.Join("__", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fks, __pair => { var k = __pair.Key; return k;}))))}");
+        }
+        return "noop";
     }
 
     /// <summary>

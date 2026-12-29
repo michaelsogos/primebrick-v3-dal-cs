@@ -59,6 +59,15 @@
          byte-identical, the exclusion never hides drift. Removal is part of the
          compile-frontier closeout — tracked in the workspace plan. -->
     <Compile Remove="Generated\PatchNaming.cs" />
+    <!-- round-15 wave-G inc-7 frontier — admitted to the conversion surface,
+         excluded from compile until the closure wave lands (the exclusion
+         list IS the frontier measurement the compile-closure oracle reads) -->
+    <Compile Remove="Generated\RamIndex.cs" />
+    <Compile Remove="Generated\SecuredUniqueness.cs" />
+    <Compile Remove="Generated\SchemaTypes.cs" />
+    <Compile Remove="Generated\SchemaTypeNormalize.cs" />
+    <Compile Remove="Generated\SchemaRenameHeuristics.cs" />
+    <Compile Remove="Generated\SchemaSnapshot.cs" />
     <!-- EntityRegistry.cs / DeltaCalculator.cs — same transitional state (round-15
          wave-G inc-6a): conversion admitted the modules and the exported surfaces
          converted, but the compile closure needs four measured converter-machinery

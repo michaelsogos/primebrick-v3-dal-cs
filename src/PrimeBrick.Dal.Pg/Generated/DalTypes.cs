@@ -107,6 +107,18 @@ public static class ShapeRead
         => obj is null ? null : obj.GetType().GetProperty(name)?.GetValue(obj);
 }
 
+/// <summary>JS String() conversion over the scalar domain — byte-exact mirror: strings identity, booleans lowercase (never the BCL PascalCase True/False — the JS semantics are contractual for index keys), numbers invariant-culture (integer-exact over the int domain, the documented double-magnitude boundary never exercised at the measured sites). Absence never reaches — the reference typeof guards exclude it before the conversion.</summary>
+public static class JsScalarString
+{
+    /// <summary>The exact scalar stringification — the ram-index exact-match key derivation mirror.</summary>
+    public static string Of(object? value) => value switch
+    {
+        string s => s,
+        bool b => b ? "true" : "false",
+        _ => global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture) ?? "",
+    };
+}
+
 /// <summary>
 /// Per-operation timeout override for dedicated-client work
 /// (`transaction`, `partitionMaintenance`).
