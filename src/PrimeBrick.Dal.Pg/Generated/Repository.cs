@@ -1501,7 +1501,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method update — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Update<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject updates, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TResult> Update<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject updates, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
@@ -1741,14 +1741,14 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TEntity> Update<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject updates, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TEntity> Update<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject updates, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         return await Update<TEntity, TEntity>(entity, updates, options);
     }
 
     /// <summary>Converted from the reference method delete — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Delete<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TResult> Delete<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
@@ -1867,14 +1867,14 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TEntity> Delete<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TEntity> Delete<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         return await Delete<TEntity, TEntity>(entity, match, options);
     }
 
     /// <summary>Converted from the reference method restore — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> Restore<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TResult> Restore<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
@@ -1992,14 +1992,14 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TEntity> Restore<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TEntity> Restore<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         return await Restore<TEntity, TEntity>(entity, match, options);
     }
 
     /// <summary>Converted from the reference method hardDelete — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<TResult> HardDelete<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TResult> HardDelete<TEntity, TResult>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
@@ -2066,14 +2066,14 @@ public sealed class Repository
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
-    public async global::System.Threading.Tasks.Task<TEntity> HardDelete<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<TEntity> HardDelete<TEntity>(global::System.Type entity, global::PrimeBrick.Core.ExtJsonObject match, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         return await HardDelete<TEntity, TEntity>(entity, match, options);
     }
 
     /// <summary>Converted from the reference method addMany — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<BulkResult> AddMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, WriteOptionsBulkOptions options)
+    public async global::System.Threading.Tasks.Task<BulkResult> AddMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         if (rows.Count == 0)
@@ -2281,7 +2281,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method deleteMany — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<BulkResult> DeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptions options)
+    public async global::System.Threading.Tasks.Task<BulkResult> DeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         if (matches.Count == 0)
@@ -2423,7 +2423,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method hardDeleteMany — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<BulkResult> HardDeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptionsBulkOptions options)
+    public async global::System.Threading.Tasks.Task<BulkResult> HardDeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         if (matches.Count == 0)
@@ -2524,7 +2524,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method restoreMany — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<BulkResult> RestoreMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptionsBulkOptions options)
+    public async global::System.Threading.Tasks.Task<BulkResult> RestoreMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         if (matches.Count == 0)
@@ -2665,7 +2665,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method updateMany — see the reference documentation in the source module.</summary>
-    public async global::System.Threading.Tasks.Task<BulkResult> UpdateMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> updates, WriteOptionsMatchByOptionsBulkOptions options)
+    public async global::System.Threading.Tasks.Task<BulkResult> UpdateMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> updates, WriteOptions<dynamic> options)
         where TEntity : notnull
     {
         if (updates.Count == 0)
@@ -2989,156 +2989,6 @@ public sealed class SequenceRowSpecRaw
     /// <summary>Wire field pattern.</summary>
 
     public string pattern = null!;
-
-}
-
-/// <summary>Flattened carrier of the reference inline intersection — the write-path options signature family (round-15 wave-G inc-4).</summary>
-public sealed class WriteOptionsMatchByOptions
-{
-
-    /// <summary>Wire field audit.</summary>
-
-    public AuditPort? audit;
-
-    /// <summary>Wire field events.</summary>
-
-    public object? events;
-
-    /// <summary>Wire field eventActor.</summary>
-
-    public string? eventActor;
-
-    /// <summary>Wire field logger.</summary>
-
-    public LoggerPort? logger;
-
-    /// <summary>Wire field tableName.</summary>
-
-    public string? tableName;
-
-    /// <summary>Wire field onConflict.</summary>
-
-    public string? onConflict;
-
-    /// <summary>Wire field conflictKeys.</summary>
-
-    public global::System.Collections.Generic.List<object>? conflictKeys;
-
-    /// <summary>Wire field reasons.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
-
-    /// <summary>Wire field returning.</summary>
-
-    public global::System.Collections.Generic.List<FieldProjector>? returning;
-
-    /// <summary>Wire field matchBy.</summary>
-
-    public object? matchBy;
-
-}
-
-/// <summary>Flattened carrier of the reference inline intersection — the write-path options signature family (round-15 wave-G inc-4).</summary>
-public sealed class WriteOptionsBulkOptions
-{
-
-    /// <summary>Wire field audit.</summary>
-
-    public AuditPort? audit;
-
-    /// <summary>Wire field events.</summary>
-
-    public object? events;
-
-    /// <summary>Wire field eventActor.</summary>
-
-    public string? eventActor;
-
-    /// <summary>Wire field logger.</summary>
-
-    public LoggerPort? logger;
-
-    /// <summary>Wire field tableName.</summary>
-
-    public string? tableName;
-
-    /// <summary>Wire field onConflict.</summary>
-
-    public string? onConflict;
-
-    /// <summary>Wire field conflictKeys.</summary>
-
-    public global::System.Collections.Generic.List<object>? conflictKeys;
-
-    /// <summary>Wire field reasons.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
-
-    /// <summary>Wire field returning.</summary>
-
-    public global::System.Collections.Generic.List<FieldProjector>? returning;
-
-    /// <summary>Wire field batchSize.</summary>
-
-    public double? batchSize;
-
-    /// <summary>Wire field timeoutMs.</summary>
-
-    public double? timeoutMs;
-
-}
-
-/// <summary>Flattened carrier of the reference inline intersection — the write-path options signature family (round-15 wave-G inc-4).</summary>
-public sealed class WriteOptionsMatchByOptionsBulkOptions
-{
-
-    /// <summary>Wire field audit.</summary>
-
-    public AuditPort? audit;
-
-    /// <summary>Wire field events.</summary>
-
-    public object? events;
-
-    /// <summary>Wire field eventActor.</summary>
-
-    public string? eventActor;
-
-    /// <summary>Wire field logger.</summary>
-
-    public LoggerPort? logger;
-
-    /// <summary>Wire field tableName.</summary>
-
-    public string? tableName;
-
-    /// <summary>Wire field onConflict.</summary>
-
-    public string? onConflict;
-
-    /// <summary>Wire field conflictKeys.</summary>
-
-    public global::System.Collections.Generic.List<object>? conflictKeys;
-
-    /// <summary>Wire field reasons.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
-
-    /// <summary>Wire field returning.</summary>
-
-    public global::System.Collections.Generic.List<FieldProjector>? returning;
-
-    /// <summary>Wire field matchBy.</summary>
-
-    public object? matchBy;
-
-    /// <summary>Wire field batchSize.</summary>
-
-    public double? batchSize;
-
-    /// <summary>Wire field timeoutMs.</summary>
-
-    public double? timeoutMs;
 
 }
 

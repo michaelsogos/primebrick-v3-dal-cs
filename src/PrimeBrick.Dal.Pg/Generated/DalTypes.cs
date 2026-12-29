@@ -433,65 +433,25 @@ public sealed class WriteOptions<TEntity> where TEntity : notnull
 
     public global::System.Collections.Generic.List<FieldProjector>? returning;
 
-}
-
-/// <summary>
-/// Write options for auditable entities — actor is required.
-/// </summary>
-public sealed class AuditableWriteOptions<TEntity> where TEntity : notnull
-{
-
-    /// <summary>Wire field audit.</summary>
-
-    public AuditPort? audit;
-
-    /// <summary>Wire field events.</summary>
-
-    public EntityEventPort? events;
-
-    /// <summary>Wire field eventActor.</summary>
-
-    public string? eventActor;
-
-    /// <summary>Wire field logger.</summary>
-
-    public LoggerPort? logger;
-
-    /// <summary>Wire field tableName.</summary>
-
-    public string? tableName;
-
-    /// <summary>Wire field onConflict.</summary>
-
-    public string? onConflict;
-
-    /// <summary>Wire field conflictKeys.</summary>
-
-    public global::System.Collections.Generic.List<string>? conflictKeys;
-
-    /// <summary>Wire field reasons.</summary>
-
-    public global::System.Collections.Generic.Dictionary<string, string?>? reasons;
-
-    /// <summary>Wire field returning.</summary>
-
-    public global::System.Collections.Generic.List<FieldProjector>? returning;
-
     /// <summary>Wire field actor.</summary>
 
-    public string actor = null!;
-
-}
-
-/// <summary>
-/// Options for match-by operations (update, delete, restore, hardDelete, *Many).
-/// </summary>
-public sealed class MatchByOptions<TEntity>
-{
+    public string? actor;
 
     /// <summary>Wire field matchBy.</summary>
 
     public object? matchBy;
+
+    /// <summary>Wire field conflictTarget.</summary>
+
+    public string? conflictTarget;
+
+    /// <summary>Wire field batchSize.</summary>
+
+    public int? batchSize;
+
+    /// <summary>Wire field timeoutMs.</summary>
+
+    public int? timeoutMs;
 
 }
 
@@ -508,34 +468,6 @@ public sealed class BulkResult
     /// <summary>Wire field affected.</summary>
 
     public int affected;
-
-}
-
-/// <summary>
-/// Bulk operation options (batch size, timeout).
-/// </summary>
-public sealed class BulkOptions
-{
-
-    /// <summary>Wire field batchSize.</summary>
-
-    public int? batchSize;
-
-    /// <summary>Wire field timeoutMs.</summary>
-
-    public int? timeoutMs;
-
-}
-
-/// <summary>
-/// Upsert-specific options.
-/// </summary>
-public sealed class UpsertOptions
-{
-
-    /// <summary>Wire field conflictTarget.</summary>
-
-    public string? conflictTarget;
 
 }
 
