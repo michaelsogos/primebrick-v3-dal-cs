@@ -452,6 +452,42 @@ public sealed class Repository
         }
     }
 
+    /// <summary>Converted from the reference method findById — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TResult?> FindById<TEntity, TResult>(global::System.Type entity, object id, FindByIdOptions? options = null)
+        where TEntity : notnull
+    {
+        var throwIfNotFound = options?.throwIfNotFound ?? true;
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var pk = RepositoryOps.FindPkColumn(meta);
+        if (pk is null)
+        {
+            throw new global::System.Exception($"Entity {(meta.entityClassName)} has no @Key() column");
+        }
+        var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, filters = [Filter.fieldValue(global::PrimeBrick.Dal.Pg.Dsl.Field(entity, pk.propertyKey), "=", id)], deletedRecords = options?.deletedRecords });
+        var r = await this.db.query(q.text, q.values);
+        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        if (!throwIfNotFound)
+        {
+            return rows[0] ?? null;
+        }
+        if (rows.Count == 0)
+        {
+            throw new NotFoundError($"No {(meta.tableName)} found with id {(id)}");
+        }
+        if (rows.Count > 1)
+        {
+            throw new MultipleRowsError($"Expected exactly 1 row, got {(rows.Count)} for {(meta.tableName)} with id {(id)}");
+        }
+        return rows[0];
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<TEntity?> FindById<TEntity>(global::System.Type entity, object id, FindByIdOptions? options = null)
+        where TEntity : notnull
+    {
+        return await FindById<TEntity, TEntity>(entity, id, options);
+    }
+
     /// <summary>Converted from the reference method findByUUID — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<TResult?> FindByUUID<TEntity, TResult>(global::System.Type entity, string uuid, FindByUUIDOptions? options = null)
         where TEntity : notnull
@@ -637,6 +673,12 @@ public sealed class Repository
         }
         var hotCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true && c.securedHot is true)), c => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = c.propertyKey, ["sqlName"] = c.sqlName, ["pgType"] = c.pgType ?? c.inferredPgType }));
         await global::PrimeBrick.Dal.Pg.SecuredUniqueness.AssertSecuredUniqueValues(new AssertSecuredUniqueInput { schema = meta.tableSchema, tableName = meta.tableName, entityApiName = global::PrimeBrick.Dal.Pg.EntityRegistry.EntityApiName(entity), indexColumns = hotCols, checks = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniqueWrites, s => new global::PrimeBrick.Core.ExtJsonObject { ["propertyKey"] = s.propertyKey, ["sqlName"] = s.sqlName, ["pgType"] = meta.columns.MapGetOrNull(s.sqlName)!?.pgType ?? meta.columns.MapGetOrNull(s.sqlName)!?.inferredPgType, ["value"] = s.value, ["excludeUuid"] = excludeUuid })), deletable = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT), custody = this.fleCustody, execute = (sql, @params) => this.db.query(sql, @params) });
+    }
+
+    /// <summary>Converted from the reference method withSeqTx — see the reference documentation in the source module.</summary>
+    private async global::System.Threading.Tasks.Task<T> WithSeqTx<T>(WriteOptions<dynamic> options, global::System.Func<Repository, global::System.Threading.Tasks.Task<T>> fn)
+    {
+        throw new global::System.NotImplementedException("unresolved conversion: Repository.withSeqTx — method body conversion pending");
     }
 
     /// <summary>Converted from the reference method poolBound — see the reference documentation in the source module.</summary>
