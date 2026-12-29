@@ -49,8 +49,15 @@ public sealed class QueryResult
 /// </summary>
 public interface Queryable
 {
-    /// <summary>Execute one statement, returning the wire-shaped result.</summary>
-    Task<QueryResult> query(string text, object?[]? @params = null);
+    /// <summary>Execute one statement, returning the wire-shaped result.
+    /// The params seam is IEnumerable-widened (round-15 wave-G inc-7): the
+    /// reference passes plain JS arrays, whose mirror materializes as List
+    /// at the converted map-chain positions — the array-typed seam rejected
+    /// them all (16 CS1503 measured). Arrays and lists both satisfy the
+    /// enumeration contract; the driver consumes the params by single
+    /// enumeration, never by index — exactness unaffected, the SQL
+    /// transcript is untouched either way.</summary>
+    Task<QueryResult> query(string text, global::System.Collections.Generic.IEnumerable<object?>? @params = null);
 
     /// <summary>Pool-only in the reference — check out a connection.</summary>
     Task<PoolClient> connect() =>
