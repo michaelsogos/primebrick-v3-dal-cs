@@ -16,9 +16,15 @@ namespace PrimeBrick.Dal.Pg.Tests;
 
 public class FieldSealMirrorVectors
 {
-    private static string FindVectorsPath()
+    private static string FindVectorsPath([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "")
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        // CS-W63 artifact-shadow: the assembly no longer lives inside the repo
+        // tree — bin/obj are redirected into the linux-native volume, so anchoring
+        // the ancestor scan on AppContext.BaseDirectory walks up inside the volume
+        // and never finds the fabric-spec checkout. The compile-time embedded
+        // source path always points inside the checkout, whatever artifact
+        // geometry the build uses.
+        var dir = new DirectoryInfo(Path.GetDirectoryName(sourcePath)!);
         for (var depth = 0; depth < 10 && dir is not null; depth++, dir = dir.Parent)
         {
             var candidate = Path.Combine(dir.FullName, "primebrick-v3-fabric-spec", "golden", "fle-crypto", "vectors.json");
