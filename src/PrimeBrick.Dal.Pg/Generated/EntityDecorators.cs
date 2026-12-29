@@ -1080,7 +1080,7 @@ public static partial class EntityDecorators
     public static string SequenceBoundUuid(string seed)
     {
         var h = new global::PrimeBrick.Dal.Pg.Native.CryptoHasherMirror("sha256").Update($"primebrick.sequence|{(seed)}").Digest("hex");
-        return $"{(h.Substring(0, 8 - 0))}-{(h.Substring(8, 12 - 8))}-5{(h.Substring(13, 16 - 13))}-" + $"{(global::System.Convert.ToString(global::System.Convert.ToInt32(h.Substring(16, 1)!, 16) & 0x3 | 0x8, 16))}{(h.Substring(17, 20 - 17))}-{(h.Substring(20, 32 - 20))}";
+        return $"{(JsStr.Slice(h, 0, 8))}-{(JsStr.Slice(h, 8, 12))}-5{(JsStr.Slice(h, 13, 16))}-" + $"{(global::System.Convert.ToString(global::System.Convert.ToInt32(h.Substring(16, 1)!, 16) & 0x3 | 0x8, 16))}{(JsStr.Slice(h, 17, 20))}-{(JsStr.Slice(h, 20, 32))}";
     }
 
     /// <summary>

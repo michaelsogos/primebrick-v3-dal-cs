@@ -251,7 +251,62 @@ public sealed class RamQueryIndex
     /// <summary>Converted from the reference method evaluate — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<OrderedSet<string>> Evaluate(string propertyKey, string op, object? value)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: RamQueryIndex.evaluate — method body conversion pending");
+        await this.WarmColumn(propertyKey);
+        var state = this.states.MapGetOrNull(propertyKey)!;
+        var col = global::System.Linq.Enumerable.FirstOrDefault(this.columns, c => c.propertyKey == propertyKey)!;
+        var numeric = RamIndexOps.NumericTypes.Contains((col.pgType ?? "").ToLowerInvariant());
+        var @out = new OrderedSet<string>();
+        var upper = op.ToUpperInvariant();
+        if (upper == "=" && !(value is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>))
+        {
+            var key = global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!;
+            foreach (var uuid in state.exact.MapGetOrNull(key) ?? [])
+            {
+                @out.Add(uuid);
+            }
+            return @out;
+        }
+        if (upper == "IN" || upper == "NOT IN")
+        {
+            var list = value is global::System.Collections.Generic.List<object?> ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)value!, String)) : [global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!];
+            var inset = new OrderedSet<string>(list);
+            foreach (var entry in state.entries)
+            {
+                if (entry.value == null || entry.value == null)
+                {
+                    continue;
+                }
+                var hit = inset.Contains(global::System.Convert.ToString(entry.value, global::System.Globalization.CultureInfo.InvariantCulture)!);
+                if (upper == "IN" ? hit : !hit)
+                {
+                    @out.Add(entry.uuid);
+                }
+            }
+            return @out;
+        }
+        if (upper == "IS" || upper == "IS NOT")
+        {
+            var wantNull = value == null || global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!.ToUpperInvariant() == "NULL";
+            foreach (var entry in state.entries)
+            {
+                var isNull = entry.value == null || entry.value == null;
+                var verdict = wantNull ? isNull : !isNull;
+                if (upper == "IS" ? verdict : !verdict)
+                {
+                    @out.Add(entry.uuid);
+                }
+            }
+            return @out;
+        }
+        global::System.Func<object?, bool> matcher = cellValue => { if (cellValue == null || cellValue == null) { return false; } switch (upper) { case "ILIKE": return RamIndexOps.LikePatternToRegex(global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!, true).IsMatch(global::System.Convert.ToString(cellValue, global::System.Globalization.CultureInfo.InvariantCulture)!); case "LIKE": return RamIndexOps.LikePatternToRegex(global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!, false).IsMatch(global::System.Convert.ToString(cellValue, global::System.Globalization.CultureInfo.InvariantCulture)!); case "=": return global::System.Convert.ToString(cellValue, global::System.Globalization.CultureInfo.InvariantCulture)! == global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!; case "!=": case "<>": return global::System.Convert.ToString(cellValue, global::System.Globalization.CultureInfo.InvariantCulture)! != global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!; case "<": case "<=": case ">": case ">=": { if (numeric) { var a__2 = (double)cellValue; var b__2 = global::System.Convert.ToDouble(value); if (global::System.Double.IsNaN(a__2) || global::System.Double.IsNaN(b__2)) { return false; } if (upper == "<") { return a__2 < b__2; } if (upper == "<=") { return a__2 <= b__2; } if (upper == ">") { return a__2 > b__2; } return a__2 >= b__2; } var a = global::System.Convert.ToString(cellValue, global::System.Globalization.CultureInfo.InvariantCulture)!; var b = global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!; if (upper == "<") { return global::System.String.CompareOrdinal(a, b) < 0; } if (upper == "<=") { return global::System.String.CompareOrdinal(a, b) <= 0; } if (upper == ">") { return global::System.String.CompareOrdinal(a, b) > 0; } return global::System.String.CompareOrdinal(a, b) >= 0; } default: return false; }};
+        foreach (var entry in state.entries)
+        {
+            if (matcher(entry.value))
+            {
+                @out.Add(entry.uuid);
+            }
+        }
+        return @out;
     }
 
     /// <summary>Converted from the reference method sortUuids — see the reference documentation in the source module.</summary>

@@ -209,7 +209,7 @@ public static partial class ColumnPgIo
         {
             if (stor == "date" || new global::System.Text.RegularExpressions.Regex("^date\\b", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(stor))
             {
-                return ((global::System.DateTimeOffset)value!).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", global::System.Globalization.CultureInfo.InvariantCulture).Substring(0, 10 - 0);
+                return JsStr.Slice(((global::System.DateTimeOffset)value!).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", global::System.Globalization.CultureInfo.InvariantCulture), 0, 10);
             }
             return (global::System.DateTimeOffset)value!;
         }
@@ -414,7 +414,7 @@ public static partial class ColumnPgIo
         {
             return null;
         }
-        var el = stor.Substring(0, -2 - 0).Trim();
+        var el = JsStr.Slice(stor, 0, -2).Trim();
         if (el == "bigint" || el == "int8")
         {
             return "int8";

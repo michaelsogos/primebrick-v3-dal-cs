@@ -15,7 +15,7 @@ public static partial class PatchNaming
     /// </summary>
     public static string SlugifyPatchSegment(string s)
     {
-        var x = new global::System.Text.RegularExpressions.Regex("_+").Replace(new global::System.Text.RegularExpressions.Regex("^_+|_+$").Replace(new global::System.Text.RegularExpressions.Regex("[^a-zA-Z0-9]+").Replace(s, "_"), ""), "_").ToLowerInvariant().Substring(0, 72 - 0);
+        var x = JsStr.Slice(new global::System.Text.RegularExpressions.Regex("_+").Replace(new global::System.Text.RegularExpressions.Regex("^_+|_+$").Replace(new global::System.Text.RegularExpressions.Regex("[^a-zA-Z0-9]+").Replace(s, "_"), ""), "_").ToLowerInvariant(), 0, 72);
         return global::System.String.IsNullOrEmpty(x) ? "patch" : x;
     }
 

@@ -708,8 +708,8 @@ public sealed class Repository
     /// <summary>Converted from the reference method materializeExprSequence — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeExprSequence(Queryable q, SequenceDecl bound, SequenceDecl decl, string actor, global::System.DateTimeOffset at)
     {
-        var hash = global::PrimeBrick.Dal.Pg.PatchNaming.Sha256Hex($"{(decl.pattern)}|{(decl.step)}|{(decl.start)}|{(decl.tz ?? "")}").Substring(0, 16 - 0);
-        var binding_key = $"{(bound.name!)}@expr_{(hash)}".Substring(0, 130 - 0);
+        var hash = JsStr.Slice(global::PrimeBrick.Dal.Pg.PatchNaming.Sha256Hex($"{(decl.pattern)}|{(decl.step)}|{(decl.start)}|{(decl.tz ?? "")}"), 0, 16);
+        var binding_key = JsStr.Slice($"{(bound.name!)}@expr_{(hash)}", 0, 130);
         var found = await this.QuerySequenceSeries(q, binding_key, at);
         if (found is not null)
         {
@@ -721,7 +721,7 @@ public sealed class Repository
         {
             return await this.AdoptSequenceRow(q, uuid, binding_key);
         }
-        return await this.MaterializeSequenceRow(q, uuid, binding_key.Substring(0, 100 - 0), decl, actor, binding_key);
+        return await this.MaterializeSequenceRow(q, uuid, JsStr.Slice(binding_key, 0, 100), decl, actor, binding_key);
     }
 
     /// <summary>Converted from the reference method adoptSequenceRow — see the reference documentation in the source module.</summary>
@@ -2034,35 +2034,860 @@ public sealed class Repository
     public async global::System.Threading.Tasks.Task<BulkResult> AddMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, WriteOptionsBulkOptions options)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.addMany — method body conversion pending");
+        if (rows.Count == 0)
+        {
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+        }
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var fleSecuredCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
+        global::System.Func<global::PrimeBrick.Core.ExtJsonObject, bool> rowSecured = row => global::System.Linq.Enumerable.Any(new global::System.Collections.Generic.List<string>(Spread.Enumerate(row).Keys), k => (meta.columns.MapGetOrNull(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k))!?.fieldSecured is true && row[k] != null) is true);
+        if (fleSecuredCols.Count > 0 && global::System.Linq.Enumerable.Any(rows, r => rowSecured((global::PrimeBrick.Core.ExtJsonObject)r!)))
+        {
+            if (this.PoolBound())
+            {
+                return await this.WithSeqTx(options, r => r.AddMany(entity, rows, options));
+            }
+            var uidColMeta = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.sqlName == "uuid");
+            if (uidColMeta is null)
+            {
+                throw new FleSubjectRequiredError($"addMany: {(meta.entityClassName)} declares secured fields but has no uuid column — the key subject cannot exist");
+            }
+            var schema = meta.tableSchema;
+            global::System.Func<string, global::System.Collections.Generic.List<object?>, global::System.Threading.Tasks.Task<global::PrimeBrick.Dal.Pg.QueryResult>> execute = (sql, @params) => this.db.query(sql, @params);
+            var splits = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, row => { var rec = new global::System.Collections.Generic.Dictionary<string, object?>((global::PrimeBrick.Core.ExtJsonObject)row!); if (rec[uidColMeta.propertyKey] == null) { rec[uidColMeta.propertyKey] = global::PrimeBrick.Dal.Pg.Uuid.NewUuidV7(); } var keys__2 = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys), k => rec[k] != null)); var partition = global::PrimeBrick.Dal.Pg.FieldWritePath.PartitionSecuredKeys(meta.columns, k => global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k), keys__2, rec); global::PrimeBrick.Core.ExtJsonObject @base = new global::PrimeBrick.Core.ExtJsonObject(); foreach (var k in new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys)) { var sql = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k); if (meta.columns.MapGetOrNull(sql)!?.fieldSecured is null) { @base[k] = rec[k]; } } return new global::PrimeBrick.Core.ExtJsonObject { ["base"] = @base, ["secured"] = partition.secured, ["subject"] = global::System.Convert.ToString(rec[uidColMeta.propertyKey], global::System.Globalization.CultureInfo.InvariantCulture)! };}));
+            var result = await this.AddMany(entity, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(splits, x => ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("base"))), options);
+            foreach (var x in splits)
+            {
+                if (((global::System.Collections.Generic.List<SecuredWriteValue>?)((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("secured")).Count == 0)
+                {
+                    continue;
+                }
+                var @sealed = await global::PrimeBrick.Dal.Pg.FieldWritePath.SealSecuredValues(new SealSecuredValuesInputFrame { schema = schema, subject = ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("subject"), secured = (global::System.Collections.Generic.List<SecuredWriteValue>?)((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("secured"), custody = this.fleCustody, execute = execute });
+                await global::PrimeBrick.Dal.Pg.FieldWritePath.WriteExtRow(new WriteExtRowInputFrame { schema = schema, tableName = options.tableName ?? meta.tableName, subject = ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("subject"), @sealed = @sealed, execute = execute });
+            }
+            return result;
+        }
+        var table = options.tableName is not null ? $"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(meta.tableSchema))}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(options.tableName))}" : global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var pk = RepositoryOps.FindPkColumn(meta);
+        var auditable = RepositoryOps.IsAuditableEntity(meta);
+        var actor = options.actor!;
+        RepositoryOps.AssertWriteActor(meta, actor);
+        var seqCols = this.SeqBoundColumns(meta);
+        if (seqCols.Count > 0 && actor == null)
+        {
+            throw new ValidationError($"addMany: seq-bound write on {(meta.entityClassName)} requires options.actor — the counter claim is audited");
+        }
+        var first = (global::PrimeBrick.Core.ExtJsonObject)rows[0]!;
+        var keys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(first).Keys), k => first[k] != null));
+        foreach (var c in seqCols)
+        {
+            if (!global::System.Linq.Enumerable.Contains(keys, c.propertyKey))
+            {
+                keys.Add(c.propertyKey);
+            }
+        }
+        if (pk is not null && meta.columns.MapGetOrNull(pk.sqlName)!?.usePostgresIdentity)
+        {
+            keys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(keys, k => k != pk!.propertyKey));
+        }
+        if (keys.Count == 0)
+        {
+            throw new ValidationError("addMany: no columns to insert (all undefined?)");
+        }
+        foreach (var k in keys)
+        {
+            var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k);
+            if (meta.columns.MapGetOrNull(sqlName)! is null)
+            {
+                throw new UnknownColumnError($"addMany: unknown column/property {(k)}");
+            }
+        }
+        var uidCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.sqlName == "uuid");
+        var uidProp = uidCol?.propertyKey;
+        if (uidCol is not null && global::System.Linq.Enumerable.Contains(keys, uidProp))
+        {
+            foreach (var row in rows)
+            {
+                if (row[uidProp] != null)
+                {
+                    RepositoryOps.AssertUuidV7Value(meta.entityClassName, uidCol!.propertyKey, row[uidProp]);
+                }
+            }
+        }
+        global::System.Collections.Generic.List<string> auditCols = [];
+        if (auditable && actor != null)
+        {
+            foreach (var c in meta.columns.Values)
+            {
+                if (c.isAuditable is not null && !global::System.Linq.Enumerable.Contains(keys, c.propertyKey))
+                {
+                    auditCols.Add(c.propertyKey);
+                }
+            }
+        }
+        global::System.Collections.Generic.List<string> allKeys = [.. keys, .. auditCols];
+        var colsSql = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(allKeys, k => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k)))));
+        var batchSz = options.batchSize ?? RepositoryOps.AutoBatchSize(allKeys.Count);
+        var client = (await this.BulkBegin(options)).client;
+        var deadline = (await this.BulkBegin(options)).deadline;
+        var owned = (await this.BulkBegin(options)).owned;
+        try
+        {
+            if (seqCols.Count > 0)
+            {
+                await this.ResolveSeqRows(client, meta, rows, actor!, "create");
+            }
+            var tmpName = $"tmp_add_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+            var tmpColsSql = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(allKeys, k => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k)))));
+            await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} ON COMMIT DROP AS " + $"SELECT {(tmpColsSql)} FROM {(table)} WHERE false");
+            for (int i = 0; i < rows.Count; i += batchSz)
+            {
+                var batch = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Take(global::System.Linq.Enumerable.Skip(rows, i), i + batchSz - i));
+                global::System.Collections.Generic.List<object?> values = [];
+                global::System.Collections.Generic.List<string> tuples = [];
+                foreach (var row in batch)
+                {
+                    var rec = (global::PrimeBrick.Core.ExtJsonObject)row!;
+                    global::System.Collections.Generic.List<string> @params = [];
+                    foreach (var k in keys)
+                    {
+                        var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k);
+                        var colMeta = meta.columns.MapGetOrNull(sqlName)!;
+                        var rawVal = rec[k] ?? null;
+                        if (rawVal == global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow)
+                        {
+                            if (!global::PrimeBrick.Dal.Pg.ColumnPgIo.AcceptsDalNow(colMeta))
+                            {
+                                throw new ValidationError($"{(meta.entityClassName)}.{(k)}: DAL_NOW requires a timestamp column");
+                            }
+                            @params.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql);
+                            continue;
+                        }
+                        var pgVal = colMeta is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rawVal, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(colMeta)) : rawVal;
+                        values.Add(pgVal);
+                        @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    foreach (var ak in auditCols)
+                    {
+                        var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == ak);
+                        if (col is null)
+                        {
+                            continue;
+                        }
+                        if (col.auditableType == AuditableFieldType.CREATED_AT || col.auditableType == AuditableFieldType.UPDATED_AT)
+                        {
+                            @params.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql);
+                            continue;
+                        }
+                        if (col.auditableType == AuditableFieldType.CREATED_BY || col.auditableType == AuditableFieldType.UPDATED_BY)
+                        {
+                            values.Add(actor);
+                        }
+                        else if (col.auditableType == AuditableFieldType.VERSION)
+                        {
+                            values.Add(1);
+                        }
+                        else
+                        {
+                            values.Add(null);
+                        }
+                        @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    tuples.Add($"({(global::System.String.Join(", ", @params))})");
+                }
+                await client.query($"INSERT INTO {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} ({(tmpColsSql)}) VALUES {(global::System.String.Join(", ", tuples))}", values);
+                this.AssertBulkAlive(deadline, "addMany");
+            }
+            var predicates = this.BulkConflictPredicates(entity, meta, allKeys, tmpName, options.conflictKeys);
+            if (predicates.Count > 0)
+            {
+                var uuidSel = meta.columns.MapGetOrNull((string)"uuid"!)! is not null ? $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("uuid"))}" : "NULL";
+                var tmpUuidSel = global::System.Linq.Enumerable.Contains(allKeys, "uuid") ? $"tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("uuid"))}" : "NULL";
+                var deletedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
+                var deletedSel = deletedAtCol is not null ? $"t.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedAtCol.sqlName))}" : "NULL";
+                var joinOr = global::System.String.Join("\n        OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(predicates, p => $"({(p.sql)})")));
+                var constraintCase = global::System.String.Join(" ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(predicates, p => $"WHEN ({(p.sql)}) THEN {(RepositoryOps.EscapeLiteral(p.name))}")));
+                var keysCase = global::System.String.Join(" ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(predicates, p => $"WHEN ({(p.sql)}) THEN jsonb_build_object({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(p.keys, k => $"{(RepositoryOps.EscapeLiteral(k))}, tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(k))}"))))})")));
+                var conflictSql = $"WITH conf AS (\n  SELECT {(uuidSel)} AS c_uuid, {(tmpUuidSel)} AS c_input_uuid,\n         {(deletedSel)} AS c_deleted_at,\n         CASE {(constraintCase)} END AS c_constraint,\n         CASE {(keysCase)} END AS c_keys\n  FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp\n  JOIN {(table)} t ON {(joinOr)}\n),\nagg AS (SELECT count(*) AS n, bool_and(c_deleted_at IS NOT NULL) AS all_del{(global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity) != null ? $", bool_or(c_constraint = {(RepositoryOps.EscapeLiteral($"{(meta.tableName)}_pair_uq_reversed"))}) AS any_rev" : "")} FROM conf),\ndet AS (\n  SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) AS rows\n  FROM (\n    SELECT c_uuid AS uuid, c_input_uuid AS input_uuid,\n           {(this.ConflictErrCode(entity, meta, "c_deleted_at", "c_constraint"))} AS code,\n           (c_deleted_at IS NOT NULL) AS deleted, c_constraint AS \"constraint\",\n           c_keys AS keys\n    FROM conf LIMIT 10\n  ) x\n)\nSELECT public.pg_raise(\n  {(global::PrimeBrick.Dal.Pg.EntityDecorators.GetRelationFacet(entity) != null ? "CASE WHEN agg.any_rev THEN 'ERR11' WHEN agg.all_del THEN 'ERR05' ELSE 'ERR04' END" : "CASE WHEN agg.all_del THEN 'ERR05' ELSE 'ERR04' END")},\n  {(RepositoryOps.EscapeLiteral($"addMany: unique constraint violation on {(meta.entityClassName)}"))},\n  jsonb_build_object(\n    'entity', {(RepositoryOps.EscapeLiteral(meta.entityClassName))},\n    'table', {(RepositoryOps.EscapeLiteral($"{(meta.tableSchema)}.{(meta.tableName)}"))},\n    'conflicts', agg.n,\n    'rows', det.rows\n  )::text\n)\nFROM agg, det\nWHERE agg.n > 0";
+                await client.query(conflictSql);
+                this.AssertBulkAlive(deadline, "addMany");
+            }
+            var insertRes = await client.query($"INSERT INTO {(table)} ({(colsSql)}) SELECT {(tmpColsSql)} FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))}");
+            var affected = insertRes.rowCount ?? 0;
+            if (owned)
+            {
+                await client.query("COMMIT");
+            }
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_create", rows, affected);
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = rows.Count, ["affected"] = affected };
+        }
+        catch (global::System.Exception err)
+        {
+            if (owned)
+            {
+                await this.BulkAbort(client);
+            }
+            throw err;
+        }
+        finally
+        {
+            if (owned)
+            {
+                client.release();
+            }
+        }
     }
 
     /// <summary>Converted from the reference method deleteMany — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<BulkResult> DeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptions options)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.deleteMany — method body conversion pending");
+        if (matches.Count == 0)
+        {
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+        }
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var matchCols = this.ResolveBulkMatchColumns(meta, matches, options.matchBy, "deleteMany");
+        var auditable = RepositoryOps.IsAuditableEntity(meta);
+        var actor = options.actor!;
+        RepositoryOps.AssertWriteActor(meta, actor);
+        var isDeletable = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isDeletable is true);
+        if (!isDeletable)
+        {
+            throw new global::System.Exception($"Entity {(meta.entityClassName)} has no @DeletableField — cannot soft delete");
+        }
+        var deletedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
+        var deletedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_BY);
+        var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+        var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
+        var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
+        var versionGuard = this.ExtractExpectedVersions(meta, matches, matchCols[0].propertyKey, "deleteMany");
+        var client = (await this.BulkBegin(options)).client;
+        var deadline = (await this.BulkBegin(options)).deadline;
+        var owned = (await this.BulkBegin(options)).owned;
+        try
+        {
+            var tmpName = $"tmp_delete_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+            global::System.Collections.Generic.List<string> tmpSelCols = ["NULL::bigint AS row_ix", .. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))), .. versionGuard.guard ? (global::System.Collections.Generic.List<string>)["NULL::integer AS expected_version"] : []];
+            await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} ON COMMIT DROP AS " + $"SELECT {(global::System.String.Join(", ", tmpSelCols))} FROM {(table)} WHERE false");
+            var batchSz = RepositoryOps.AutoBatchSize(matchCols.Count + 1 + (versionGuard.guard ? 1 : 0));
+            var tmpColsSql = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))));
+            for (int i = 0; i < matches.Count; i += batchSz)
+            {
+                var batch = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Take(global::System.Linq.Enumerable.Skip(matches, i), i + batchSz - i));
+                global::System.Collections.Generic.List<object?> values = [];
+                global::System.Collections.Generic.List<string> tuples = [];
+                for (var bi = 0; bi < batch.Count; bi++)
+                {
+                    var m = batch[bi];
+                    var rec = (global::PrimeBrick.Core.ExtJsonObject)m!;
+                    values.Add(i + bi);
+                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.List<object?>)values).Count)}"];
+                    foreach (var c in matchCols)
+                    {
+                        values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[c.propertyKey], c.hints));
+                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    if (versionGuard.guard)
+                    {
+                        values.Add(versionGuard.versions[i + bi]);
+                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    tuples.Add($"({(global::System.String.Join(", ", ph))})");
+                }
+                await client.query($"INSERT INTO {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} (row_ix, {(tmpColsSql)}" + $"{(versionGuard.guard ? ", expected_version" : "")}) VALUES {(global::System.String.Join(", ", tuples))}", values);
+                this.AssertBulkAlive(deadline, "deleteMany");
+            }
+            global::System.Collections.Generic.List<string> setClauses = [];
+            global::System.Collections.Generic.List<object?> setValues = [];
+            if (deletedAtCol is not null)
+            {
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedAtCol.sqlName))} = {(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql)}");
+            }
+            if (deletedByCol is not null && auditable && actor != null)
+            {
+                setValues.Add(actor);
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+            }
+            if (updatedAtCol is not null && auditable && actor != null)
+            {
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedAtCol.sqlName))} = {(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql)}");
+            }
+            if (updatedByCol is not null && auditable && actor != null)
+            {
+                setValues.Add(actor);
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+            }
+            if (versionCol is not null && auditable)
+            {
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = {(table)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} + 1");
+            }
+            foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
+            {
+                setValues.Add(r.value);
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+            }
+            string? tmpOldName = null;
+            var auditEnabled = auditable && actor != null && options.audit is not null;
+            if (auditEnabled)
+            {
+                tmpOldName = $"tmp_old_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+                await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} ON COMMIT DROP AS " + $"SELECT t.* FROM {(table)} t " + $"INNER JOIN {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"ON {(this.BulkJoinPredicate("t", "tmp", matchCols))}");
+            }
+            await client.query(this.BulkAmbiguousSql(meta, table, matchCols, tmpName, "deleteMany"));
+            if (versionGuard.guard)
+            {
+                await client.query(this.BulkStaleDiagnoseSql(meta, table, matchCols, tmpName, versionGuard.versionColSqlName, "deleteMany"));
+                this.AssertBulkAlive(deadline, "deleteMany");
+            }
+            var sql = $"UPDATE {(table)} SET {(global::System.String.Join(", ", setClauses))} FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"WHERE {(this.BulkJoinPredicate(table, "tmp", matchCols))}" + (versionGuard.guard && versionCol is not null ? $" AND {(table)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = tmp.expected_version" : "");
+            var result = await client.query(sql, setValues);
+            if (versionGuard.guard && (result.rowCount ?? 0) < matches.Count)
+            {
+                throw new OptimisticLockError($"deleteMany: {(matches.Count - (result.rowCount ?? 0))} row(s) changed concurrently during the bulk operation on {(meta.entityClassName)} — rolled back.");
+            }
+            if (auditEnabled && tmpOldName is not null && result.rowCount is not null && result.rowCount > 0)
+            {
+                var auditTable = $"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(meta.tableSchema))}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent($"{(meta.tableName)}_audit"))}";
+                var hasId = RepositoryOps.HasSurrogateId(meta);
+                var deltaColumns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.auditableType != AuditableFieldType.CREATED_AT && c.auditableType != AuditableFieldType.CREATED_BY));
+                var deltaExpr = global::System.String.Join(",\n          ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(deltaColumns, c => { var col = global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName); return $"'{(c.sqlName)}', CASE WHEN o.{(col)} IS DISTINCT FROM u.{(col)} THEN jsonb_build_object('old', o.{(col)}, 'new', u.{(col)}) END";})));
+                var auditSql = $"INSERT INTO {(auditTable)} ({(hasId ? "entity_id, " : "")}entity_uuid, action, changed_at, changed_by, version, delta)\n" + $"          SELECT {(hasId ? $"u.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("id"))}, " : "")}u.uuid, 'SOFT_DELETE', clock_timestamp(), $1, u.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol!.sqlName))},\n" + "            jsonb_strip_nulls(jsonb_build_object(\n" + $"              {(deltaExpr)}\n" + "            ))\n" + $"          FROM {(table)} u\n" + $"          INNER JOIN {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} o ON {(this.BulkJoinPredicate("u", "o", matchCols))}";
+                await client.query(auditSql, [actor]);
+            }
+            if (owned)
+            {
+                await client.query("COMMIT");
+            }
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_delete", matches, result.rowCount ?? 0);
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = matches.Count, ["affected"] = result.rowCount ?? 0 };
+        }
+        catch (global::System.Exception err)
+        {
+            if (owned)
+            {
+                await this.BulkAbort(client);
+            }
+            throw err;
+        }
+        finally
+        {
+            if (owned)
+            {
+                client.release();
+            }
+        }
     }
 
     /// <summary>Converted from the reference method hardDeleteMany — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<BulkResult> HardDeleteMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptionsBulkOptions options)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.hardDeleteMany — method body conversion pending");
+        if (matches.Count == 0)
+        {
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+        }
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var matchCols = this.ResolveBulkMatchColumns(meta, matches, options.matchBy, "hardDeleteMany");
+        var auditable = RepositoryOps.IsAuditableEntity(meta);
+        var actor = options.actor!;
+        RepositoryOps.AssertWriteActor(meta, actor);
+        var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
+        var versionGuard = auditable ? this.ExtractExpectedVersions(meta, matches, matchCols[0].propertyKey, "hardDeleteMany") : new ExtractExpectedVersionsFrame { guard = false, versions = [], versionColSqlName = "" };
+        var client = (await this.BulkBegin(options)).client;
+        var deadline = (await this.BulkBegin(options)).deadline;
+        var owned = (await this.BulkBegin(options)).owned;
+        try
+        {
+            var tmpName = $"tmp_hdel_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+            global::System.Collections.Generic.List<string> tmpSelCols = ["NULL::bigint AS row_ix", .. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))), .. versionGuard.guard ? (global::System.Collections.Generic.List<string>)["NULL::integer AS expected_version"] : []];
+            await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} ON COMMIT DROP AS " + $"SELECT {(global::System.String.Join(", ", tmpSelCols))} FROM {(table)} WHERE false");
+            var batchSz = RepositoryOps.AutoBatchSize(matchCols.Count + 1 + (versionGuard.guard ? 1 : 0));
+            var tmpColsSql = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))));
+            for (int i = 0; i < matches.Count; i += batchSz)
+            {
+                var batch = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Take(global::System.Linq.Enumerable.Skip(matches, i), i + batchSz - i));
+                global::System.Collections.Generic.List<object?> values = [];
+                global::System.Collections.Generic.List<string> tuples = [];
+                for (var bi = 0; bi < batch.Count; bi++)
+                {
+                    var m = batch[bi];
+                    var rec = (global::PrimeBrick.Core.ExtJsonObject)m!;
+                    values.Add(i + bi);
+                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.List<object?>)values).Count)}"];
+                    foreach (var c in matchCols)
+                    {
+                        values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[c.propertyKey], c.hints));
+                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    if (versionGuard.guard)
+                    {
+                        values.Add(versionGuard.versions[i + bi]);
+                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    tuples.Add($"({(global::System.String.Join(", ", ph))})");
+                }
+                await client.query($"INSERT INTO {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} (row_ix, {(tmpColsSql)}" + $"{(versionGuard.guard ? ", expected_version" : "")}) VALUES {(global::System.String.Join(", ", tuples))}", values);
+                this.AssertBulkAlive(deadline, "hardDeleteMany");
+            }
+            string? tmpOldName = null;
+            var auditEnabled = auditable && actor != null && options.audit is not null;
+            if (auditEnabled)
+            {
+                tmpOldName = $"tmp_old_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+                await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} ON COMMIT DROP AS " + $"SELECT t.* FROM {(table)} t " + $"INNER JOIN {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"ON {(this.BulkJoinPredicate("t", "tmp", matchCols))}");
+            }
+            await client.query(this.BulkAmbiguousSql(meta, table, matchCols, tmpName, "hardDeleteMany"));
+            if (versionGuard.guard)
+            {
+                await client.query(this.BulkStaleDiagnoseSql(meta, table, matchCols, tmpName, versionGuard.versionColSqlName, "hardDeleteMany"));
+                this.AssertBulkAlive(deadline, "hardDeleteMany");
+            }
+            var result = await client.query($"DELETE FROM {(table)} USING {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"WHERE {(this.BulkJoinPredicate(table, "tmp", matchCols))}" + (versionGuard.guard && versionCol is not null ? $" AND {(table)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = tmp.expected_version" : ""));
+            if (versionGuard.guard && (result.rowCount ?? 0) < matches.Count)
+            {
+                throw new OptimisticLockError($"hardDeleteMany: {(matches.Count - (result.rowCount ?? 0))} row(s) changed concurrently during the bulk operation on {(meta.entityClassName)} — rolled back.");
+            }
+            if (auditEnabled && tmpOldName is not null && result.rowCount is not null && result.rowCount > 0)
+            {
+                var auditTable = $"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(meta.tableSchema))}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent($"{(meta.tableName)}_audit"))}";
+                var hasId = RepositoryOps.HasSurrogateId(meta);
+                var deltaExpr = global::System.String.Join(",\n          ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(meta.columns.Values, c => $"'{(c.sqlName)}', jsonb_build_object('old', o.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}, 'new', null)")));
+                await client.query($"INSERT INTO {(auditTable)} ({(hasId ? "entity_id, " : "")}entity_uuid, action, changed_at, changed_by, version, delta)\n" + $"          SELECT {(hasId ? $"o.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("id"))}, " : "")}o.uuid, 'HARD_DELETE', clock_timestamp(), $1, o.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol!.sqlName))},\n" + $"            jsonb_build_object(\n              {(deltaExpr)}\n            )\n" + $"          FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} o", [actor]);
+            }
+            if (owned)
+            {
+                await client.query("COMMIT");
+            }
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_purge", matches, result.rowCount ?? 0);
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = matches.Count, ["affected"] = result.rowCount ?? 0 };
+        }
+        catch (global::System.Exception err)
+        {
+            if (owned)
+            {
+                await this.BulkAbort(client);
+            }
+            throw err;
+        }
+        finally
+        {
+            if (owned)
+            {
+                client.release();
+            }
+        }
     }
 
     /// <summary>Converted from the reference method restoreMany — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<BulkResult> RestoreMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> matches, WriteOptionsMatchByOptionsBulkOptions options)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.restoreMany — method body conversion pending");
+        if (matches.Count == 0)
+        {
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+        }
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var matchCols = this.ResolveBulkMatchColumns(meta, matches, options.matchBy, "restoreMany");
+        var auditable = RepositoryOps.IsAuditableEntity(meta);
+        var actor = options.actor!;
+        RepositoryOps.AssertWriteActor(meta, actor);
+        var isDeletable = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.isDeletable is true);
+        if (!isDeletable)
+        {
+            throw new global::System.Exception($"Entity {(meta.entityClassName)} has no @DeletableField — cannot restore");
+        }
+        var versionGuard = this.ExtractExpectedVersions(meta, matches, matchCols[0].propertyKey, "restoreMany");
+        var deletedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
+        var deletedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_BY);
+        var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+        var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
+        var versionCol = RepositoryOps.FindVersionColumn(meta);
+        var client = (await this.BulkBegin(options)).client;
+        var deadline = (await this.BulkBegin(options)).deadline;
+        var owned = (await this.BulkBegin(options)).owned;
+        try
+        {
+            var tmpName = $"tmp_restore_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+            global::System.Collections.Generic.List<string> tmpSelCols = ["NULL::bigint AS row_ix", .. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))), .. versionGuard.guard ? (global::System.Collections.Generic.List<string>)["NULL::integer AS expected_version"] : []];
+            await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} ON COMMIT DROP AS " + $"SELECT {(global::System.String.Join(", ", tmpSelCols))} FROM {(table)} WHERE false");
+            var batchSz = RepositoryOps.AutoBatchSize(matchCols.Count + 1 + (versionGuard.guard ? 1 : 0));
+            var tmpColsSql = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))));
+            for (int i = 0; i < matches.Count; i += batchSz)
+            {
+                var batch = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Take(global::System.Linq.Enumerable.Skip(matches, i), i + batchSz - i));
+                global::System.Collections.Generic.List<object?> values = [];
+                global::System.Collections.Generic.List<string> tuples = [];
+                for (var bi = 0; bi < batch.Count; bi++)
+                {
+                    var m = batch[bi];
+                    var rec = (global::PrimeBrick.Core.ExtJsonObject)m!;
+                    values.Add(i + bi);
+                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.List<object?>)values).Count)}"];
+                    foreach (var c in matchCols)
+                    {
+                        values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[c.propertyKey], c.hints));
+                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    if (versionGuard.guard)
+                    {
+                        values.Add(versionGuard.versions[i + bi]);
+                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    tuples.Add($"({(global::System.String.Join(", ", ph))})");
+                }
+                await client.query($"INSERT INTO {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} (row_ix, {(tmpColsSql)}" + $"{(versionGuard.guard ? ", expected_version" : "")}) VALUES {(global::System.String.Join(", ", tuples))}", values);
+                this.AssertBulkAlive(deadline, "restoreMany");
+            }
+            global::System.Collections.Generic.List<string> setClauses = [];
+            global::System.Collections.Generic.List<object?> setValues = [];
+            if (deletedAtCol is not null)
+            {
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedAtCol.sqlName))} = NULL");
+            }
+            if (deletedByCol is not null)
+            {
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = NULL");
+            }
+            if (updatedAtCol is not null && auditable && actor != null)
+            {
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedAtCol.sqlName))} = {(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql)}");
+            }
+            if (updatedByCol is not null && auditable && actor != null)
+            {
+                setValues.Add(actor);
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+            }
+            if (versionCol is not null && auditable)
+            {
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = {(table)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} + 1");
+            }
+            foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
+            {
+                setValues.Add(r.value);
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+            }
+            string? tmpOldName = null;
+            var auditEnabled = auditable && actor != null && options.audit is not null;
+            if (auditEnabled)
+            {
+                tmpOldName = $"tmp_old_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+                await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} ON COMMIT DROP AS " + $"SELECT t.* FROM {(table)} t " + $"INNER JOIN {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"ON {(this.BulkJoinPredicate("t", "tmp", matchCols))}");
+            }
+            await client.query(this.BulkAmbiguousSql(meta, table, matchCols, tmpName, "restoreMany"));
+            if (versionGuard.guard)
+            {
+                await client.query(this.BulkStaleDiagnoseSql(meta, table, matchCols, tmpName, versionGuard.versionColSqlName, "restoreMany"));
+                this.AssertBulkAlive(deadline, "restoreMany");
+            }
+            var sql = $"UPDATE {(table)} SET {(global::System.String.Join(", ", setClauses))} FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"WHERE {(this.BulkJoinPredicate(table, "tmp", matchCols))}" + (versionGuard.guard && versionCol is not null ? $" AND {(table)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = tmp.expected_version" : "");
+            var result = await client.query(sql, setValues);
+            if (versionGuard.guard && (result.rowCount ?? 0) < matches.Count)
+            {
+                throw new OptimisticLockError($"restoreMany: {(matches.Count - (result.rowCount ?? 0))} row(s) changed concurrently during the bulk operation on {(meta.entityClassName)} — rolled back.");
+            }
+            if (auditEnabled && tmpOldName is not null && result.rowCount is not null && result.rowCount > 0)
+            {
+                var auditTable = $"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(meta.tableSchema))}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent($"{(meta.tableName)}_audit"))}";
+                var hasId = RepositoryOps.HasSurrogateId(meta);
+                var deltaColumns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.auditableType != AuditableFieldType.CREATED_AT && c.auditableType != AuditableFieldType.CREATED_BY));
+                var deltaExpr = global::System.String.Join(",\n          ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(deltaColumns, c => { var col = global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName); return $"'{(c.sqlName)}', CASE WHEN o.{(col)} IS DISTINCT FROM u.{(col)} THEN jsonb_build_object('old', o.{(col)}, 'new', u.{(col)}) END";})));
+                var auditSql = $"INSERT INTO {(auditTable)} ({(hasId ? "entity_id, " : "")}entity_uuid, action, changed_at, changed_by, version, delta)\n" + $"          SELECT {(hasId ? $"u.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("id"))}, " : "")}u.uuid, 'RESTORE', clock_timestamp(), $1, u.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol!.sqlName))},\n" + "            jsonb_strip_nulls(jsonb_build_object(\n" + $"              {(deltaExpr)}\n" + "            ))\n" + $"          FROM {(table)} u\n" + $"          INNER JOIN {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} o ON {(this.BulkJoinPredicate("u", "o", matchCols))}";
+                await client.query(auditSql, [actor]);
+            }
+            if (owned)
+            {
+                await client.query("COMMIT");
+            }
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_restore", matches, result.rowCount ?? 0);
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = matches.Count, ["affected"] = result.rowCount ?? 0 };
+        }
+        catch (global::System.Exception err)
+        {
+            if (owned)
+            {
+                await this.BulkAbort(client);
+            }
+            throw err;
+        }
+        finally
+        {
+            if (owned)
+            {
+                client.release();
+            }
+        }
     }
 
     /// <summary>Converted from the reference method updateMany — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<BulkResult> UpdateMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> updates, WriteOptionsMatchByOptionsBulkOptions options)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.updateMany — method body conversion pending");
+        if (updates.Count == 0)
+        {
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+        }
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var fleSecuredColsU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
+        global::System.Func<global::PrimeBrick.Core.ExtJsonObject, bool> rowSecuredU = row => global::System.Linq.Enumerable.Any(new global::System.Collections.Generic.List<string>(Spread.Enumerate(row).Keys), k => (meta.columns.MapGetOrNull(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k))!?.fieldSecured is true && row[k] != null) is true);
+        if (fleSecuredColsU.Count > 0 && global::System.Linq.Enumerable.Any(updates, r => rowSecuredU((global::PrimeBrick.Core.ExtJsonObject)r!)))
+        {
+            if (this.PoolBound())
+            {
+                return await this.WithSeqTx(options, r => r.UpdateMany(entity, updates, options));
+            }
+            var uidPropU = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.sqlName == "uuid")?.propertyKey ?? "uuid";
+            var schemaU = meta.tableSchema;
+            global::System.Func<string, global::System.Collections.Generic.List<object?>, global::System.Threading.Tasks.Task<global::PrimeBrick.Dal.Pg.QueryResult>> executeU = (sql, @params) => this.db.query(sql, @params);
+            var splitsU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(updates, row => { var rec = new global::System.Collections.Generic.Dictionary<string, object?>((global::PrimeBrick.Core.ExtJsonObject)row!); if (!rowSecuredU(rec)) { return new global::PrimeBrick.Core.ExtJsonObject { ["base"] = rec, ["secured"] = [], ["subject"] = "" }; } if (rec[uidPropU] == null) { throw new FleSubjectRequiredError($"updateMany: secured write on {(meta.entityClassName)} requires uuid identity in every row — the key subject cannot be derived"); } var keysU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys), k => rec[k] != null)); var partition = global::PrimeBrick.Dal.Pg.FieldWritePath.PartitionSecuredKeys(meta.columns, k => global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k), keysU, rec); global::PrimeBrick.Core.ExtJsonObject @base = new global::PrimeBrick.Core.ExtJsonObject(); foreach (var k in new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys)) { var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k); if (meta.columns.MapGetOrNull(sqlN)!?.fieldSecured is null) { @base[k] = rec[k]; } } return new global::PrimeBrick.Core.ExtJsonObject { ["base"] = @base, ["secured"] = partition.secured, ["subject"] = global::System.Convert.ToString(rec[uidPropU], global::System.Globalization.CultureInfo.InvariantCulture)! };}));
+            var withBaseWork = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(splitsU, x => global::System.Linq.Enumerable.Any(new global::System.Collections.Generic.List<string>(Spread.Enumerate(((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("base")).Keys), k => k != "uuid" && k != "version" && k != "id")));
+            var resultU = withBaseWork.Count > 0 ? await this.UpdateMany(entity, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(withBaseWork, x => ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("base"))), options) : new global::PrimeBrick.Core.ExtJsonObject { ["received"] = updates.Count, ["affected"] = 0 };
+            foreach (var x in splitsU)
+            {
+                if (((global::System.Collections.Generic.List<SecuredWriteValue>?)((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("secured")).Count == 0)
+                {
+                    continue;
+                }
+                var @sealed = await global::PrimeBrick.Dal.Pg.FieldWritePath.SealSecuredValues(new SealSecuredValuesInputFrame { schema = schemaU, subject = ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("subject"), secured = (global::System.Collections.Generic.List<SecuredWriteValue>?)((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("secured"), custody = this.fleCustody, execute = executeU });
+                await global::PrimeBrick.Dal.Pg.FieldWritePath.WriteExtRow(new WriteExtRowInputFrame { schema = schemaU, tableName = options.tableName ?? meta.tableName, subject = ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("subject"), @sealed = @sealed, execute = executeU });
+            }
+            return resultU;
+        }
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var matchCols = this.ResolveBulkMatchColumns(meta, updates, options.matchBy, "updateMany");
+        var matchProps = new OrderedSet<string>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => c.propertyKey)));
+        var auditable = RepositoryOps.IsAuditableEntity(meta);
+        var actor = options.actor!;
+        RepositoryOps.AssertWriteActor(meta, actor);
+        var seqCols = this.SeqBoundColumns(meta);
+        var seqWrite = global::System.Linq.Enumerable.Any(seqCols, c => global::System.Linq.Enumerable.Any(updates, u => ((global::PrimeBrick.Core.ExtJsonObject)u!)[c.propertyKey] != null));
+        if (seqWrite && actor == null)
+        {
+            throw new ValidationError($"updateMany: seq-bound write on {(meta.entityClassName)} requires options.actor — the counter claim is audited");
+        }
+        var versionGuard = this.ExtractExpectedVersions(meta, updates, matchCols[0].propertyKey, "updateMany");
+        var first = (global::PrimeBrick.Core.ExtJsonObject)updates[0]!;
+        var versionProp = versionGuard.guard ? RepositoryOps.FindVersionColumn(meta)!.propertyKey : "\u0000";
+        var updateKeys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(first).Keys), k => !matchProps.Contains(k) && k != versionProp && first[k] != null));
+        if (updateKeys.Count == 0)
+        {
+            throw new ValidationError("updateMany: no columns to update (only identity props provided?)");
+        }
+        foreach (var k in updateKeys)
+        {
+            var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k);
+            if (meta.columns.MapGetOrNull(sqlName)! is null)
+            {
+                throw new UnknownColumnError($"updateMany: unknown column/property {(k)}");
+            }
+        }
+        global::System.Collections.Generic.List<string> auditSetCols = [];
+        if (auditable && actor != null)
+        {
+            var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+            var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
+            var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
+            if (updatedAtCol is not null)
+            {
+                auditSetCols.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedAtCol.sqlName))} = tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedAtCol.sqlName))}");
+            }
+            if (updatedByCol is not null)
+            {
+                auditSetCols.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))}");
+            }
+            if (versionCol is not null)
+            {
+                auditSetCols.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = {(table)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} + 1");
+            }
+        }
+        var client = (await this.BulkBegin(options)).client;
+        var deadline = (await this.BulkBegin(options)).deadline;
+        var owned = (await this.BulkBegin(options)).owned;
+        try
+        {
+            if (seqWrite)
+            {
+                await this.ResolveSeqRows(client, meta, updates, actor!, "update");
+            }
+            global::System.Collections.Generic.List<string> tmpSelCols = ["NULL::bigint AS row_ix", .. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))), .. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(updateKeys, k => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k))))];
+            if (auditable && actor != null)
+            {
+                var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+                var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
+                if (updatedAtCol is not null)
+                {
+                    tmpSelCols.Add(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedAtCol.sqlName));
+                }
+                if (updatedByCol is not null)
+                {
+                    tmpSelCols.Add(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName));
+                }
+            }
+            if (versionGuard.guard)
+            {
+                tmpSelCols.Add("NULL::integer AS expected_version");
+            }
+            var tmpName = $"tmp_update_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+            await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} ON COMMIT DROP AS " + $"SELECT {(global::System.String.Join(", ", tmpSelCols))} FROM {(table)} WHERE false");
+            global::System.Collections.Generic.List<string> allTmpKeys = [.. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => c.propertyKey)), .. updateKeys];
+            if (auditable && actor != null)
+            {
+                var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
+                var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
+                if (updatedAtCol is not null)
+                {
+                    allTmpKeys.Add(updatedAtCol.propertyKey);
+                }
+                if (updatedByCol is not null)
+                {
+                    allTmpKeys.Add(updatedByCol.propertyKey);
+                }
+            }
+            var batchSz = options.batchSize ?? RepositoryOps.AutoBatchSize(allTmpKeys.Count + 1 + (versionGuard.guard ? 1 : 0));
+            for (int i = 0; i < updates.Count; i += batchSz)
+            {
+                var batch = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Take(global::System.Linq.Enumerable.Skip(updates, i), i + batchSz - i));
+                global::System.Collections.Generic.List<object?> values = [];
+                global::System.Collections.Generic.List<string> tuples = [];
+                for (var bi = 0; bi < batch.Count; bi++)
+                {
+                    var row = batch[bi];
+                    var rec = (global::PrimeBrick.Core.ExtJsonObject)row!;
+                    global::System.Collections.Generic.List<string> @params = [];
+                    values.Add(i + bi);
+                    @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    foreach (var k in allTmpKeys)
+                    {
+                        var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k);
+                        var colMeta = meta.columns.MapGetOrNull(sqlName)!;
+                        if (matchProps.Contains(k))
+                        {
+                            values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[k], global::System.Linq.Enumerable.FirstOrDefault(matchCols, c => c.propertyKey == k)!.hints));
+                            @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        }
+                        else if (auditable && actor != null)
+                        {
+                            var col = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.propertyKey == k);
+                            if (col?.auditableType == AuditableFieldType.UPDATED_AT)
+                            {
+                                @params.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql);
+                            }
+                            else if (col?.auditableType == AuditableFieldType.UPDATED_BY)
+                            {
+                                values.Add(actor);
+                                @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                            }
+                            else
+                            {
+                                var rawVal = rec[k] ?? null;
+                                if (rawVal == global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow)
+                                {
+                                    if (!global::PrimeBrick.Dal.Pg.ColumnPgIo.AcceptsDalNow(col))
+                                    {
+                                        throw new ValidationError($"{(meta.entityClassName)}.{(k)}: DAL_NOW requires a timestamp column");
+                                    }
+                                    @params.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql);
+                                }
+                                else
+                                {
+                                    var pgVal = col is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rawVal, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(col)) : rawVal;
+                                    values.Add(pgVal);
+                                    @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                                }
+                            }
+                        }
+                        else
+                        {
+                            var rawVal = rec[k] ?? null;
+                            if (rawVal == global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow)
+                            {
+                                if (!global::PrimeBrick.Dal.Pg.ColumnPgIo.AcceptsDalNow(colMeta))
+                                {
+                                    throw new ValidationError($"{(meta.entityClassName)}.{(k)}: DAL_NOW requires a timestamp column");
+                                }
+                                @params.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql);
+                            }
+                            else
+                            {
+                                var pgVal = colMeta is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rawVal, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(colMeta)) : rawVal;
+                                values.Add(pgVal);
+                                @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                            }
+                        }
+                    }
+                    if (versionGuard.guard)
+                    {
+                        values.Add(versionGuard.versions[i + bi]);
+                        @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    }
+                    tuples.Add($"({(global::System.String.Join(", ", @params))})");
+                }
+                var tmpColsSql = "row_ix, " + global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(allTmpKeys, k => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k))))) + (versionGuard.guard ? $", {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("expected_version"))}" : "");
+                await client.query($"INSERT INTO {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} ({(tmpColsSql)}) VALUES {(global::System.String.Join(", ", tuples))}", values);
+                this.AssertBulkAlive(deadline, "updateMany");
+            }
+            var setCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(updateKeys, k => { var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k); return $"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(sqlName))} = tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(sqlName))}";}));
+            setCols.AddRange(auditSetCols);
+            string? tmpOldName = null;
+            var auditEnabled = auditable && actor != null && options.audit is not null;
+            if (auditEnabled)
+            {
+                tmpOldName = $"tmp_old_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
+                await client.query($"CREATE TEMP TABLE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} ON COMMIT DROP AS " + $"SELECT t.* FROM {(table)} t " + $"INNER JOIN {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"ON {(this.BulkJoinPredicate("t", "tmp", matchCols))}");
+            }
+            await client.query(this.BulkAmbiguousSql(meta, table, matchCols, tmpName, "updateMany"));
+            if (versionGuard.guard)
+            {
+                await client.query(this.BulkStaleDiagnoseSql(meta, table, matchCols, tmpName, versionGuard.versionColSqlName, "updateMany"));
+                this.AssertBulkAlive(deadline, "updateMany");
+            }
+            var writeOnceSqlNames = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.writeMode == "once" && global::System.Linq.Enumerable.Contains(updateKeys, c.propertyKey))), c => c.sqlName));
+            if (writeOnceSqlNames.Count > 0)
+            {
+                await client.query(this.BulkWriteOnceDiagnoseSql(meta, table, matchCols, tmpName, writeOnceSqlNames, "updateMany"));
+                this.AssertBulkAlive(deadline, "updateMany");
+            }
+            var updateSql = $"UPDATE {(table)} SET {(global::System.String.Join(", ", setCols))} FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp " + $"WHERE {(this.BulkJoinPredicate(table, "tmp", matchCols))}" + (versionGuard.guard ? $" AND {(table)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionGuard.versionColSqlName))} = tmp.expected_version" : "");
+            var result = await client.query(updateSql);
+            if (versionGuard.guard && (result.rowCount ?? 0) < updates.Count)
+            {
+                throw new OptimisticLockError($"updateMany: {(updates.Count - (result.rowCount ?? 0))} row(s) changed concurrently during the bulk operation on {(meta.entityClassName)} — rolled back.");
+            }
+            if (auditEnabled && tmpOldName is not null && result.rowCount is not null && result.rowCount > 0)
+            {
+                var auditTable = $"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(meta.tableSchema))}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent($"{(meta.tableName)}_audit"))}";
+                var hasId = RepositoryOps.HasSurrogateId(meta);
+                var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
+                var deltaColumns = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.auditableType != AuditableFieldType.CREATED_AT && c.auditableType != AuditableFieldType.CREATED_BY && c.deletableType != DeletableFieldType.DELETED_AT && c.deletableType != DeletableFieldType.DELETED_BY));
+                var deltaExpr = global::System.String.Join(",\n          ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(deltaColumns, c => { var col = global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName); return $"'{(c.sqlName)}', CASE WHEN o.{(col)} IS DISTINCT FROM u.{(col)} THEN jsonb_build_object('old', o.{(col)}, 'new', u.{(col)}) END";})));
+                var auditSql = $"INSERT INTO {(auditTable)} ({(hasId ? "entity_id, " : "")}entity_uuid, action, changed_at, changed_by, version, delta)\n" + $"          SELECT {(hasId ? $"u.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("id"))}, " : "")}u.uuid, 'UPDATE', clock_timestamp(), $1, u.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol!.sqlName))},\n" + "            jsonb_strip_nulls(jsonb_build_object(\n" + $"              {(deltaExpr)}\n" + "            ))\n" + $"          FROM {(table)} u\n" + $"          INNER JOIN {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpOldName))} o ON {(this.BulkJoinPredicate("u", "o", matchCols))}";
+                await client.query(auditSql, [actor]);
+            }
+            if (owned)
+            {
+                await client.query("COMMIT");
+            }
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_update", updates, result.rowCount ?? 0);
+            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = updates.Count, ["affected"] = result.rowCount ?? 0 };
+        }
+        catch (global::System.Exception err)
+        {
+            if (owned)
+            {
+                await this.BulkAbort(client);
+            }
+            throw err;
+        }
+        finally
+        {
+            if (owned)
+            {
+                client.release();
+            }
+        }
     }
 
     /// <summary>Converted from the reference method getClient — see the reference documentation in the source module.</summary>

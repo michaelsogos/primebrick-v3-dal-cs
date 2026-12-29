@@ -28,7 +28,7 @@ public static partial class SchemaTypeNormalize
         }
         if (typname.EndsWith("[]") || fmt.EndsWith("[]") || dt == "array" && typname.StartsWith("_"))
         {
-            var @base = fmt.EndsWith("[]") ? fmt.Substring(0, -2 - 0) : typname.EndsWith("[]") ? typname.Substring(0, -2 - 0) : new global::System.Text.RegularExpressions.Regex("^_").Replace(typname, "", 1);
+            var @base = fmt.EndsWith("[]") ? JsStr.Slice(fmt, 0, -2) : typname.EndsWith("[]") ? JsStr.Slice(typname, 0, -2) : new global::System.Text.RegularExpressions.Regex("^_").Replace(typname, "", 1);
             return $"array:{(SchemaTypeNormalize.ComparablePgType(new SchemaColumnMeta { typname = @base }))}";
         }
         if (typname == "int4" || typname == "integer")
@@ -184,7 +184,7 @@ public static partial class SchemaTypeNormalize
             }
             if (ch == ":" && src[i + 1] == ':')
             {
-                var m = new global::System.Text.RegularExpressions.Regex("^::\\s*\"?(?:pg_catalog\\.)?\\w+\"?(?:\\s+varying|\\s+precision|\\s+with\\s+time\\s+zone|\\s+without\\s+time\\s+zone)*(?:\\s*\\(\\s*\\d+(?:\\s*,\\s*\\d+)*\\s*\\))?(?:\\s*\\[\\s*\\])*", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(src.Substring(i));
+                var m = new global::System.Text.RegularExpressions.Regex("^::\\s*\"?(?:pg_catalog\\.)?\\w+\"?(?:\\s+varying|\\s+precision|\\s+with\\s+time\\s+zone|\\s+without\\s+time\\s+zone)*(?:\\s*\\(\\s*\\d+(?:\\s*,\\s*\\d+)*\\s*\\))?(?:\\s*\\[\\s*\\])*", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).Exec(JsStr.Slice(src, i));
                 if (m is not null)
                 {
                     i += m.MatchGroup(0)!.Length;
@@ -214,7 +214,7 @@ public static partial class SchemaTypeNormalize
             {
                 break;
             }
-            var inner = s.Substring(1, -1 - 1);
+            var inner = JsStr.Slice(s, 1, -1);
             var depth = 0;
             var q = false;
             var balanced = true;
