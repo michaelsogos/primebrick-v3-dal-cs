@@ -678,7 +678,37 @@ public sealed class Repository
     /// <summary>Converted from the reference method withSeqTx — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<T> WithSeqTx<T>(WriteOptions<dynamic> options, global::System.Func<Repository, global::System.Threading.Tasks.Task<T>> fn)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.withSeqTx — method body conversion pending");
+        var client = await this.db.connect();
+        var txRepo = new Repository(client, RepositoryOps.RepoInternal, this.bulkTimeoutMs, this.fleCustody);
+        txRepo.eventBuffer = [];
+        try
+        {
+            await client.query("BEGIN");
+            var @out = await fn(txRepo);
+            await client.query("COMMIT");
+            var drafts = txRepo.eventBuffer ?? [];
+            txRepo.eventBuffer = null;
+            foreach (var d in drafts)
+            {
+                options.events?.emit(d)?.ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Entity Event Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            }
+            return @out;
+        }
+        catch (global::System.Exception err)
+        {
+            try
+            {
+                await client.query("ROLLBACK");
+            }
+            catch
+            {
+            }
+            throw err;
+        }
+        finally
+        {
+            client.release();
+        }
     }
 
     /// <summary>Converted from the reference method poolBound — see the reference documentation in the source module.</summary>
