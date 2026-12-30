@@ -911,7 +911,7 @@ public sealed class Repository
             var hit = await q.query($"SELECT 1 FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)} LIMIT 1", [orx]);
             if (((global::System.Collections.Generic.List<object?>)hit.rows).Count > 0)
             {
-                ambiguous.Add(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("name"));
+                ambiguous.Add((string)((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("name")!);
             }
         }
         return new SeqAnalysisFrame { table = table, column = column, in_use = in_use, max_value = max_value, suggested_start = (max_value ?? s.start - s.step) + s.step, next_proposed = next_proposed, next_in_use = next_in_use, conflicts_above = conflicts_above, partitions = [.. groups2.Values], ambiguous = ambiguous };

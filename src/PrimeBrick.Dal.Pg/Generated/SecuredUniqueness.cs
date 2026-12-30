@@ -129,7 +129,7 @@ public static partial class SecuredUniqueness
                 global::PrimeBrick.Dal.Pg.FieldReadPath.DeserializeSecuredScalarsInPlace((global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)deltaRows, [check.propertyKey], new global::PrimeBrick.Core.ExtJsonObject { [check.propertyKey] = check.pgType });
                 foreach (var row in deltaRows)
                 {
-                    index.UpdateRow(row.GetOrNull("uuid"), new global::PrimeBrick.Core.ExtJsonObject { [check.propertyKey] = ((global::PrimeBrick.Core.ExtJsonObject)row!)[check.propertyKey] });
+                    index.UpdateRow((string)row.GetOrNull("uuid")!, new global::PrimeBrick.Core.ExtJsonObject { [check.propertyKey] = ((global::PrimeBrick.Core.ExtJsonObject)row!)[check.propertyKey] });
                     var cellValue = ((global::PrimeBrick.Core.ExtJsonObject)row!)[check.propertyKey];
                     if (cellValue == null || cellValue == null)
                     {
@@ -137,7 +137,7 @@ public static partial class SecuredUniqueness
                     }
                     if (global::System.Convert.ToString(cellValue, global::System.Globalization.CultureInfo.InvariantCulture)! == serialized && row.GetOrNull("uuid") != check.excludeUuid)
                     {
-                        conflicts.Add(row.GetOrNull("uuid"));
+                        conflicts.Add((string)row.GetOrNull("uuid")!);
                     }
                 }
             }
