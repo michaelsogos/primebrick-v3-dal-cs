@@ -154,6 +154,52 @@ public static class JsStr
     }
 }
 
+/// <summary>JS Date arithmetic primitives — the mutation/rollover semantics TypeScript dates carry and DateTimeOffset deliberately does not. Every function mirrors the exact ECMAScript spec behavior inside the representable envelope: rollover normalization (Jan 31 + 1 month overflows into March — NEVER the .NET AddMonths clamp), month indexing 0-based, year 0-99 mapping to 19xx. Pure integer arithmetic in long — no float anywhere, so no precision drift at epoch-ms magnitudes.</summary>
+public static class JsDate
+{
+    /// <summary>Date.UTC mirror — epoch milliseconds from civil components with the full JS rollover semantics: out-of-range months/days/times carry into their neighbors exactly like the reference runtime. Month is zero-based exactly like JavaScript.</summary>
+    public static long UtcMs(int y, int mo, int d = 1, int h = 0, int mi = 0, int s = 0, int ms = 0)
+    {
+        if (y >= 0 && y <= 99) y += 1900; // the JS legacy year rule — Date.UTC(99,…) is 1999, never year 99
+        long totalMonths = (long)y * 12 + mo;
+        long nm = totalMonths % 12;
+        long ny = totalMonths / 12;
+        if (nm < 0) { nm += 12; ny -= 1; } // floor-consistent carry — negative months borrow exactly like JS
+        var dayOne = new global::System.DateTimeOffset((int)ny, (int)nm + 1, 1, 0, 0, 0, global::System.TimeSpan.Zero);
+        return dayOne.ToUnixTimeMilliseconds()
+            + (long)(d - 1) * 86400000L
+            + (long)h * 3600000L
+            + (long)mi * 60000L
+            + (long)s * 1000L
+            + ms;
+    }
+
+    /// <summary>new Date(string) mirror — parse an RFC3339 instant or yield null on impossible input. The JS constructor never throws: invalid input yields an invalid-date object whose every epoch read is NaN; DateTimeOffset cannot represent invalid dates, so null IS the honest mirror of the invalid state — the reference's validators depend on it (they turn null into descriptive construction errors; a throwing mirror would escape as an unhandled FormatException, the worst kind of inversion). Probe-verified in the pinned container: invariant TryParse recognizes every RFC3339 shape (Z, explicit offsets, fractional seconds, omitted seconds) and rejects exactly the impossible dates JS rejects (Feb 30, month 99). Lenient outside the RFC3339 envelope — the reference gates input through RFC3339_RE before construction, so leniency is unobservable in practice.</summary>
+    public static global::System.DateTimeOffset? ParseOrNull(string s)
+        => global::System.DateTimeOffset.TryParse(s, global::System.Globalization.CultureInfo.InvariantCulture, global::System.Globalization.DateTimeStyles.None, out var v) ? v : null;
+
+    /// <summary>setUTCDate mirror — replace the UTC day component with rollover normalization and return the new instant (the mirror is immutable-valued: the caller reassigns, exactly what the mutation meant).</summary>
+    public static global::System.DateTimeOffset WithUtcDay(global::System.DateTimeOffset instant, int day)
+        => global::System.DateTimeOffset.FromUnixTimeMilliseconds(UtcMs(instant.Year, instant.Month - 1, day, instant.Hour, instant.Minute, instant.Second, instant.Millisecond));
+
+    /// <summary>setUTCMonth mirror — replace the UTC month component (zero-based exactly like JavaScript) with rollover normalization: Jan 31 plus one month overflows into early March, the reference semantics the revive machine depends on.</summary>
+    public static global::System.DateTimeOffset WithUtcMonth(global::System.DateTimeOffset instant, int monthZeroBased)
+        => global::System.DateTimeOffset.FromUnixTimeMilliseconds(UtcMs(instant.Year, monthZeroBased, instant.Day, instant.Hour, instant.Minute, instant.Second, instant.Millisecond));
+
+    /// <summary>setUTCFullYear mirror — replace the UTC year component with rollover normalization (Feb 29 onto a non-leap year overflows into Mar 1, exactly like the reference runtime).</summary>
+    public static global::System.DateTimeOffset WithUtcYear(global::System.DateTimeOffset instant, int year)
+        => global::System.DateTimeOffset.FromUnixTimeMilliseconds(UtcMs(year, instant.Month - 1, instant.Day, instant.Hour, instant.Minute, instant.Second, instant.Millisecond));
+
+    /// <summary>getTime mirror — epoch milliseconds. Instants are UTC-aware end-to-end, so the offset is always zero and the extraction is exact.</summary>
+    public static long EpochMs(global::System.DateTimeOffset instant) => instant.ToUnixTimeMilliseconds();
+
+    /// <summary>getUTCMonth mirror — the zero-based month index exactly like JavaScript (January is 0). The reference compensates with +1 at every feeding site; preserving the zero-based value keeps every downstream arithmetic byte-exact.</summary>
+    public static int UtcMonthZeroBased(global::System.DateTimeOffset instant) => instant.Month - 1;
+
+    /// <summary>getUTCDay mirror — the zero-based weekday index exactly like JavaScript (Sunday is 0) — DayOfWeek's numeric values coincide exactly.</summary>
+    public static int UtcDayOfWeek(global::System.DateTimeOffset instant) => (int)instant.DayOfWeek;
+}
+
 /// <summary>
 /// Per-operation timeout override for dedicated-client work
 /// (`transaction`, `partitionMaintenance`).

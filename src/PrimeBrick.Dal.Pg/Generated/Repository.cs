@@ -54,6 +54,15 @@ public sealed class VersionExtractionFrame
     public global::System.Collections.Generic.Dictionary<string, object?> remainingPayload = null!;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ dir: SequenceDirective | null; idxs: number[] }</c> — mutable fields, object-literal population.</summary>
+public sealed class SeqGroupFrame
+{
+    /// <summary>Frame field dir — SequenceDirective is dependency-web, resolves when the web converts.</summary>
+    public SequenceDirective? dir;
+    /// <summary>Frame field idxs.</summary>
+    public global::System.Collections.Generic.List<int> idxs = null!;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; literalSql: string }</c> — mutable fields, object-literal population.</summary>
 public sealed class EqualityLiteralFrame
 {
@@ -883,13 +892,80 @@ public sealed class Repository
     /// <summary>Converted from the reference method resolveSeqColumns — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task ResolveSeqColumns(Queryable q, EntityPersistenceMeta meta, global::PrimeBrick.Core.ExtJsonObject rec, string mode, string actor)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.resolveSeqColumns — method body conversion pending");
+        foreach (var col in meta.columns.Values)
+        {
+            var bound = col.seqBound;
+            if (bound is null)
+            {
+                continue;
+            }
+            var value = rec[col.propertyKey];
+            if (value == null || value == null)
+            {
+                if (mode == "update")
+                {
+                    continue;
+                }
+                var spec__2 = await this.SequenceSpecFor(q, bound, null, actor);
+                [rec[col.propertyKey]] = await this.AllocateAndRender(q, spec__2, col.length, 1, actor);
+                continue;
+            }
+            var dir = global::PrimeBrick.Core.FieldValidation.ParseSequenceDirective(value);
+            if (dir is null)
+            {
+                throw new ValidationError($"{(meta.entityClassName)}.{(col.propertyKey)}: seq-bound column accepts only a sequence directive — raw literals are rejected");
+            }
+            var spec = await this.SequenceSpecFor(q, bound, dir, actor);
+            [rec[col.propertyKey]] = await this.AllocateAndRender(q, spec, col.length, 1, actor);
+        }
     }
 
     /// <summary>Converted from the reference method resolveSeqRows — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task ResolveSeqRows(Queryable q, EntityPersistenceMeta meta, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, string actor, string mode)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.resolveSeqRows — method body conversion pending");
+        foreach (var col in meta.columns.Values)
+        {
+            var bound = col.seqBound;
+            if (bound is null)
+            {
+                continue;
+            }
+            var groups = new global::System.Collections.Generic.Dictionary<string, SeqGroupFrame>();
+            for (int i__loop = 0; i__loop < rows.Count; i__loop++)
+            {
+                var i = i__loop;
+                var rec = rows[i];
+                var value = rec[col.propertyKey];
+                var dir = value == null || value == null ? null : global::PrimeBrick.Core.FieldValidation.ParseSequenceDirective(value);
+                if (value != null && value != null && dir is null)
+                {
+                    throw new ValidationError($"{(meta.entityClassName)}.{(col.propertyKey)}: seq-bound column accepts only a sequence directive — raw literals are rejected");
+                }
+                var groupKey = dir == null ? "" : global::PrimeBrick.Dal.Pg.PatchNaming.Sha256Hex(global::PrimeBrick.Core.ExtJson.Stringify(dir.seq));
+                var g = groups.MapGetOrNull(groupKey) ?? new SeqGroupFrame { dir = dir, idxs = [] };
+                g.idxs.Add(i);
+                groups[groupKey] = g;
+            }
+            if (groups.Count > 1)
+            {
+                throw new ValidationError($"{(meta.entityClassName)}.{(col.propertyKey)}: bulk seq-bound writes require the same directive on every row (or none) — mixed directives are rejected");
+            }
+            foreach (var g in groups.Values)
+            {
+                if (mode == "update" && g.dir == null)
+                {
+                    continue;
+                }
+                var spec = await this.SequenceSpecFor(q, bound, g.dir, actor);
+                var rendered = await this.AllocateAndRender(q, spec, col.length, g.idxs.Count, actor);
+                for (int j__loop = 0; j__loop < g.idxs.Count; j__loop++)
+                {
+                    var j = j__loop;
+                    var rowIdx = g.idxs[j];
+                    rows[rowIdx]![col.propertyKey] = rendered[j];
+                }
+            }
+        }
     }
 
     /// <summary>Converted from the reference method distinctAuditActors — see the reference documentation in the source module.</summary>
