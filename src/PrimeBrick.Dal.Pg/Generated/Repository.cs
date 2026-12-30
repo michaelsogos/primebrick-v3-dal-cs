@@ -36,15 +36,6 @@ public sealed class ReturningClauseFrame
     public global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName = null!;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ visibleKeys: string[]; rowKeyToSqlName: Map&amp;lt;string, string&amp;gt; }</c> — mutable fields, object-literal population.</summary>
-public sealed class ReturningRowFrame
-{
-    /// <summary>Wire field visibleKeys.</summary>
-    public global::System.Collections.Generic.List<string> visibleKeys = null!;
-    /// <summary>Wire field rowKeyToSqlName.</summary>
-    public global::System.Collections.Generic.Dictionary<string, string> rowKeyToSqlName = null!;
-}
-
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ expectedVersion: bigint; remainingPayload: Record&amp;lt;string, unknown&amp;gt; }</c> — mutable fields, object-literal population.</summary>
 public sealed class VersionExtractionFrame
 {
@@ -3980,7 +3971,7 @@ public static partial class RepositoryOps
     /// lies at runtime. Hydration resolves aliases through the RETURNING map
     /// and is idempotent — driver-native types pass through unchanged.
     /// </summary>
-    public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningRowFrame ret, global::PrimeBrick.Core.ExtJsonObject raw)
+    public static object? FinalizeReturningRow(EntityPersistenceMeta meta, ReturningClauseFrame ret, global::PrimeBrick.Core.ExtJsonObject raw)
     {
         return RepositoryOps.PickReturningRow(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, raw, ret.rowKeyToSqlName), ret.visibleKeys);
     }
