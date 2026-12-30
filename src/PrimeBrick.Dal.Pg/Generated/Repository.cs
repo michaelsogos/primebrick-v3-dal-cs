@@ -744,7 +744,31 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceReviveAxesUpdate — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task SequenceReviveAxesUpdate(SeqAxesUpdateSpec spec)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceReviveAxesUpdate — method body conversion pending");
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var db = this.db;
+        var everyEdit = spec.every != null;
+        var graceEdit = spec.grace != null;
+        var cur = await db.query($"SELECT s.\"version\"::text AS version, s.\"expire_at\", s.\"switch_at\",\n              EXISTS(\n                SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"\n              ) AS has_successor\n         FROM {(table)} s\n        WHERE s.\"uuid\" = $1 AND s.\"deleted_at\" IS NULL\n        FOR UPDATE", [spec.uuid]);
+        var row = cur.rows[0];
+        if (row is null)
+        {
+            throw new NotFoundError($"SequenceEntity: row {(spec.uuid)} vanished (deleted) between read and revive-axis update");
+        }
+        if (global::System.Numerics.BigInteger.Parse(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("version"), global::System.Globalization.CultureInfo.InvariantCulture) != new global::System.Numerics.BigInteger((double)spec.version))
+        {
+            throw new OptimisticLockError($"SequenceEntity: optimistic concurrency violation — expected version {(spec.version)}, row is at version {(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("version"))}");
+        }
+        global::System.Action<string> closed = axis => { var err = new ValidationError("sequence: revive axis closed — the persisted moment already passed or a successor exists; the edit is out of tempo"); err.Data["issues"] = [new global::PrimeBrick.Core.ExtJsonObject { ["path"] = axis, ["code"] = "schema_mismatch", ["message"] = "app.common.validation.sequence_revive_closed" }]; throw err;};
+        var now = global::System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        if (everyEdit && !(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("expire_at") != null && global::PrimeBrick.Core.JsDate.EpochMs(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("expire_at")) > now && !((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("has_successor")))
+        {
+            closed("revive_every");
+        }
+        if (graceEdit && !(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("switch_at") != null && global::PrimeBrick.Core.JsDate.EpochMs(((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("switch_at")) > now))
+        {
+            closed("revive_grace");
+        }
+        await db.query($"UPDATE {(table)} SET\n         \"revive_every\" = CASE WHEN $2 THEN $3 ELSE \"revive_every\" END,\n         \"revive_slot\"  = CASE WHEN $2 AND $3 IS NULL THEN NULL ELSE \"revive_slot\" END,\n         \"expire_at\"    = CASE WHEN $2 THEN $4 ELSE \"expire_at\" END,\n         \"revive_grace\" = CASE WHEN $5 THEN $6 ELSE \"revive_grace\" END,\n         \"switch_at\"    = CASE WHEN $2 OR $5 THEN $7 ELSE \"switch_at\" END,\n         \"updated_at\"   = clock_timestamp(),\n         \"updated_by\"   = $8,\n         \"version\"      = \"version\" + $9::int\n       WHERE \"uuid\" = $1", [spec.uuid, everyEdit, spec.every ?? null, spec.expire_at, graceEdit, spec.grace ?? null, spec.switch_at, spec.actor, spec.bumpVersion ? 1 : 0]);
     }
 
     /// <summary>Converted from the reference method sequenceAnalyze — see the reference documentation in the source module.</summary>
