@@ -573,6 +573,42 @@ public sealed class Repository
         return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!)?.exists is true;
     }
 
+    /// <summary>Converted from the reference method vectorSearch — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<TResult>> VectorSearch<TEntity, TResult>(global::System.Type entity, FieldRef<TEntity, string> vectorField, object queryVector, VectorSearchOptions<TEntity>? options = null)
+        where TEntity : notnull
+    {
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var topK = options?.topK ?? 10;
+        if (topK <= 0)
+        {
+            throw new ValidationError("vectorSearch: topK must be a positive integer");
+        }
+        var op = options?.distance ?? "<=>";
+        var scoreAlias = options?.scoreAlias ?? (op == "<=>" ? "similarity" : "distance");
+        var vectorLiteral = queryVector is global::System.Collections.Generic.List<object?> ? $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<double>)queryVector!))}]" : (string)queryVector!;
+        var hybrid = JsTruthy.Of((options?.lexical is not null || options?.keywordBoost?.terms?.Count is not null) is not null || options?.scoreAdjust is not null);
+        if (hybrid)
+        {
+            if (options?.joins?.Count is not null)
+            {
+                throw new ValidationError("vectorSearch: hybrid channels do not support joins");
+            }
+            var q__2 = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildVectorSearchQuery(new VectorHybridInput { entity = entity, field = vectorField, op = op, vectorLiteral = vectorLiteral, topK = topK, oversample = options?.oversample, filters = options?.filters, fields = options?.fields ?? null, deletedRecords = options?.deletedRecords, tableName = options?.tableName, lexical = options?.lexical, keywordBoost = options?.keywordBoost, scoreAdjust = options?.scoreAdjust });
+            var r__2 = await this.db.query(q__2.text, q__2.values);
+            return global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r__2.rows ?? []));
+        }
+        var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = options?.fields ?? null, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, vectorOrder = new SelectQueryInputVectorOrderFrame { field = vectorField, op = op, vectorLiteral = vectorLiteral, scoreAlias = scoreAlias }, limit = topK });
+        var r = await this.db.query(q.text, q.values);
+        return global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<global::System.Collections.Generic.List<TEntity>> VectorSearch<TEntity>(global::System.Type entity, FieldRef<TEntity, string> vectorField, object queryVector, VectorSearchOptions<TEntity>? options = null)
+        where TEntity : notnull
+    {
+        return await VectorSearch<TEntity, TEntity>(entity, vectorField, queryVector, options);
+    }
+
     /// <summary>Converted from the reference method findByPage — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity, TResult>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
