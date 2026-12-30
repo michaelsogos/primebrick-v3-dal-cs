@@ -3760,7 +3760,7 @@ public sealed class BulkBeginFrame
 
     /// <summary>Wire field deadline.</summary>
 
-    public double? deadline;
+    public long? deadline;
 
     /// <summary>Wire field owned.</summary>
 

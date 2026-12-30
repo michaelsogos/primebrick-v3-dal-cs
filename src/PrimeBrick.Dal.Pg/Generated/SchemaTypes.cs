@@ -19,7 +19,7 @@ public sealed class SchemaColumnMeta
 
     /// <summary>Wire field ordinalPosition.</summary>
 
-    public double? ordinalPosition;
+    public long? ordinalPosition;
 
     /// <summary>Wire field dataType.</summary>
 
@@ -31,7 +31,7 @@ public sealed class SchemaColumnMeta
 
     /// <summary>Wire field typeOid.</summary>
 
-    public double? typeOid;
+    public long? typeOid;
 
     /// <summary>Wire field typcategory.</summary>
 
@@ -43,11 +43,11 @@ public sealed class SchemaColumnMeta
 
     /// <summary>Wire field numericPrecision.</summary>
 
-    public double? numericPrecision;
+    public long? numericPrecision;
 
     /// <summary>Wire field numericScale.</summary>
 
-    public double? numericScale;
+    public long? numericScale;
 
     /// <summary>Wire field isNullable.</summary>
 
