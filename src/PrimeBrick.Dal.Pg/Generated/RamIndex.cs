@@ -435,24 +435,6 @@ public sealed class RamIndexHandleEntityEventInputFrame
 
 }
 
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class RamIndexHandleEntityEventByNameEventFrame
-{
-
-    /// <summary>Wire field uuid.</summary>
-
-    public string uuid = null!;
-
-    /// <summary>Wire field action.</summary>
-
-    public string action = null!;
-
-    /// <summary>Wire field version.</summary>
-
-    public global::System.Numerics.BigInteger? version;
-
-}
-
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class RamIndexOps
 {
@@ -556,7 +538,7 @@ public static partial class RamIndexOps
     /// the table coordinates and delegates. Unknown/cold entities no-op: the
     /// lazy warm scans fresh state, coherence is never lost by skipping.
     /// </summary>
-    public static async global::System.Threading.Tasks.Task RamIndexHandleEntityEventByName(string entityApiName, RamIndexHandleEntityEventByNameEventFrame @event)
+    public static async global::System.Threading.Tasks.Task RamIndexHandleEntityEventByName(string entityApiName, RamIndexHandleEntityEventInputFrame @event)
     {
         var coords = RamIndexOps.EntityAliasRegistry.MapGetOrNull(entityApiName);
         if (coords is null)

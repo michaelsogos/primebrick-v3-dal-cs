@@ -1658,13 +1658,13 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method bulkJoinPredicate — see the reference documentation in the source module.</summary>
-    private string BulkJoinPredicate(string left, string right, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols)
+    private string BulkJoinPredicate(string left, string right, global::System.Collections.Generic.List<ResolveBulkMatchColumnsFrame> matchCols)
     {
         return global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => $"{(left)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} = {(right)}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}")));
     }
 
     /// <summary>Converted from the reference method bulkAmbiguousSql — see the reference documentation in the source module.</summary>
-    private string BulkAmbiguousSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols, string tmpName, string op)
+    private string BulkAmbiguousSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<ResolveBulkMatchColumnsFrame> matchCols, string tmpName, string op)
     {
         var join = this.BulkJoinPredicate("t", "tmp", matchCols);
         return $"WITH dup AS (\n  SELECT tmp.row_ix, count(*) AS hits\n  FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(tmpName))} tmp\n  JOIN {(table)} t ON {(join)}\n  GROUP BY tmp.row_ix\n  HAVING count(*) > 1\n),\ndet AS (\n  SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) AS rows\n  FROM (SELECT row_ix, hits FROM dup ORDER BY row_ix LIMIT 10) x\n)\nSELECT public.pg_raise(\n  'ERR10',\n  {(RepositoryOps.EscapeLiteral($"{(op)}: ambiguous identity — item(s) matched multiple rows on {(meta.entityClassName)}"))},\n  jsonb_build_object(\n    'entity', {(RepositoryOps.EscapeLiteral(meta.entityClassName))},\n    'table', {(RepositoryOps.EscapeLiteral($"{(meta.tableSchema)}.{(meta.tableName)}"))},\n    'rows', det.rows\n  )::text\n)\nFROM det\nWHERE EXISTS (SELECT 1 FROM dup)";
@@ -1950,7 +1950,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method bulkStaleDiagnoseSql — see the reference documentation in the source module.</summary>
-    private string BulkStaleDiagnoseSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols, string tmpName, string versionColSqlName, string op)
+    private string BulkStaleDiagnoseSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<ResolveBulkMatchColumnsFrame> matchCols, string tmpName, string versionColSqlName, string op)
     {
         var pk = RepositoryOps.FindPkColumn(meta);
         var joinPred = this.BulkJoinPredicate("t", "tmp", matchCols);
@@ -1966,7 +1966,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method bulkWriteOnceDiagnoseSql — see the reference documentation in the source module.</summary>
-    private string BulkWriteOnceDiagnoseSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<BulkJoinPredicateMatchColsFrame> matchCols, string tmpName, global::System.Collections.Generic.List<string> writeOnceSqlNames, string op)
+    private string BulkWriteOnceDiagnoseSql(EntityPersistenceMeta meta, string table, global::System.Collections.Generic.List<ResolveBulkMatchColumnsFrame> matchCols, string tmpName, global::System.Collections.Generic.List<string> writeOnceSqlNames, string op)
     {
         var joinPred = this.BulkJoinPredicate("t", "tmp", matchCols);
         var inputCols = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => $"'{(c.sqlName)}', tmp.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))}")));
@@ -3860,16 +3860,6 @@ public sealed class ResolveBulkMatchColumnsFrame
     /// <summary>Wire field hints.</summary>
 
     public ColumnPgPersistenceHints hints = null!;
-
-}
-
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class BulkJoinPredicateMatchColsFrame
-{
-
-    /// <summary>Wire field sqlName.</summary>
-
-    public string sqlName = null!;
 
 }
 
