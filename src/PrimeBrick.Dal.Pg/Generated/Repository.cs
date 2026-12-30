@@ -121,13 +121,6 @@ public sealed class TableNameOverrideFrame
     public string? tableName;
 }
 
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ timeoutMs?: number }</c> — mutable fields.</summary>
-public sealed class TimeoutOverrideFrame
-{
-    /// <summary>Frame field timeoutMs.</summary>
-    public int? timeoutMs;
-}
-
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ page?: number; page_size?: number; search?: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
 public sealed class AuditActorPageFrame
 {
@@ -409,7 +402,7 @@ public sealed class Repository
     }
 
     /// <summary>Converted from the reference method bulkBegin — see the reference documentation in the source module.</summary>
-    private async global::System.Threading.Tasks.Task<BulkBeginFrame> BulkBegin(TimeoutOverrideFrame? options)
+    private async global::System.Threading.Tasks.Task<BulkBeginFrame> BulkBegin(WriteOptions<dynamic>? options)
     {
         var client = await this.GetClient();
         var owned = this.PoolBound();
