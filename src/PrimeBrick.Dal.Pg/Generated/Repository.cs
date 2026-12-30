@@ -449,6 +449,17 @@ public sealed class Repository
         }
     }
 
+    /// <summary>Converted from the reference method fleDecryptPorts — see the reference documentation in the source module.</summary>
+    public FleDecryptPortsFrame? FleDecryptPorts()
+    {
+        if (this.fleCustody is null)
+        {
+            return null;
+        }
+        var custody = this.fleCustody;
+        return new FleDecryptPortsFrame { custody = custody, execute = (sql, @params) => this.db.query(sql, @params) };
+    }
+
     /// <summary>Converted from the reference method bulkAbort — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task BulkAbort(PoolClient client)
     {
@@ -571,6 +582,36 @@ public sealed class Repository
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, exists = true });
         var r = await this.db.query(q.text, q.values);
         return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!)?.exists is true;
+    }
+
+    /// <summary>Converted from the reference method findAll — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<object> FindAll<TEntity, TResult>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+        where TEntity : notnull
+    {
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        if (options?.stream is not null)
+        {
+            var q__2 = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options.joins, filters = options.filters, sorting = options.sorting, deletedRecords = options.deletedRecords, tableName = options.tableName, groupBy = options.groupBy, having = options.having });
+            var rawStream = this.db.stream(q__2.text, q__2.values);
+            async global::System.Collections.Generic.IAsyncEnumerable<TResult> __streamGen()
+            {
+                await foreach (var row in rawStream)
+                {
+                    yield return global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, row);
+                }
+            }
+            return __streamGen();
+        }
+        var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having });
+        var r = await this.db.query(q.text, q.values);
+        return global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+    }
+
+    /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
+    public async global::System.Threading.Tasks.Task<object> FindAll<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
+        where TEntity : notnull
+    {
+        return await FindAll<TEntity, TEntity>(entity, fields, options);
     }
 
     /// <summary>Converted from the reference method vectorSearch — see the reference documentation in the source module.</summary>
@@ -1444,7 +1485,34 @@ public sealed class Repository
     /// <summary>Converted from the reference method uniqueConflictGroups — see the reference documentation in the source module.</summary>
     private global::System.Collections.Generic.List<UniqueConflictGroupsFrame> UniqueConflictGroups(EntityPersistenceMeta meta)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.uniqueConflictGroups — method body conversion pending");
+        global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> groups = [];
+        var named = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>>();
+        foreach (var c in meta.columns.Values)
+        {
+            if (!c.isUnique)
+            {
+                continue;
+            }
+            if (c.uniques?.Count is not null)
+            {
+                foreach (var u in c.uniques)
+                {
+                    var arr = named.MapGetOrNull(u.name) ?? [];
+                    arr.Add(new global::PrimeBrick.Core.ExtJsonObject { ["col"] = c, ["order"] = u.order });
+                    named[u.name] = arr;
+                }
+            }
+            else
+            {
+                groups.Add(new UniqueConflictGroupsFrame { name = c.sqlName, cols = [c] });
+            }
+        }
+        foreach (var (name, cols) in named)
+        {
+            cols.Sort((a, b) => ((global::PrimeBrick.Core.ExtJsonObject)a).GetOrNull("order") - ((global::PrimeBrick.Core.ExtJsonObject)b).GetOrNull("order"));
+            groups.Add(new UniqueConflictGroupsFrame { name = name, cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, x => ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("col"))) });
+        }
+        return groups;
     }
 
     /// <summary>Converted from the reference method resolveSelectorProps — see the reference documentation in the source module.</summary>
@@ -2479,6 +2547,143 @@ public sealed class Repository
         return await HardDelete<TEntity, TEntity>(entity, match, options);
     }
 
+    /// <summary>Converted from the reference method clone — see the reference documentation in the source module.</summary>
+    public async global::System.Threading.Tasks.Task<TEntity> Clone<TEntity>(global::System.Type entity, string sourceUuid, WriteOptions<dynamic> options)
+        where TEntity : notnull
+    {
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
+        var actor = options.actor!;
+        var cloneTouchesSecured = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.fieldSecured is true);
+        var seqCols = this.SeqBoundColumns(meta);
+        if (seqCols.Count > 0 || cloneTouchesSecured)
+        {
+            if (seqCols.Count > 0 && actor == null)
+            {
+                throw new ValidationError($"clone: seq-bound write on {(meta.entityClassName)} requires options.actor — the counter claim is audited");
+            }
+            if (this.PoolBound())
+            {
+                return await this.WithSeqTx(options, r => r.Clone(entity, sourceUuid, options));
+            }
+        }
+        var uuidColEntry = global::System.Linq.Enumerable.FirstOrDefault(meta.columns, __pair => { var name = __pair.Key; var col = __pair.Value; return name == "uuid" || col.isUnique;});
+        if (uuidColEntry.Key is null)
+        {
+            throw new global::System.Exception($"Entity {(meta.entityClassName)} has no uuid column");
+        }
+        var uuidColMeta = uuidColEntry.Value;
+        var sourceSql = $"SELECT * FROM {(table)} WHERE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(uuidColMeta.sqlName))} = $1";
+        var sourceResult = await this.db.query(sourceSql, [sourceUuid]);
+        if (sourceResult.rowCount == 0)
+        {
+            throw new NotFoundError($"Source record not found with uuid {(sourceUuid)}");
+        }
+        var sourceRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)sourceResult.rows)[0]!;
+        global::PrimeBrick.Core.ExtJsonObject clonedRecord = new global::PrimeBrick.Core.ExtJsonObject();
+        var newUuid = global::PrimeBrick.Dal.Pg.Uuid.NewUuidV7();
+        foreach (var (_, colMeta) in meta.columns)
+        {
+            var sqlName = colMeta.sqlName;
+            if (colMeta.isKey || colMeta.isUnique || colMeta.isClone is not null)
+            {
+                continue;
+            }
+            if (colMeta.fieldSecured is true)
+            {
+                continue;
+            }
+            if (colMeta.isAuditable is not null)
+            {
+                switch (colMeta.auditableType)
+                {
+                    case AuditableFieldType.CREATED_AT:
+                    case AuditableFieldType.UPDATED_AT:
+                        clonedRecord[sqlName] = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow;
+                        continue;
+                    case AuditableFieldType.CREATED_BY:
+                    case AuditableFieldType.UPDATED_BY:
+                        clonedRecord[sqlName] = actor;
+                        continue;
+                    case AuditableFieldType.VERSION:
+                        clonedRecord[sqlName] = 1;
+                        continue;
+                }
+            }
+            if (colMeta.isDeletable is not null)
+            {
+                clonedRecord[sqlName] = null;
+                continue;
+            }
+            if (sourceRecord[sqlName] != null)
+            {
+                clonedRecord[sqlName] = sourceRecord[sqlName];
+            }
+        }
+        clonedRecord[uuidColMeta.sqlName] = newUuid;
+        var cloneField = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.isClone is true);
+        if (cloneField is not null)
+        {
+            clonedRecord[cloneField.sqlName] = sourceUuid;
+        }
+        var clonedAtField = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.cloneType == CloneFieldType.CLONED_AT);
+        if (clonedAtField is not null)
+        {
+            clonedRecord[clonedAtField.sqlName] = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow;
+        }
+        var clonedByField = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.cloneType == CloneFieldType.CLONED_BY);
+        if (clonedByField is not null && actor != null)
+        {
+            clonedRecord[clonedByField.sqlName] = actor;
+        }
+        foreach (var col in seqCols)
+        {
+            var spec = await this.SequenceSpecFor(this.db, col.seqBound!, null, actor!);
+            [clonedRecord[col.sqlName]] = await this.AllocateAndRender(this.db, spec, col.length, 1, actor!);
+        }
+        var columns = new global::System.Collections.Generic.List<string>(Spread.Enumerate(clonedRecord).Keys);
+        var rawValues = clonedRecord.Values;
+        global::System.Collections.Generic.List<object?> values = [];
+        var placeholders = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rawValues, v => v == global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow ? global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNowSql : $"${(values.Add(v))}")));
+        var columnNames = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(columns, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c))));
+        var ret = RepositoryOps.BuildReturningClause(entity, options.returning);
+        var insertSql = $"INSERT INTO {(table)} ({(columnNames)}) VALUES ({(placeholders)}) {(ret.clause)}";
+        var insertResult = await this.db.query(insertSql, values);
+        if (insertResult.rowCount == 0)
+        {
+            throw new global::System.Exception($"Failed to clone record for {(meta.tableName)}");
+        }
+        var insertedRow = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)insertResult.rows)[0]!, ret.rowKeyToSqlName);
+        SealedExtValues? fleCloneSealed = null;
+        var fleCloneSecuredCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
+        if (cloneTouchesSecured && fleCloneSecuredCols.Count > 0)
+        {
+            global::System.Func<string, global::System.Collections.Generic.List<object?>, global::System.Threading.Tasks.Task<global::PrimeBrick.Dal.Pg.QueryResult>> execute = (sql, @params) => this.db.query(sql, @params);
+            var securedSqlNames = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fleCloneSecuredCols, c => c.sqlName));
+            var sourceCiphers = await global::PrimeBrick.Dal.Pg.FieldWritePath.ReadExtRow(new ReadExtRowInputFrame { schema = meta.tableSchema, tableName = meta.tableName, subject = sourceUuid, securedSqlNames = securedSqlNames, execute = execute });
+            var sourceDek = this.fleCustody is not null ? await this.fleCustody.resolveDek(new global::PrimeBrick.Core.ExtJsonObject { ["schema"] = meta.tableSchema, ["subject"] = sourceUuid, ["execute"] = execute }) : null;
+            var opened = sourceDek is not null ? global::PrimeBrick.Dal.Pg.FieldWritePath.OpenSealedValues(sourceDek, sourceCiphers) : new global::PrimeBrick.Core.ExtJsonObject();
+            global::System.Collections.Generic.List<SecuredWriteValue> cloneSecured = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fleCloneSecuredCols, c => new MatchCondition { propertyKey = c.propertyKey, sqlName = c.sqlName, value = opened.MapGetOrNull(c.sqlName) ?? null }));
+            fleCloneSealed = await global::PrimeBrick.Dal.Pg.FieldWritePath.SealSecuredValues(new SealSecuredValuesInputFrame { schema = meta.tableSchema, subject = newUuid, secured = cloneSecured, custody = this.fleCustody, execute = execute });
+            await global::PrimeBrick.Dal.Pg.FieldWritePath.WriteExtRow(new WriteExtRowInputFrame { schema = meta.tableSchema, tableName = meta.tableName, subject = newUuid, @sealed = fleCloneSealed, execute = execute });
+        }
+        if (options.audit is not null && actor != null)
+        {
+            var delta = global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDelta(new global::PrimeBrick.Core.ExtJsonObject(), insertedRow);
+            if (fleCloneSealed is not null)
+            {
+                foreach (var (prop, cipher) in fleCloneSealed.byPropertyKey)
+                {
+                    delta[prop] = new AuditParamsDeltaFrame { old = null, @new = cipher };
+                }
+            }
+            RepositoryOps.ApplyWriteOnlyAuditDelta(meta, delta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.writeMode == "only" && clonedRecord.ContainsKey(c.sqlName))), c => c.propertyKey)));
+            options.audit!.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = RepositoryOps.AuditEntityId(insertedRow), entityUuid = newUuid, action = AuditAction.CLONE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, version = global::System.Numerics.BigInteger.One, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+        }
+        this.EmitEntityEvent(entity, meta, options, new EmitEntityEventEvtFrame { action = "duplicate", uuid = newUuid, version = global::System.Numerics.BigInteger.One, before = null, after = RepositoryOps.RemapReturningRow(insertedRow, ret.rowKeyToSqlName), delta = global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDelta(new global::PrimeBrick.Core.ExtJsonObject(), RepositoryOps.RemapReturningRow(insertedRow, ret.rowKeyToSqlName)) });
+        return RepositoryOps.FinalizeReturningRow(meta, ret, insertedRow);
+    }
+
     /// <summary>Converted from the reference method addMany — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<BulkResult> AddMany<TEntity>(global::System.Type entity, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, WriteOptions<dynamic> options)
         where TEntity : notnull
@@ -3342,7 +3547,12 @@ public sealed class Repository
     /// <summary>Converted from the reference method getClient — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<PoolClient> GetClient()
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.getClient — method body conversion pending");
+        if (this.PoolBound())
+        {
+            return await this.db.connect();
+        }
+        var client = this.db;
+        return new NoReleasePoolClient(client);
     }
 
 }
@@ -3576,6 +3786,20 @@ public sealed class ObliviateRowsTargetsFrame
     /// <summary>Wire field uuid.</summary>
 
     public string uuid = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class FleDecryptPortsFrame
+{
+
+    /// <summary>Wire field custody.</summary>
+
+    public FieldKeyCustodyPort custody = null!;
+
+    /// <summary>Wire field execute.</summary>
+
+    public global::System.Func<string, global::System.Collections.Generic.List<object?>, global::System.Threading.Tasks.Task<global::PrimeBrick.Dal.Pg.QueryResult>> execute = null!;
 
 }
 
