@@ -1714,7 +1714,32 @@ public sealed class Repository
     /// <summary>Converted from the reference method extractExpectedVersions — see the reference documentation in the source module.</summary>
     private ExtractExpectedVersionsFrame ExtractExpectedVersions(EntityPersistenceMeta meta, global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows, string matchProp, string op)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.extractExpectedVersions — method body conversion pending");
+        var versionCol = RepositoryOps.FindVersionColumn(meta);
+        if (versionCol is null)
+        {
+            return new ExtractExpectedVersionsFrame { guard = false, versionColSqlName = "", versions = [] };
+        }
+        global::System.Collections.Generic.List<int> versions = new global::System.Collections.Generic.List<int>(new int[rows.Count]);
+        global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> missing = [];
+        for (int i__loop = 0; i__loop < rows.Count; i__loop++)
+        {
+            var i = i__loop;
+            var rec = rows[i];
+            var v = rec[versionCol.propertyKey];
+            if (v == null || v == null)
+            {
+                missing.Add(new global::PrimeBrick.Core.ExtJsonObject { ["index"] = i, ["input"] = rec[matchProp] });
+            }
+            else
+            {
+                versions[i] = (double)v;
+            }
+        }
+        if (missing.Count > 0)
+        {
+            throw new MissingVersionError($"{(op)}: {(missing.Count)} of {(rows.Count)} rows are missing 'version' — bulk {(op)} on auditable {(meta.entityClassName)} is all-or-nothing and requires the caller-observed version per row.", new global::PrimeBrick.Core.ExtJsonObject { ["entity"] = meta.entityClassName, ["table"] = $"{(meta.tableSchema)}.{(meta.tableName)}", ["missing"] = missing.Count, ["rows"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Take(global::System.Linq.Enumerable.Skip(missing, 0), 10 - 0)), m => new global::PrimeBrick.Core.ExtJsonObject { ["index"] = ((global::PrimeBrick.Core.ExtJsonObject)m).GetOrNull("index"), [$"input_{(matchProp)}"] = ((global::PrimeBrick.Core.ExtJsonObject)m).GetOrNull("input"), ["code"] = ((global::PrimeBrick.Core.ExtJsonObject)global::PrimeBrick.Dal.Pg.DalErrorCodes).GetOrNull("ERR02") })) });
+        }
+        return new ExtractExpectedVersionsFrame { guard = true, versionColSqlName = versionCol.sqlName, versions = versions };
     }
 
     /// <summary>Converted from the reference method bulkStaleDiagnoseSql — see the reference documentation in the source module.</summary>
