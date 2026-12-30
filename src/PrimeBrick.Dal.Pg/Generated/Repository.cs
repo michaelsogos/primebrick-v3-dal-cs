@@ -952,7 +952,22 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceSpecFor — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> SequenceSpecFor(Queryable q, SequenceDecl bound, global::PrimeBrick.Core.SequenceDirective? dir, string actor)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceSpecFor — method body conversion pending");
+        var @base = (spec, ctx) => Spread.Merge(Spread.Merge(Spread.Enumerate(spec), new global::System.Collections.Generic.Dictionary<string, object?> { ["partitions"] = this.MergeSequencePartitions(spec, ctx.partitions) }), Spread.Enumerate(ctx.at is not null ? new global::PrimeBrick.Core.ExtJsonObject { ["at"] = ctx.at } : new global::PrimeBrick.Core.ExtJsonObject()));
+        if (dir == null)
+        {
+            return base(await this.LoadOrMaterializeBound(q, bound, actor, global::System.DateTimeOffset.UtcNow), new SequenceSpecForCtxFrame { partitions = new global::PrimeBrick.Core.ExtJsonObject() });
+        }
+        var s = dir.seq;
+        if (s is string)
+        {
+            return base(await this.LoadSequence(q, new UuidFrame { uuid = (string)s! }), new SequenceSpecForCtxFrame { partitions = new global::PrimeBrick.Core.ExtJsonObject() });
+        }
+        SequenceSpecForCtxFrame ctx = Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["partitions"] = global::System.Linq.Enumerable.ToDictionary(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(["sez", "sez2", "sez3"], k => (k switch { "sez" => s.sez, "sez2" => s.sez2, "sez3" => s.sez3, _ => null }) != null)), k => k, k => (k switch { "sez" => s.sez, "sez2" => s.sez2, "sez3" => s.sez3, _ => null })!) }, Spread.Enumerate(s.at != null ? new SequenceSpecForCtxFrame { at = global::PrimeBrick.Core.JsDate.ParseOrNull(s.at) } : new SequenceSpecForCtxFrame {  }));
+        if (((global::PrimeBrick.Core.ExtJsonObject)s).ContainsKey("uuid"))
+        {
+            return base(await this.LoadSequence(q, new UuidFrame { uuid = ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("uuid") }), ctx);
+        }
+        return base(await this.MaterializeExprSequence(q, bound, s, actor, ((global::PrimeBrick.Core.ExtJsonObject)ctx).GetOrNull("at") ?? global::System.DateTimeOffset.UtcNow), ctx);
     }
 
     /// <summary>Converted from the reference method allocateAndRender — see the reference documentation in the source module.</summary>
@@ -3397,6 +3412,20 @@ public sealed class ObliviateRowsTargetsFrame
     /// <summary>Wire field uuid.</summary>
 
     public string uuid = null!;
+
+}
+
+/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
+public sealed class SequenceSpecForCtxFrame
+{
+
+    /// <summary>Wire field partitions.</summary>
+
+    public global::System.Collections.Generic.Dictionary<string, string> partitions = null!;
+
+    /// <summary>Wire field at.</summary>
+
+    public global::System.DateTimeOffset? at;
 
 }
 
