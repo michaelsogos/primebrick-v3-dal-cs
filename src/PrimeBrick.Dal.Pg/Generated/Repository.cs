@@ -63,6 +63,17 @@ public sealed class SeqGroupFrame
     public global::System.Collections.Generic.List<int> idxs = null!;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ from_uuid: string; to_uuid: string; name: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class RevivedLinkFrame
+{
+    /// <summary>Wire field from_uuid.</summary>
+    public string from_uuid = null!;
+    /// <summary>Wire field to_uuid.</summary>
+    public string to_uuid = null!;
+    /// <summary>Wire field name.</summary>
+    public string name = null!;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ sqlName: string; literalSql: string }</c> — mutable fields, object-literal population.</summary>
 public sealed class EqualityLiteralFrame
 {
@@ -318,17 +329,6 @@ public sealed class SeqPartitionFrame
     public global::System.Numerics.BigInteger in_use;
     /// <summary>Wire field max_value — nullable bigint.</summary>
     public global::System.Numerics.BigInteger? max_value;
-}
-
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ from_uuid: string; to_uuid: string; name: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
-public sealed class RevivedLinkFrame
-{
-    /// <summary>Wire field from_uuid.</summary>
-    public string from_uuid = null!;
-    /// <summary>Wire field to_uuid.</summary>
-    public string to_uuid = null!;
-    /// <summary>Wire field name.</summary>
-    public string name = null!;
 }
 
 /// <summary>Generated conversion of the reference class Repository — instance semantics mirror, see source fingerprint in the file header.</summary>
@@ -699,7 +699,46 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceRevive — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<SeqReviveResultFrame> SequenceRevive(SeqReviveSpec spec)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceRevive — method body conversion pending");
+        var q = this.db;
+        var now = spec.now ?? global::System.DateTimeOffset.UtcNow;
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        global::System.Collections.Generic.List<RevivedLinkFrame> revived = [];
+        while (true)
+        {
+            var due = await q.query($"SELECT s.\"uuid\", s.\"name\", s.\"tz\", s.\"pattern\", s.\"sez\", s.\"sez2\", s.\"sez3\",\n                s.\"revive_every\", s.\"revive_grace\", s.\"revive_slot\",\n                s.\"expire_at\", s.\"binding_key\"\n           FROM {(table)} s\n          WHERE s.\"revive_every\" IS NOT NULL AND s.\"deleted_at\" IS NULL\n            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != null ? "$1" : "clock_timestamp()")}\n            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != null ? "$2" : "$1")}" : "")}\n            AND NOT EXISTS (\n              SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"\n            )\n          ORDER BY s.\"expire_at\"\n          LIMIT 1\n          FOR UPDATE OF s", spec.now != null ? spec.only_uuid is not null ? (global::System.Collections.Generic.List<object?>)[now, spec.only_uuid] : [now] : spec.only_uuid is not null ? (global::System.Collections.Generic.List<string>)[spec.only_uuid] : []);
+            var prev = due.rows[0];
+            if (prev is null)
+            {
+                break;
+            }
+            var slot = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_slot");
+            var adv = global::PrimeBrick.Core.SequenceMeta.ReviveAdvanceSpec(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"), global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("pattern")).period_kind);
+            if (adv is null)
+            {
+                throw new ValidationError($"sequenceRevive: predecessor {(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"))} revive spec \"{(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"))}\" cannot advance — stored contract broken");
+            }
+            var nextSlotValue = global::PrimeBrick.Core.SequenceMeta.DerivePeriodLabel((string)(slot switch { "sez" => prev.sez, "sez2" => prev.sez2, "sez3" => prev.sez3, _ => null })!, $"{(adv.count)} {(adv.unit)}");
+            var nextSez = new global::PrimeBrick.Core.ExtJsonObject { ["sez"] = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez"), ["sez2"] = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez2"), ["sez3"] = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez3"), [slot] = nextSlotValue };
+            var tz = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("tz") ?? "UTC";
+            var pinned = global::PrimeBrick.Core.SequenceMeta.ParseReviveSpec(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"))?.kind == "at";
+            var graceLiteral = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_grace") is not null && global::PrimeBrick.Core.SequenceMeta.ParseGraceSpec(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_grace"))?.kind == "at";
+            var succ_every = pinned ? null : ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every");
+            var succ_grace = pinned || graceLiteral is not null ? null : ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_grace");
+            var expire_at = pinned ? null : global::PrimeBrick.Core.SequenceMeta.ReviveExpireAt(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("expire_at"), ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"), tz);
+            var switch_at = succ_every is null || succ_grace is null ? expire_at : global::PrimeBrick.Core.SequenceMeta.ReviveAddInterval(expire_at, succ_grace, tz);
+            var baseName = new global::System.Text.RegularExpressions.Regex("#[^#]*$").Replace(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("name"), "", 1);
+            var label = global::System.String.Join("-", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where([nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3")], v => v != null)));
+            var name = JsStr.Slice($"{(baseName)}#{(label)}", 0, 100);
+            var ins = await q.query($"INSERT INTO {(table)}\n           (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\n            \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",\n            \"expire_at\",\"switch_at\",\"default_from\",\n            \"revived_from\",\"revived_at\",\"revived_by\",\n            \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")\n         SELECT uuidv7(), $1, \"pattern\", \"step\", \"start\", \"tz\", $2, $3, $4,\n                \"binding_key\", $13, $14, \"revive_slot\",\n                $5, $6, $7, $8, $9, $10,\n                clock_timestamp(), $11, clock_timestamp(), $11, 1\n           FROM {(table)} WHERE \"uuid\" = $12\n         RETURNING \"uuid\"", [name, nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3"), expire_at, switch_at, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("expire_at"), ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), now, spec.actor, spec.actor, ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), succ_every, succ_grace]);
+            var to_uuid = ins.rows[0]?.uuid;
+            if (global::System.String.IsNullOrEmpty(to_uuid))
+            {
+                throw new ValidationError($"sequenceRevive: predecessor {(((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"))} vanished mid-run");
+            }
+            revived.Add(new RevivedLinkFrame { from_uuid = ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), to_uuid = to_uuid, name = name });
+        }
+        var switched = await q.query($"UPDATE {(table)} SET \"deleted_at\" = $1, \"deleted_by\" = $2\n        WHERE \"switch_at\" IS NOT NULL AND \"switch_at\" <= $1\n          AND \"deleted_at\" IS NULL\n        RETURNING \"uuid\"", [now, spec.actor]);
+        return new global::PrimeBrick.Core.ExtJsonObject { ["revived"] = revived, ["switched"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(switched.rows, r => r.uuid)) };
     }
 
     /// <summary>Converted from the reference method sequenceReviveAxesUpdate — see the reference documentation in the source module.</summary>
