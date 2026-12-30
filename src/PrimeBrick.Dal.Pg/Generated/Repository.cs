@@ -63,6 +63,17 @@ public sealed class SeqGroupFrame
     public global::System.Collections.Generic.List<int> idxs = null!;
 }
 
+/// <summary>Frame carrier converted from the reference anonymous type <c>{ partition_key: string; in_use: bigint; max_value: bigint | null }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
+public sealed class SeqPartitionFrame
+{
+    /// <summary>Wire field partition_key.</summary>
+    public string partition_key = null!;
+    /// <summary>Wire field in_use.</summary>
+    public global::System.Numerics.BigInteger in_use;
+    /// <summary>Wire field max_value — nullable bigint.</summary>
+    public global::System.Numerics.BigInteger? max_value;
+}
+
 /// <summary>Frame carrier converted from the reference anonymous type <c>{ from_uuid: string; to_uuid: string; name: string }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
 public sealed class RevivedLinkFrame
 {
@@ -318,17 +329,6 @@ public sealed class BulkConflictPredicateFrame
     public string sql = null!;
     /// <summary>Frame field keys.</summary>
     public global::System.Collections.Generic.List<string> keys = null!;
-}
-
-/// <summary>Frame carrier converted from the reference anonymous type <c>{ partition_key: string; in_use: bigint; max_value: bigint | null }</c> — snake_case wire names verbatim (D-CS5), mutable fields.</summary>
-public sealed class SeqPartitionFrame
-{
-    /// <summary>Wire field partition_key.</summary>
-    public string partition_key = null!;
-    /// <summary>Wire field in_use.</summary>
-    public global::System.Numerics.BigInteger in_use;
-    /// <summary>Wire field max_value — nullable bigint.</summary>
-    public global::System.Numerics.BigInteger? max_value;
 }
 
 /// <summary>Generated conversion of the reference class Repository — instance semantics mirror, see source fingerprint in the file header.</summary>
@@ -750,7 +750,122 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceAnalyze — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task<SeqAnalysisFrame> SequenceAnalyze(SeqAnalyzeSpec spec)
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.sequenceAnalyze — method body conversion pending");
+        var q = this.db;
+        var s = await this.LoadSequence(q, spec.seq);
+        var pattern = s.pattern;
+        var IDENT = new global::System.Text.RegularExpressions.Regex("^[a-z_][a-z0-9_]*$");
+        var table = spec.table;
+        var column = spec.column;
+        if (table == null && column == null)
+        {
+            var series = new global::System.Collections.Generic.List<string>((s.binding_key ?? s.name).Split('@'))[0];
+            var parts = new global::System.Collections.Generic.List<string>(series.Split('.'));
+            if (parts.Count == 2)
+            {
+                table = parts[0];
+                column = parts[1];
+            }
+        }
+        if (table == null || column == null)
+        {
+            throw new ValidationError("sequenceAnalyze: table and column are required (the sequence name carries no derivable <table>.<field> binding)");
+        }
+        if (!IDENT.IsMatch(table) || !IDENT.IsMatch(column))
+        {
+            throw new ValidationError("sequenceAnalyze: table/column must be snake_case identifiers");
+        }
+        var domain = global::PrimeBrick.Dal.Pg.SchemaDomainOps.GetSchemaDomain();
+        var probeSchemas = domain is not null ? (global::System.Collections.Generic.List<string>)[.. domain.allowed] : ["public"];
+        var colMeta = await q.query("SELECT table_schema, data_type FROM information_schema.columns\n        WHERE table_schema = ANY($1) AND table_name = $2 AND column_name = $3", [probeSchemas, table, column]);
+        if (colMeta.rows.Count == 0)
+        {
+            throw new ValidationError($"sequenceAnalyze: {{{(global::System.String.Join(",", probeSchemas))}}}.{(table)}.{(column)} does not exist");
+        }
+        if (colMeta.rows.Count > 1)
+        {
+            throw new ValidationError($"sequenceAnalyze: {(table)}.{(column)} is ambiguous — exists in schemas [{(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(colMeta.rows, r => ((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("table_schema")))))}]");
+        }
+        var schema = ((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]!).GetOrNull("table_schema");
+        if (((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]!).GetOrNull("data_type") != "character varying" && ((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]!).GetOrNull("data_type") != "text")
+        {
+            throw new ValidationError($"sequenceAnalyze: {(schema)}.{(table)}.{(column)} is {(((global::PrimeBrick.Core.ExtJsonObject)colMeta.rows[0]).GetOrNull("data_type"))}, expected text/varchar");
+        }
+        var hasDeletedAt = ((global::PrimeBrick.Core.ExtJsonObject)(await q.query("SELECT count(*)::int AS n FROM information_schema.columns\n        WHERE table_schema = $1 AND table_name = $2 AND column_name = 'deleted_at'", [schema, table])).rows[0]!).GetOrNull("n") > 0;
+        global::System.Func<string, string> esc = t => new global::System.Text.RegularExpressions.Regex("[.*+?^${}()|[\\]\\\\]").Replace(t, "\\$&");
+        global::System.Collections.Generic.Dictionary<string, string> DATE_W = new global::System.Collections.Generic.Dictionary<string, string> { ["yyyy"] = "4", ["yy"] = "2", ["MM"] = "2", ["dd"] = "2", ["q"] = "1" };
+        var seqIdx = 0;
+        var sezIdx = new global::System.Collections.Generic.Dictionary<string, int>();
+        var groups = 0;
+        var rx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(pattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { seqIdx = ++groups; return $"([0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}})"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!)!)}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } var v = ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot") switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null }; if (v != null && v != null && v != "") { return esc(v); } sezIdx[((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")] = ++groups; return "([A-Za-z0-9][A-Za-z0-9_.\\-/]*)";}))) + "$";
+        var qualified = $"\"{(schema)}\".\"{(table)}\"";
+        var alive = hasDeletedAt ? " AND t.\"deleted_at\" IS NULL" : "";
+        var slots = [.. pattern.sez_slots];
+        var scan = await q.query($"SELECT m FROM (\n         SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n           FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n       ) x", [rx]);
+        var groups2 = new global::System.Collections.Generic.Dictionary<string, SeqPartitionFrame>();
+        var in_use = global::System.Numerics.BigInteger.Zero;
+        global::System.Numerics.BigInteger? max_value = null;
+        foreach (var r in scan.rows)
+        {
+            var m = (global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("m");
+            var n = global::System.Numerics.BigInteger.Parse(m[seqIdx - 1], global::System.Globalization.CultureInfo.InvariantCulture);
+            in_use += global::System.Numerics.BigInteger.One;
+            if (max_value == null || n > max_value)
+            {
+                max_value = n;
+            }
+            var key = global::System.String.Join("\u001f", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(slots, (slot, i) => m[(sezIdx.MapGetOrNull(slot) ?? 0) - 1] ?? "")));
+            var g = groups2.MapGetOrNull(key) ?? new SeqPartitionFrame { partition_key = key, in_use = global::System.Numerics.BigInteger.Zero, max_value = null };
+            g.in_use += global::System.Numerics.BigInteger.One;
+            if (g.max_value == null || n > g.max_value)
+            {
+                g.max_value = n;
+            }
+            groups2[key] = g;
+        }
+        var fullyPartitioned = global::System.Linq.Enumerable.All(pattern.sez_slots, slot => (slot switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null }) != null && (slot switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null }) != null && (slot switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null }) != "");
+        string? next_proposed = null;
+        var next_in_use = false;
+        global::System.Numerics.BigInteger? conflicts_above = null;
+        if (pattern.sez_slots.Count == 0 || fullyPartitioned)
+        {
+            var parts = global::PrimeBrick.Core.SequenceMeta.ValidateSequencePartitions(pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject()), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject())), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject())));
+            var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(pattern, parts);
+            var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
+            var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(pattern.period_kind, at, s.tz ?? null);
+            var counterTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
+            var crow = await q.query($"SELECT counter FROM {(counterTable)}\n          WHERE sequence_uuid = $1 AND period_key = $2 AND partition_key = $3", [s.uuid, period_key, partition_key]);
+            var current = crow.rows[0] is not null ? new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)crow.rows[0]).GetOrNull("counter")) : s.start;
+            next_proposed = global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = s.tz ?? null, ["partitions"] = parts });
+            var nextHitTask = q.query($"SELECT 1 AS n FROM {(qualified)} t WHERE t.\"{(column)}\" = $1{(alive)} LIMIT 1", [next_proposed]);
+            var conflictsTask = q.query($"SELECT count(*)::bigint AS n FROM (\n             SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n               FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n           ) x WHERE (m)[{(seqIdx)}]::bigint >= $2", [rx, current]);
+            await global::System.Threading.Tasks.Task.WhenAll(nextHitTask, conflictsTask);
+            var nextHit = await nextHitTask;
+            var conflicts = await conflictsTask;
+            next_in_use = nextHit.rows.Count > 0;
+            conflicts_above = new global::System.Numerics.BigInteger((double)((global::PrimeBrick.Core.ExtJsonObject)conflicts.rows[0]!).GetOrNull("n"));
+        }
+        var seqTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var others = await q.query($"SELECT name, pattern FROM {(seqTable)} WHERE uuid <> $1 AND deleted_at IS NULL", [s.uuid]);
+        global::System.Collections.Generic.List<string> ambiguous = [];
+        foreach (var o in others.rows)
+        {
+            global::PrimeBrick.Core.SequencePattern opattern;
+            try
+            {
+                opattern = global::PrimeBrick.Core.SequenceMeta.ParseSequencePattern(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("pattern"));
+            }
+            catch
+            {
+                continue;
+            }
+            var orx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(opattern.segments, seg => { if (seg.kind == "literal") { return esc(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text")); } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { return $"[0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return ((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token")!)!)}}}"; } if (((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } return "[A-Za-z0-9][A-Za-z0-9_.\\-/]*";}))) + "$";
+            var hit = await q.query($"SELECT 1 FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)} LIMIT 1", [orx]);
+            if (((global::System.Collections.Generic.List<object?>)hit.rows).Count > 0)
+            {
+                ambiguous.Add(((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("name"));
+            }
+        }
+        return new SeqAnalysisFrame { table = table, column = column, in_use = in_use, max_value = max_value, suggested_start = (max_value ?? s.start - s.step) + s.step, next_proposed = next_proposed, next_in_use = next_in_use, conflicts_above = conflicts_above, partitions = [.. groups2.Values], ambiguous = ambiguous };
     }
 
     /// <summary>Converted from the reference method seqBoundColumns — see the reference documentation in the source module.</summary>
