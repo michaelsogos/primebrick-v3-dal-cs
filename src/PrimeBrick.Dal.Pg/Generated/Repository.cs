@@ -613,7 +613,23 @@ public sealed class Repository
     public async global::System.Threading.Tasks.Task<PaginatedEntity<TResult>> FindByPage<TEntity, TResult>(global::System.Type entity, int page, int recordsPerPage, global::System.Collections.Generic.List<FieldProjector>? fields = null, FindOptions? options = null)
         where TEntity : notnull
     {
-        throw new global::System.NotImplementedException("unresolved conversion: Repository.findByPage — method body conversion pending");
+        var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
+        if (page <= 0)
+        {
+            throw new ValidationError("Cannot query with page number lower than 1");
+        }
+        if (recordsPerPage <= 0)
+        {
+            throw new ValidationError("Cannot query with records per page lower than 1");
+        }
+        var limit = recordsPerPage;
+        var offset = recordsPerPage * (page - 1);
+        var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = limit, offset = offset, includeTotalRecordsWindow = true });
+        var r = await this.db.query(q.text, q.values);
+        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        var total_records = rows[0]?._total_records ?? global::System.Numerics.BigInteger.Zero;
+        var entities = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, x => { var _total_records = x.GetOrNull("_total_records"); var rest = new global::PrimeBrick.Core.ExtJsonObject(); foreach (var restStripKv1 in x) { if (restStripKv1.Key != "_total_records") { rest[restStripKv1.Key] = restStripKv1.Value; } } return rest;}));
+        return new global::PrimeBrick.Core.ExtJsonObject { ["entities"] = entities, ["total_records"] = total_records };
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
