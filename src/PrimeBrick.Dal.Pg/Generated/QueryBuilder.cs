@@ -234,7 +234,7 @@ public static partial class QueryBuilder
         var fleJoin = input.tableName is null && fleProjected && fleCols.Count > 0 ? $"LEFT JOIN {(QueryBuilder.QuoteIdent(fleMeta.tableSchema))}.{(QueryBuilder.QuoteIdent(fleMeta.tableName + "_pii"))} {(QueryBuilder.FleAlias)} ON {(QueryBuilder.FleAlias)}.{(QueryBuilder.QuoteIdent("entity_uuid"))} = {(baseTable)}.{(QueryBuilder.QuoteIdent("uuid"))}" : null;
         if (input.vectorOrder?.scoreAlias is not null)
         {
-            var vf = QueryBuilder.QQualifiedField(input.vectorOrder.field.entity!, input.vectorOrder.field.key!, input.tableName);
+            var vf = QueryBuilder.QQualifiedField(input.vectorOrder.field.entity!, (string)input.vectorOrder.field.key!, input.tableName);
             var score = input.vectorOrder.op == "<=>" ? $"1 - ({(vf)} <=> {(vecParam)}::vector)" : $"({(vf)} {(input.vectorOrder.op)} {(vecParam)}::vector)";
             projection.Add($"{(score)} AS {(QueryBuilder.QuoteIdent(input.vectorOrder.scoreAlias))}");
         }
@@ -246,7 +246,7 @@ public static partial class QueryBuilder
         var where = QueryBuilder.RenderWhere(w, input.entity, input.deletedRecords, input.filters, input.tableName);
         var groupBy = QueryBuilder.RenderGroupBy(input, w);
         var having = QueryBuilder.RenderHaving(w, input);
-        var orderBy = input.vectorOrder is not null ? $"{(QueryBuilder.QQualifiedField(input.vectorOrder.field.entity!, input.vectorOrder.field.key!, input.tableName))} {(input.vectorOrder.op)} {(vecParam)}::vector" : QueryBuilder.RenderOrderBy(input.entity, input.sorting, input.tableName, w);
+        var orderBy = input.vectorOrder is not null ? $"{(QueryBuilder.QQualifiedField(input.vectorOrder.field.entity!, (string)input.vectorOrder.field.key!, input.tableName))} {(input.vectorOrder.op)} {(vecParam)}::vector" : QueryBuilder.RenderOrderBy(input.entity, input.sorting, input.tableName, w);
         global::System.Collections.Generic.List<string> parts = [];
         parts.Add($"SELECT {(global::System.String.Join(", ", projection))} FROM {(baseTable)}");
         if (renderedJoins.Count != 0)
@@ -305,7 +305,7 @@ public static partial class QueryBuilder
         }
         var pk = pkCol.sqlName;
         var baseTable = QueryBuilder.QTable(input.entity, input.tableName);
-        var vf = QueryBuilder.QQualifiedField(input.field.entity!, input.field.key!, input.tableName);
+        var vf = QueryBuilder.QQualifiedField(input.field.entity!, (string)input.field.key!, input.tableName);
         var op = input.op;
         var over = global::System.Math.Max(1, input.oversample ?? 1);
         var vecParam = w.Add(input.vectorLiteral);
@@ -321,7 +321,7 @@ public static partial class QueryBuilder
         {
             var cfg = w.Add(lex.config ?? "simple");
             var lq = w.Add(lex.query);
-            var lexCol = QueryBuilder.QQualifiedField(lex.field.entity!, lex.field.key!, input.tableName);
+            var lexCol = QueryBuilder.QQualifiedField(lex.field.entity!, (string)lex.field.key!, input.tableName);
             ctes.Add($"lex AS (SELECT {(baseTable)}.{(QueryBuilder.QuoteIdent(pk))}, ts_rank_cd(to_tsvector({(cfg)}, {(lexCol)}), websearch_to_tsquery({(cfg)}, {(lq)})) AS lexical_score FROM {(baseTable)} {(!global::System.String.IsNullOrEmpty(whereSql) ? $"{(whereSql)} AND" : "WHERE")} to_tsvector({(cfg)}, {(lexCol)}) @@ websearch_to_tsquery({(cfg)}, {(lq)}) ORDER BY lexical_score DESC LIMIT {(topKParam)}::int * {(overParam)}::int)");
             ctes.Add($"candidates AS (SELECT {(QueryBuilder.QuoteIdent(pk))} FROM vec UNION SELECT {(QueryBuilder.QuoteIdent(pk))} FROM lex)");
         }
@@ -338,9 +338,9 @@ public static partial class QueryBuilder
                 else
                 {
                     var t = QueryBuilder.QTable(f.field!.entity!, f.field!.entity! == input.entity ? input.tableName : null);
-                    var alias = f.alias! ?? global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, f.field!.key!);
+                    var alias = f.alias! ?? global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, (string)f.field!.key!);
                     QueryBuilder.AssertValidIdentPart(alias, "projectionAlias");
-                    projection.Add($"{(t)}.{(QueryBuilder.QCol(f.field!.entity!, f.field!.key!))} AS {(QueryBuilder.QuoteIdent(alias))}");
+                    projection.Add($"{(t)}.{(QueryBuilder.QCol(f.field!.entity!, (string)f.field!.key!))} AS {(QueryBuilder.QuoteIdent(alias))}");
                 }
             }
         }
@@ -370,7 +370,7 @@ public static partial class QueryBuilder
         if (kw is not null && kw.terms.Count > 0)
         {
             var termsParam = w.Add(kw.terms);
-            var ilikes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(kw.fields, f => { var t = QueryBuilder.QTable(f.entity!, f.entity! == input.entity ? input.tableName : null); return $"{(t)}.{(QueryBuilder.QCol(f.entity!, f.key!))} ILIKE '%' || kw || '%'";}));
+            var ilikes = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(kw.fields, f => { var t = QueryBuilder.QTable(f.entity!, f.entity! == input.entity ? input.tableName : null); return $"{(t)}.{(QueryBuilder.QCol(f.entity!, (string)f.key!))} ILIKE '%' || kw || '%'";}));
             projection.Add("k.keyword_hits");
             if (kw.boost is not null && kw.boost != 0)
             {
@@ -512,7 +512,7 @@ public static partial class QueryBuilder
         global::System.Collections.Generic.List<string> projections = [];
         if (fields is not null && fields.Count > 0)
         {
-            projections.AddRange(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fields, f => { if (f.kind == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = f.expr!, @params = f.@params! }))} AS {(QueryBuilder.QuoteIdent(f.alias!))}"; } var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, f.field!.key!); var colMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(f.field!.entity!).columns.MapGetOrNull(sqlN)!; var alias = f.alias! ?? sqlN; QueryBuilder.AssertValidIdentPart(alias, "projectionAlias"); if (tableNameOverride is null && f.field!.entity! == entity && colMeta?.fieldSecured is not null) { return $"{(QueryBuilder.FleAlias)}.{(QueryBuilder.QuoteIdent(sqlN))} AS {(QueryBuilder.QuoteIdent(alias))}"; } var useOverride = tableNameOverride is not null && f.field!.entity! == entity ? tableNameOverride : null; var t = QueryBuilder.QTable(f.field!.entity!, useOverride); var c = QueryBuilder.QCol(f.field!.entity!, f.field!.key!); return $"{(t)}.{(c)} AS {(QueryBuilder.QuoteIdent(alias))}";})));
+            projections.AddRange(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(fields, f => { if (f.kind == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = f.expr!, @params = f.@params! }))} AS {(QueryBuilder.QuoteIdent(f.alias!))}"; } var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(f.field!.entity!, (string)f.field!.key!); var colMeta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(f.field!.entity!).columns.MapGetOrNull(sqlN)!; var alias = f.alias! ?? sqlN; QueryBuilder.AssertValidIdentPart(alias, "projectionAlias"); if (tableNameOverride is null && f.field!.entity! == entity && colMeta?.fieldSecured is not null) { return $"{(QueryBuilder.FleAlias)}.{(QueryBuilder.QuoteIdent(sqlN))} AS {(QueryBuilder.QuoteIdent(alias))}"; } var useOverride = tableNameOverride is not null && f.field!.entity! == entity ? tableNameOverride : null; var t = QueryBuilder.QTable(f.field!.entity!, useOverride); var c = QueryBuilder.QCol(f.field!.entity!, (string)f.field!.key!); return $"{(t)}.{(c)} AS {(QueryBuilder.QuoteIdent(alias))}";})));
         }
         else
         {
@@ -536,7 +536,7 @@ public static partial class QueryBuilder
             {
                 if (j.display is not null)
                 {
-                    var rightCol = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity!, j.right.key!);
+                    var rightCol = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity!, (string)j.right.key!);
                     var rightRef = $"{(QueryBuilder.QTable(j.right.entity!, j.right.entity! == entity ? tableNameOverride : null))}.{(QueryBuilder.QuoteIdent(rightCol))}";
                     var selfRef = QueryBuilder.QTable(entity, tableNameOverride);
                     projections.Add($"COALESCE({(j.display.sql.Replace("{self}", selfRef))}, {(rightRef)}::text) AS {(QueryBuilder.QuoteIdent(j.display.@as))}");
@@ -568,7 +568,7 @@ public static partial class QueryBuilder
             var rightOverride = tableNameOverride is not null && j.right.entity! == baseEntity ? tableNameOverride : null;
             var joinTable = QueryBuilder.QTable(j.left.entity!, leftOverride);
             var aliasClause = j.alias is not null ? $" AS {(QueryBuilder.QuoteIdent(j.alias))}" : "";
-            var rightColName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity!, j.right.key!);
+            var rightColName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.right.entity!, (string)j.right.key!);
             QueryBuilder.AssertValidIdentPart(rightColName, "columnName");
             var rightTableRef = j.right.entity! == baseEntity ? QueryBuilder.QTable(j.right.entity!, rightOverride) : j.alias is not null ? QueryBuilder.QuoteIdent(j.alias) : QueryBuilder.QTable(j.right.entity!, rightOverride);
             var rightExpr = j.options?.rightExpr != null ? j.options.rightExpr.Replace("{self}", rightTableRef) : $"{(rightTableRef)}.{(QueryBuilder.QuoteIdent(rightColName))}";
@@ -588,7 +588,7 @@ public static partial class QueryBuilder
                 }
             }
             var leftTableRef = j.alias is not null ? QueryBuilder.QuoteIdent(j.alias) : QueryBuilder.QTable(j.left.entity!, leftOverride);
-            var leftExpr = $"{(leftTableRef)}.{(QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.left.entity!, j.left.key!)))}";
+            var leftExpr = $"{(leftTableRef)}.{(QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(j.left.entity!, (string)j.left.key!)))}";
             var leftExprWithCast = leftExpr;
             if (j.options?.castLeftTo is not null)
             {
@@ -635,7 +635,7 @@ public static partial class QueryBuilder
             case "field_value":
                 {
                     var useOverride = tableNameOverride is not null && ((FieldRef<object?, string>)f.left!).entity! == baseEntity ? tableNameOverride : null;
-                    var baseLeft = QueryBuilder.QQualifiedField(((FieldRef<object?, string>)f.left!).entity!, ((FieldRef<object?, string>)f.left!).key!, useOverride);
+                    var baseLeft = QueryBuilder.QQualifiedField(((FieldRef<object?, string>)f.left!).entity!, (string)((FieldRef<object?, string>)f.left!).key!, useOverride);
                     var left = (f.op! == "ILIKE" || f.op! == "LIKE") && QueryBuilder.LikeNeedsTextCast((FieldRef<object?, string>)f.left!) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
                     if (f.op! == "IN" || f.op! == "NOT IN")
                     {
@@ -686,8 +686,8 @@ public static partial class QueryBuilder
                 {
                     var leftOverride = tableNameOverride is not null && ((FieldRef<object?, string>)f.left!).entity! == baseEntity ? tableNameOverride : null;
                     var rightOverride = tableNameOverride is not null && ((FieldRef<object?, string>)f.right!).entity! == baseEntity ? tableNameOverride : null;
-                    var left = QueryBuilder.QQualifiedField(((FieldRef<object?, string>)f.left!).entity!, ((FieldRef<object?, string>)f.left!).key!, leftOverride);
-                    var right = QueryBuilder.QQualifiedField(((FieldRef<object?, string>)f.right!).entity!, ((FieldRef<object?, string>)f.right!).key!, rightOverride);
+                    var left = QueryBuilder.QQualifiedField(((FieldRef<object?, string>)f.left!).entity!, (string)((FieldRef<object?, string>)f.left!).key!, leftOverride);
+                    var right = QueryBuilder.QQualifiedField(((FieldRef<object?, string>)f.right!).entity!, (string)((FieldRef<object?, string>)f.right!).key!, rightOverride);
                     return $"{(left)} {(f.op!)} {(right)}";
                 }
             case "raw":
@@ -754,7 +754,7 @@ public static partial class QueryBuilder
         {
             return null;
         }
-        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (s.kind == "alias") { QueryBuilder.AssertValidIdentPart(s.alias!, "sortAlias"); return $"{(QueryBuilder.QuoteIdent(s.alias!))} {(s.dir)}"; } if (s.kind! == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = s.sql!, @params = s.@params! }))} {(s.dir)}"; } var useOverride = tableNameOverride is not null && s.field!.entity! == entity ? tableNameOverride : null; return $"{(QueryBuilder.QQualifiedField(s.field!.entity!, s.field!.key!, useOverride))} {(s.dir)}";}));
+        var parts = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(sorting, s => { if (s.kind == "alias") { QueryBuilder.AssertValidIdentPart(s.alias!, "sortAlias"); return $"{(QueryBuilder.QuoteIdent(s.alias!))} {(s.dir)}"; } if (s.kind! == "expr") { return $"{(QueryBuilder.RenderExprOperand(w, new ExprOperand { sql = s.sql!, @params = s.@params! }))} {(s.dir)}"; } var useOverride = tableNameOverride is not null && s.field!.entity! == entity ? tableNameOverride : null; return $"{(QueryBuilder.QQualifiedField(s.field!.entity!, (string)s.field!.key!, useOverride))} {(s.dir)}";}));
         return global::System.String.Join(", ", parts);
     }
 
@@ -774,7 +774,7 @@ public static partial class QueryBuilder
             }
             var f = g;
             var @override = f.entity! == input.entity ? input.tableName : null;
-            cols.Add(QueryBuilder.QQualifiedField(f.entity!, f.key!, @override));
+            cols.Add(QueryBuilder.QQualifiedField(f.entity!, (string)f.key!, @override));
         }
         if (input.fields is not null && input.fields.Count > 0)
         {
@@ -785,7 +785,7 @@ public static partial class QueryBuilder
                     continue;
                 }
                 var @override = f.field!.entity! == input.entity ? input.tableName : null;
-                cols.Add(QueryBuilder.QQualifiedField(f.field!.entity!, f.field!.key!, @override));
+                cols.Add(QueryBuilder.QQualifiedField(f.field!.entity!, (string)f.field!.key!, @override));
             }
         }
         else

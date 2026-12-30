@@ -276,7 +276,7 @@ public static partial class SchemaRenameHeuristics
         var m = new global::System.Collections.Generic.Dictionary<int, global::System.Collections.Generic.List<string>>();
         foreach (var name in onlyNames)
         {
-            var o = SchemaRenameHeuristics.Ordinal(columns.MapGetOrNull(name)!);
+            var o = SchemaRenameHeuristics.Ordinal((SchemaColumnMeta)columns.MapGetOrNull(name)!);
             if (o == null)
             {
                 continue;
@@ -331,7 +331,7 @@ public static partial class SchemaRenameHeuristics
             {
                 continue;
             }
-            if (SchemaRenameHeuristics.Ordinal(databaseColumns.MapGetOrNull(d)!) == null)
+            if (SchemaRenameHeuristics.Ordinal((SchemaColumnMeta)databaseColumns.MapGetOrNull(d)!) == null)
             {
                 @out.Add(d);
             }
@@ -341,7 +341,7 @@ public static partial class SchemaRenameHeuristics
 
     internal static void SortCandidatesInTier(global::System.Collections.Generic.List<Candidate> list, global::System.Collections.Generic.Dictionary<string, SchemaColumnMeta> entityColumns, global::System.Collections.Generic.Dictionary<string, SchemaColumnMeta> databaseColumns)
     {
-        list.Sort((a, b) => { var aPk = SchemaRenameHeuristics.BothPrimaryKey(entityColumns.MapGetOrNull(a.e)!, databaseColumns.MapGetOrNull(a.d)!) ? 0 : 1; var bPk = SchemaRenameHeuristics.BothPrimaryKey(entityColumns.MapGetOrNull(b.e)!, databaseColumns.MapGetOrNull(b.d)!) ? 0 : 1; if (aPk != bPk) { return aPk - bPk; } var ce = global::System.String.CompareOrdinal(a.e, b.e); if (ce != 0) { return ce; } return global::System.String.CompareOrdinal(a.d, b.d);});
+        list.Sort((a, b) => { var aPk = SchemaRenameHeuristics.BothPrimaryKey((SchemaColumnMeta)entityColumns.MapGetOrNull(a.e)!, (SchemaColumnMeta)databaseColumns.MapGetOrNull(a.d)!) ? 0 : 1; var bPk = SchemaRenameHeuristics.BothPrimaryKey((SchemaColumnMeta)entityColumns.MapGetOrNull(b.e)!, (SchemaColumnMeta)databaseColumns.MapGetOrNull(b.d)!) ? 0 : 1; if (aPk != bPk) { return aPk - bPk; } var ce = global::System.String.CompareOrdinal(a.e, b.e); if (ce != 0) { return ce; } return global::System.String.CompareOrdinal(a.d, b.d);});
     }
 
     internal static RenameAmbiguity? FindAmbiguityInTier(int tier, global::System.Collections.Generic.List<Candidate> candidates)

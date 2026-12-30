@@ -1311,7 +1311,7 @@ public static partial class EntityDecorators
         {
             for (int i = chain.Count - 1; i >= 0; i--)
             {
-                var v = pick(chain[i]);
+                var v = pick((ClassEntityMeta)chain[i]!);
                 if (v is not null)
                 {
                     return v;
