@@ -3869,6 +3869,13 @@ public sealed class ExtractExpectedVersionsFrame
 public static partial class RepositoryOps
 {
     internal static readonly object RepoInternal = new object();
+    private sealed class NoopLoggerImpl : LoggerPort
+    {
+        public void error(string message, params object?[] args) { }
+        public void warn(string message, params object?[] args) { }
+        public void info(string message, params object?[] args) { }
+    }
+    internal static readonly LoggerPort NoopLogger = new NoopLoggerImpl();
 
     /// <summary>
     /// Wire-sanitize a record for the entity-event payload/delta — BigInt
@@ -4056,7 +4063,7 @@ public static partial class RepositoryOps
         return v is global::System.DateTimeOffset ? (global::System.DateTimeOffset)v! : null;
     }
 
-    internal static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string? alias)
+    internal static string IdentityWhere(global::System.Collections.Generic.List<MatchCondition> conditions, int paramStart, string? alias = null)
     {
         var p = alias is not null ? $"{(alias)}." : "";
         return global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(conditions, (c, i) => $"{(p)}{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))} = ${(paramStart + i)}")));

@@ -421,7 +421,7 @@ public static partial class QueryBuilder
         state.Run();
     }
 
-    internal static string QTable(global::System.Type entity, string? tableNameOverride)
+    internal static string QTable(global::System.Type entity, string? tableNameOverride = null)
     {
         if (tableNameOverride is not null)
         {
@@ -438,7 +438,7 @@ public static partial class QueryBuilder
         return QueryBuilder.QuoteIdent(sql);
     }
 
-    internal static string QQualifiedField(global::System.Type entity, string propertyKey, string? tableNameOverride)
+    internal static string QQualifiedField(global::System.Type entity, string propertyKey, string? tableNameOverride = null)
     {
         var calc = global::PrimeBrick.Dal.Pg.EntityDecorators.GetCalculatedColumn(entity, propertyKey);
         if (calc is not null)
@@ -555,7 +555,7 @@ public static partial class QueryBuilder
         return projections;
     }
 
-    internal static global::System.Collections.Generic.List<string> RenderJoins(global::System.Collections.Generic.List<JoinExpr>? joins, global::System.Type? baseEntity, string? tableNameOverride)
+    internal static global::System.Collections.Generic.List<string> RenderJoins(global::System.Collections.Generic.List<JoinExpr>? joins, global::System.Type? baseEntity = null, string? tableNameOverride = null)
     {
         if (joins is null || joins.Count == 0)
         {
@@ -628,7 +628,7 @@ public static partial class QueryBuilder
         return !new global::System.Text.RegularExpressions.Regex("^(text|varchar|character varying|character|char|bpchar|citext|name)$", global::System.Text.RegularExpressions.RegexOptions.IgnoreCase).IsMatch(col.inferredPgType);
     }
 
-    internal static string RenderFilterExpr(ParamWriter w, FilterExpr f, global::System.Type? baseEntity, string? tableNameOverride)
+    internal static string RenderFilterExpr(ParamWriter w, FilterExpr f, global::System.Type? baseEntity = null, string? tableNameOverride = null)
     {
         switch (f.kind)
         {
@@ -707,7 +707,7 @@ public static partial class QueryBuilder
         throw new global::System.InvalidOperationException("unreachable — the switch coverage is compile-time exhaustive in the reference (TS2366); control can never fall out");
     }
 
-    internal static global::System.Collections.Generic.List<string> RenderWhere(ParamWriter w, global::System.Type entity, string? deletedRecords, global::System.Collections.Generic.List<FilterExpr>? filters, string? tableNameOverride)
+    internal static global::System.Collections.Generic.List<string> RenderWhere(ParamWriter w, global::System.Type entity, string? deletedRecords, global::System.Collections.Generic.List<FilterExpr>? filters = null, string? tableNameOverride = null)
     {
         global::System.Collections.Generic.List<string> where = [];
         if (QueryBuilder.HasDeletedAtColumn(entity))
