@@ -268,7 +268,7 @@ public sealed class RamQueryIndex
         }
         if (upper == "IN" || upper == "NOT IN")
         {
-            var list = value is global::System.Collections.Generic.List<object?> ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)value!, String)) : [global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!];
+            var list = value is global::System.Collections.Generic.List<object?> ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)value!, x => global::System.Convert.ToString(x, global::System.Globalization.CultureInfo.InvariantCulture))) : [global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!];
             var inset = new OrderedSet<string>(list);
             foreach (var entry in state.entries)
             {

@@ -376,7 +376,7 @@ public sealed class RetentionAttribute : Attribute
 /// Property-level index membership — mirror of the property form `@Index()`
 /// and `@Index(opts)`. Columns sharing the same `name` form a composite index.
 /// </summary>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Class, AllowMultiple = true, Inherited = true)]
 public sealed class IndexAttribute : Attribute
 {
     private string? _name;
@@ -407,6 +407,12 @@ public sealed class IndexAttribute : Attribute
 
     /// <summary>Mirror of `IndexOptions.nulls`.</summary>
     public string? Nulls { get => _nulls; set => _nulls = value; }
+
+    /// <summary>Class-level spec columns — mirror of the `columns` array membership
+    /// (wave-2m SequenceEntity census). Per-column sort/nulls detail is declaration-
+    /// documented pending the class-index registration family (failure-driven coverage,
+    /// batch-12 ledger): the membership IS the exact data the family consumes.</summary>
+    public string[]? Columns { get; set; }
 
     internal string? NameOpt => _name;
     internal int? OrderOpt => _order;

@@ -689,7 +689,7 @@ public sealed class Repository
         {
             throw new ValidationError("sequenceAllocate: step must be non-zero");
         }
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceCounterEntity));
         var r = await q.query($"INSERT INTO {(table)}\n         (uuid, sequence_uuid, period_key, partition_key, counter,\n          last_alloc_at, last_alloc_by, last_alloc_count,\n          created_at, created_by, updated_at, updated_by, version)\n       VALUES (uuidv7(), $1, $2, $3, $4::bigint + $5::bigint * $6::bigint,\n               now(), $7, $5::bigint, now(), $8, now(), $8, 1)\n       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE\n         SET counter = {(table)}.counter + $5::bigint * $6::bigint,\n             last_alloc_at = now(),\n             last_alloc_by = $7,\n             last_alloc_count = $5::bigint,\n             updated_at = now(),\n             updated_by = $8,\n             version = {(table)}.version + 1\n       RETURNING counter - $5::bigint * $6::bigint AS first,\n                 counter - $6::bigint AS last", [spec.sequence_uuid, spec.period_key, spec.partition_key, spec.start, spec.count, spec.step, spec.actor, spec.actor]);
         var row = r.rows[0];
         if (row is null)
@@ -711,7 +711,7 @@ public sealed class Repository
         var parts = global::PrimeBrick.Core.SequenceMeta.ValidateSequencePartitions(s.pattern, Spread.Merge(Spread.Merge(Spread.Enumerate(spec.sez != null ? new SequenceRowSpec { sez = spec.sez } : new global::PrimeBrick.Core.ExtJsonObject()), Spread.Enumerate(spec.sez2 != null ? new SequenceRowSpec { sez2 = spec.sez2 } : new global::PrimeBrick.Core.ExtJsonObject())), Spread.Enumerate(spec.sez3 != null ? new SequenceRowSpec { sez3 = spec.sez3 } : new global::PrimeBrick.Core.ExtJsonObject())));
         var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(s.pattern, parts);
         var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(s.pattern.period_kind, spec.at ?? global::System.DateTimeOffset.UtcNow, s.tz ?? null);
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceCounterEntity));
         var r = await q.query($"INSERT INTO {(table)}\n         (uuid, sequence_uuid, period_key, partition_key, counter,\n          last_alloc_at, last_alloc_by, last_alloc_count,\n          created_at, created_by, updated_at, updated_by, version)\n       VALUES (uuidv7(), $1, $2, $3, $4::bigint, NULL, NULL, NULL,\n               now(), $5, now(), $5, 1)\n       ON CONFLICT (sequence_uuid, period_key, partition_key) DO UPDATE\n         SET counter = $4::bigint,\n             updated_at = now(),\n             updated_by = $6,\n             version = {(table)}.version + 1\n       RETURNING uuid, counter", [s.uuid, period_key, partition_key, spec.next, spec.actor, spec.actor]);
         var row = r.rows[0];
         if (row is null)
@@ -726,7 +726,7 @@ public sealed class Repository
     {
         var q = this.db;
         var now = spec.now ?? global::System.DateTimeOffset.UtcNow;
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceEntity));
         global::System.Collections.Generic.List<RevivedLinkFrame> revived = [];
         while (true)
         {
@@ -769,7 +769,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method sequenceReviveAxesUpdate — see the reference documentation in the source module.</summary>
     public async global::System.Threading.Tasks.Task SequenceReviveAxesUpdate(SeqAxesUpdateSpec spec)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceEntity));
         var db = this.db;
         var everyEdit = spec.every != null;
         var graceEdit = spec.grace != null;
@@ -881,7 +881,7 @@ public sealed class Repository
             var partition_key = global::PrimeBrick.Core.SequenceMeta.SequencePartitionKey(pattern, parts);
             var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
             var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(pattern.period_kind, at, s.tz ?? null);
-            var counterTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
+            var counterTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceCounterEntity));
             var crow = await q.query($"SELECT counter FROM {(counterTable)}\n          WHERE sequence_uuid = $1 AND period_key = $2 AND partition_key = $3", [s.uuid, period_key, partition_key]);
             var current = crow.rows[0] is not null ? new global::System.Numerics.BigInteger((double)(global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)crow.rows[0]).GetOrNull("counter")) : s.start;
             next_proposed = global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.RenderSequenceValueOptsFrame { tz = s.tz ?? null, partitions = parts });
@@ -893,7 +893,7 @@ public sealed class Repository
             next_in_use = nextHit.rows.Count > 0;
             conflicts_above = new global::System.Numerics.BigInteger((double)(global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)conflicts.rows[0]!).GetOrNull("n"));
         }
-        var seqTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var seqTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceEntity));
         var others = await q.query($"SELECT name, pattern FROM {(seqTable)} WHERE uuid <> $1 AND deleted_at IS NULL", [s.uuid]);
         global::System.Collections.Generic.List<string> ambiguous = [];
         foreach (var o in others.rows)
@@ -984,7 +984,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method querySequence — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequence(Queryable q, UuidFrame by)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceEntity));
         var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}\n        WHERE \"uuid\" = $1 AND \"deleted_at\" IS NULL", [by.uuid]);
         var row = r.rows[0];
         if (row is null)
@@ -997,7 +997,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method querySequenceSeries — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec?> QuerySequenceSeries(Queryable q, string binding_key, global::System.DateTimeOffset at)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceEntity));
         var r = await q.query($"SELECT {(Repository.SEQ_SPEC_COLS)} FROM {(table)}\n        WHERE \"binding_key\" = $1 AND \"deleted_at\" IS NULL\n          AND (\"default_from\" IS NULL OR \"default_from\" <= $2)\n        ORDER BY \"default_from\" DESC NULLS LAST\n        LIMIT 1", [binding_key, at]);
         var row = r.rows[0];
         if (row is null)
@@ -1027,7 +1027,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method materializeSequenceRow — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> MaterializeSequenceRow(Queryable q, string uuid, string name, SequenceDecl decl, string actor, string? binding_key = null)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceEntity));
         var now = global::System.DateTimeOffset.UtcNow;
         var tz = decl.tz ?? "UTC";
         var expire_at = decl.revive_every is not null ? global::PrimeBrick.Core.SequenceMeta.ReviveExpireAt(now, decl.revive_every, tz) : null;
@@ -1063,7 +1063,7 @@ public sealed class Repository
     /// <summary>Converted from the reference method adoptSequenceRow — see the reference documentation in the source module.</summary>
     private async global::System.Threading.Tasks.Task<SequenceRowSpec> AdoptSequenceRow(Queryable q, string uuid, string binding_key)
     {
-        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceEntity);
+        var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(typeof(SequenceEntity));
         await q.query($"UPDATE {(table)} SET \"binding_key\" = $1,\n         \"default_from\" = COALESCE(\"default_from\", \"created_at\")\n       WHERE \"uuid\" = $2 AND \"binding_key\" IS NULL", [binding_key, uuid]);
         var spec = await this.QuerySequence(q, new UuidFrame { uuid = uuid });
         if (spec is null)
