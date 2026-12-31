@@ -175,7 +175,7 @@ public sealed class RamQueryIndex
             {
                 continue;
             }
-            this.UpsertEntry(state, uuid, value, version);
+            this.UpsertEntry(state, uuid, value, version.Value);
         }
     }
 
@@ -244,7 +244,7 @@ public sealed class RamQueryIndex
         }
         foreach (var col in activeCols)
         {
-            this.UpdateRow(uuid, new global::PrimeBrick.Core.ExtJsonObject { [col.propertyKey] = row[col.propertyKey] }, version);
+            this.UpdateRow(uuid, new global::PrimeBrick.Core.ExtJsonObject { [col.propertyKey] = row[col.propertyKey] }, version.Value);
         }
     }
 
@@ -495,7 +495,7 @@ public static partial class RamIndexOps
         {
             return;
         }
-        index.UpdateRow(subject, plaintextValues, version);
+        index.UpdateRow(subject, plaintextValues, version.Value);
     }
 
     /// <summary>

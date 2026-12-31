@@ -845,7 +845,7 @@ public sealed class Repository
         var seqIdx = 0;
         var sezIdx = new global::System.Collections.Generic.Dictionary<string, int>();
         var groups = 0;
-        var rx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(pattern.segments, seg => { if (seg.kind == "literal") { return esc((string)((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text"))!); } if ((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { seqIdx = ++groups; return $"([0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}})"; } if ((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return (string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token"))!)!)}}}"; } if ((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } var v = ((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")) switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null }; if (v != null && v != null && v != "") { return esc(v); } sezIdx[(string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("slot")] = ++groups; return "([A-Za-z0-9][A-Za-z0-9_.\\-/]*)";}))) + "$";
+        var rx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(pattern.segments, seg => { if (seg.kind == "literal") { return esc(seg.text!); } if (seg.kind == "counter") { seqIdx = ++groups; return $"([0-9]{{{(seg.width!.Value > 0 ? $"{(seg.width!.Value)}," : "")}}})"; } if (seg.kind == "date") { return seg.token! == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)seg.token!)!)}}}"; } if (seg.kind == "time") { return "[0-9]{2}"; } var v = seg.slot! switch { "sez" => spec.sez, "sez2" => spec.sez2, "sez3" => spec.sez3, _ => null }; if (v != null && v != null && v != "") { return esc(v); } sezIdx[seg.slot!] = ++groups; return "([A-Za-z0-9][A-Za-z0-9_.\\-/]*)";}))) + "$";
         var qualified = $"\"{(schema)}\".\"{(table)}\"";
         var alive = hasDeletedAt ? " AND t.\"deleted_at\" IS NULL" : "";
         var slots = [.. pattern.sez_slots];
@@ -907,7 +907,7 @@ public sealed class Repository
             {
                 continue;
             }
-            var orx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(opattern.segments, seg => { if (seg.kind == "literal") { return esc((string)((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("text"))!); } if ((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "counter") { return $"[0-9]{{{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width") > 0 ? $"{(((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("width"))}," : "")}}}"; } if ((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "date") { return (string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token") == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("token"))!)!)}}}"; } if ((string?)((global::PrimeBrick.Core.ExtJsonObject)seg).GetOrNull("kind") == "time") { return "[0-9]{2}"; } return "[A-Za-z0-9][A-Za-z0-9_.\\-/]*";}))) + "$";
+            var orx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(opattern.segments, seg => { if (seg.kind == "literal") { return esc(seg.text!); } if (seg.kind == "counter") { return $"[0-9]{{{(seg.width!.Value > 0 ? $"{(seg.width!.Value)}," : "")}}}"; } if (seg.kind == "date") { return seg.token! == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)seg.token!)!)}}}"; } if (seg.kind == "time") { return "[0-9]{2}"; } return "[A-Za-z0-9][A-Za-z0-9_.\\-/]*";}))) + "$";
             var hit = await q.query($"SELECT 1 FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)} LIMIT 1", [orx]);
             if (((global::System.Collections.Generic.List<object?>)hit.rows).Count > 0)
             {
@@ -1031,7 +1031,7 @@ public sealed class Repository
         var now = global::System.DateTimeOffset.UtcNow;
         var tz = decl.tz ?? "UTC";
         var expire_at = decl.revive_every is not null ? global::PrimeBrick.Core.SequenceMeta.ReviveExpireAt(now, decl.revive_every, tz) : null;
-        var switch_at = expire_at is not null ? decl.revive_grace is not null ? global::PrimeBrick.Core.SequenceMeta.ReviveAddInterval(expire_at, decl.revive_grace, tz) : expire_at : null;
+        var switch_at = expire_at is not null ? decl.revive_grace is not null ? global::PrimeBrick.Core.SequenceMeta.ReviveAddInterval(expire_at.Value, decl.revive_grace, tz) : expire_at : null;
         await q.query($"INSERT INTO {(table)}\n         (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\n          \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",\n          \"expire_at\",\"switch_at\",\"default_from\",\n          \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")\n       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,\n               clock_timestamp(),$17,clock_timestamp(),$17,1)\n       ON CONFLICT (\"uuid\") DO NOTHING", [uuid, name, decl.pattern, decl.step, decl.start, tz, decl.sez ?? null, decl.sez2 ?? null, decl.sez3 ?? null, binding_key, decl.revive_every ?? null, decl.revive_grace ?? null, decl.revive_slot ?? null, expire_at, switch_at, now, actor]);
         var spec = await this.QuerySequence(q, new UuidFrame { uuid = uuid });
         if (spec is null)
@@ -2137,7 +2137,7 @@ public sealed class Repository
         {
             if (expectedVersion != null && versionCol is not null)
             {
-                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion, versionCol.sqlName);
+                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion.Value, versionCol.sqlName);
             }
             await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
             throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
@@ -2159,7 +2159,7 @@ public sealed class Repository
             {
                 var versionCol__2 = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
                 var stamped = versionCol__2 is not null ? new global::System.Numerics.BigInteger((double)((global::System.Numerics.BigInteger)((global::PrimeBrick.Core.ExtJsonObject)updated!)[versionCol__2.sqlName] ?? 0)) : null;
-                global::PrimeBrick.Dal.Pg.RamIndexOps.RamIndexWriteThrough(meta.tableSchema, meta.tableName, subject, global::System.Linq.Enumerable.ToDictionary(fleUpdateSecured, s => s.propertyKey, s => s.value), stamped);
+                global::PrimeBrick.Dal.Pg.RamIndexOps.RamIndexWriteThrough(meta.tableSchema, meta.tableName, subject, global::System.Linq.Enumerable.ToDictionary(fleUpdateSecured, s => s.propertyKey, s => s.value), stamped.Value);
             }
         }
         if (auditable && options.audit is not null && actor != null && oldRecord is not null)
@@ -2284,7 +2284,7 @@ public sealed class Repository
         {
             if (expectedVersion != null && versionCol is not null)
             {
-                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion, versionCol.sqlName);
+                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion.Value, versionCol.sqlName);
             }
             await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
             throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
@@ -2409,7 +2409,7 @@ public sealed class Repository
         {
             if (expectedVersion != null && versionCol is not null)
             {
-                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion, versionCol.sqlName);
+                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion.Value, versionCol.sqlName);
             }
             await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
             throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
@@ -2494,7 +2494,7 @@ public sealed class Repository
         {
             if (expectedVersion != null && versionCol is not null)
             {
-                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion, versionCol.sqlName);
+                await RepositoryOps.DisambiguateZeroRows(this.db, table, matchConds, meta.entityClassName, expectedVersion.Value, versionCol.sqlName);
             }
             await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
             throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
@@ -2674,7 +2674,7 @@ public sealed class Repository
     {
         if (rows.Count == 0)
         {
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+            return new BulkResult { received = 0, affected = 0 };
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var fleSecuredCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
@@ -2857,7 +2857,7 @@ public sealed class Repository
                 await client.query("COMMIT");
             }
             this.EmitBulkEntityEvents(entity, meta, options, "bulk_create", rows, affected);
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = rows.Count, ["affected"] = affected };
+            return new BulkResult { received = rows.Count, affected = affected };
         }
         catch (global::System.Exception err)
         {
@@ -2882,7 +2882,7 @@ public sealed class Repository
     {
         if (matches.Count == 0)
         {
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+            return new BulkResult { received = 0, affected = 0 };
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
@@ -2999,7 +2999,7 @@ public sealed class Repository
                 await client.query("COMMIT");
             }
             this.EmitBulkEntityEvents(entity, meta, options, "bulk_delete", matches, result.rowCount ?? 0);
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = matches.Count, ["affected"] = result.rowCount ?? 0 };
+            return new BulkResult { received = matches.Count, affected = result.rowCount ?? 0 };
         }
         catch (global::System.Exception err)
         {
@@ -3024,7 +3024,7 @@ public sealed class Repository
     {
         if (matches.Count == 0)
         {
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+            return new BulkResult { received = 0, affected = 0 };
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
@@ -3100,7 +3100,7 @@ public sealed class Repository
                 await client.query("COMMIT");
             }
             this.EmitBulkEntityEvents(entity, meta, options, "bulk_purge", matches, result.rowCount ?? 0);
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = matches.Count, ["affected"] = result.rowCount ?? 0 };
+            return new BulkResult { received = matches.Count, affected = result.rowCount ?? 0 };
         }
         catch (global::System.Exception err)
         {
@@ -3125,7 +3125,7 @@ public sealed class Repository
     {
         if (matches.Count == 0)
         {
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+            return new BulkResult { received = 0, affected = 0 };
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
@@ -3241,7 +3241,7 @@ public sealed class Repository
                 await client.query("COMMIT");
             }
             this.EmitBulkEntityEvents(entity, meta, options, "bulk_restore", matches, result.rowCount ?? 0);
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = matches.Count, ["affected"] = result.rowCount ?? 0 };
+            return new BulkResult { received = matches.Count, affected = result.rowCount ?? 0 };
         }
         catch (global::System.Exception err)
         {
@@ -3266,7 +3266,7 @@ public sealed class Repository
     {
         if (updates.Count == 0)
         {
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = 0, ["affected"] = 0 };
+            return new BulkResult { received = 0, affected = 0 };
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var fleSecuredColsU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
@@ -3509,7 +3509,7 @@ public sealed class Repository
                 await client.query("COMMIT");
             }
             this.EmitBulkEntityEvents(entity, meta, options, "bulk_update", updates, result.rowCount ?? 0);
-            return new global::PrimeBrick.Core.ExtJsonObject { ["received"] = updates.Count, ["affected"] = result.rowCount ?? 0 };
+            return new BulkResult { received = updates.Count, affected = result.rowCount ?? 0 };
         }
         catch (global::System.Exception err)
         {
