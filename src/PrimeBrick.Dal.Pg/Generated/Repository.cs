@@ -884,7 +884,7 @@ public sealed class Repository
             var counterTable = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(SequenceCounterEntity);
             var crow = await q.query($"SELECT counter FROM {(counterTable)}\n          WHERE sequence_uuid = $1 AND period_key = $2 AND partition_key = $3", [s.uuid, period_key, partition_key]);
             var current = crow.rows[0] is not null ? new global::System.Numerics.BigInteger((double)(global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)crow.rows[0]).GetOrNull("counter")) : s.start;
-            next_proposed = global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = s.tz ?? null, ["partitions"] = parts });
+            next_proposed = global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, current, at, new global::PrimeBrick.Core.RenderSequenceValueOptsFrame { tz = s.tz ?? null, partitions = parts });
             var nextHitTask = q.query($"SELECT 1 AS n FROM {(qualified)} t WHERE t.\"{(column)}\" = $1{(alive)} LIMIT 1", [next_proposed]);
             var conflictsTask = q.query($"SELECT count(*)::bigint AS n FROM (\n             SELECT (regexp_match(t.\"{(column)}\", $1)) AS m\n               FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)}\n           ) x WHERE (m)[{(seqIdx)}]::bigint >= $2", [rx, current]);
             await global::System.Threading.Tasks.Task.WhenAll(nextHitTask, conflictsTask);
@@ -1148,7 +1148,7 @@ public sealed class Repository
         var at = spec.at ?? global::System.DateTimeOffset.UtcNow;
         var period_key = global::PrimeBrick.Core.SequenceMeta.DerivePeriodKey(pattern.period_kind, at, tz ?? null);
         var claim = await this.SequenceAllocateOn(q, new SeqAllocateSpec { sequence_uuid = uuid, period_key = period_key, partition_key = partition_key, count = count, step = step, start = start, actor = actor });
-        var rendered = count == 1 ? (global::System.Collections.Generic.List<string>)[global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts })] : global::PrimeBrick.Core.SequenceMeta.RenderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.ExtJsonObject { ["tz"] = tz ?? null, ["partitions"] = parts });
+        var rendered = count == 1 ? (global::System.Collections.Generic.List<string>)[global::PrimeBrick.Core.SequenceMeta.RenderSequenceValue(pattern, claim.first, at, new global::PrimeBrick.Core.RenderSequenceValueOptsFrame { tz = tz ?? null, partitions = parts })] : global::PrimeBrick.Core.SequenceMeta.RenderSequenceRange(pattern, claim.first, step, count, at, new global::PrimeBrick.Core.RenderSequenceValueOptsFrame { tz = tz ?? null, partitions = parts });
         foreach (var value in rendered)
         {
             if (colLength != null && value.Length > colLength)
