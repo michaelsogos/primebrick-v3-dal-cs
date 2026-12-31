@@ -53,24 +53,6 @@ public sealed class ColumnPgPersistenceHints
 
 }
 
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class AcceptsDalNowColFrame
-{
-
-    /// <summary>Wire field jsType.</summary>
-
-    public object? jsType;
-
-    /// <summary>Wire field pgType.</summary>
-
-    public string? pgType;
-
-    /// <summary>Wire field inferredPgType.</summary>
-
-    public string? inferredPgType;
-
-}
-
 /// <summary>Generated conversion of the reference TypeScript module — see source fingerprint in the file header.</summary>
 public static partial class ColumnPgIo
 {
@@ -131,7 +113,7 @@ public static partial class ColumnPgIo
     /// alone, or pin-only columns are rejected despite being timestamps by
     /// contract (see `effectivePgStorageType` above).
     /// </summary>
-    public static bool AcceptsDalNow(AcceptsDalNowColFrame? col)
+    public static bool AcceptsDalNow(EntityPersistenceColumnMeta? col)
     {
         if (col is null)
         {
