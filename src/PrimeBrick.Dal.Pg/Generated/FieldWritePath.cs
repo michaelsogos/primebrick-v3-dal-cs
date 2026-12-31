@@ -146,14 +146,14 @@ public static partial class FieldWritePath
     /// The caller passes the already-validated key list — unknown keys never
     /// reach here.
     /// </summary>
-    public static SecuredPartition PartitionSecuredKeys(global::PrimeBrick.Core.ExtJsonObject columns, global::System.Func<string, string> resolveSqlName, global::System.Collections.Generic.List<string> keys, global::PrimeBrick.Core.ExtJsonObject rec)
+    public static SecuredPartition PartitionSecuredKeys(global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns, global::System.Func<string, string> resolveSqlName, global::System.Collections.Generic.List<string> keys, global::PrimeBrick.Core.ExtJsonObject rec)
     {
         global::System.Collections.Generic.List<string> baseKeys = [];
         global::System.Collections.Generic.List<SecuredWriteValue> secured = [];
         foreach (var k in keys)
         {
             var sqlName = resolveSqlName(k);
-            if ((bool?)ShapeRead.MemberOrNull(columns.GetOrNull(sqlName), "fieldSecured") is true)
+            if (columns.MapGetOrNull(sqlName)!?.fieldSecured is true)
             {
                 secured.Add(new SecuredWriteValue { propertyKey = k, sqlName = sqlName, value = rec[k] });
             }
