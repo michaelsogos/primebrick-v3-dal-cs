@@ -742,7 +742,7 @@ public sealed class Repository
             {
                 throw new ValidationError($"sequenceRevive: predecessor {((string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"))} revive spec \"{((string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"))}\" cannot advance — stored contract broken");
             }
-            var nextSlotValue = global::PrimeBrick.Core.SequenceMeta.DerivePeriodLabel((string)(slot switch { "sez" => prev.sez, "sez2" => prev.sez2, "sez3" => prev.sez3, _ => null })!, $"{(adv.count)} {(adv.unit)}");
+            var nextSlotValue = global::PrimeBrick.Core.SequenceMeta.DerivePeriodLabel((string)(slot switch { "sez" => ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez"), "sez2" => ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez2"), "sez3" => ((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez3"), _ => null })!, $"{(adv.count)} {(adv.unit)}");
             var nextSez = new global::PrimeBrick.Core.ExtJsonObject { ["sez"] = (string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez"), ["sez2"] = (string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez2"), ["sez3"] = (string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("sez3"), [slot] = nextSlotValue };
             var tz = (string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("tz") ?? "UTC";
             var pinned = global::PrimeBrick.Core.SequenceMeta.ParseReviveSpec((string)((string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("revive_every"))!)?.kind == "at";
@@ -1126,7 +1126,7 @@ public sealed class Repository
         {
             return base(await this.LoadSequence(q, new UuidFrame { uuid = (string)s! }), new SequenceSpecForCtxFrame { partitions = new global::PrimeBrick.Core.ExtJsonObject() });
         }
-        SequenceSpecForCtxFrame ctx = Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["partitions"] = global::System.Linq.Enumerable.ToDictionary(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(["sez", "sez2", "sez3"], k => (k switch { "sez" => s.sez, "sez2" => s.sez2, "sez3" => s.sez3, _ => null }) != null)), k => k, k => (k switch { "sez" => s.sez, "sez2" => s.sez2, "sez3" => s.sez3, _ => null })!) }, Spread.Enumerate(s.at != null ? new SequenceSpecForCtxFrame { at = global::PrimeBrick.Core.JsDate.ParseOrNull(s.at) } : new SequenceSpecForCtxFrame {  }));
+        SequenceSpecForCtxFrame ctx = Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["partitions"] = global::System.Linq.Enumerable.ToDictionary(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(["sez", "sez2", "sez3"], k => (k switch { "sez" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez"), "sez2" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez2"), "sez3" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez3"), _ => null }) != null)), k => k, k => (k switch { "sez" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez"), "sez2" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez2"), "sez3" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez3"), _ => null })!) }, Spread.Enumerate(s.at != null ? new SequenceSpecForCtxFrame { at = global::PrimeBrick.Core.JsDate.ParseOrNull(s.at) } : new SequenceSpecForCtxFrame {  }));
         if (((global::PrimeBrick.Core.ExtJsonObject)s).ContainsKey("uuid"))
         {
             return base(await this.LoadSequence(q, new UuidFrame { uuid = (string?)((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("uuid") }), ctx);
@@ -2856,8 +2856,8 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_create", rows, affected);
-            return new BulkResult { received = rows.Count, affected = affected };
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_create", rows, (int)affected);
+            return new BulkResult { received = rows.Count, affected = (int)affected };
         }
         catch (global::System.Exception err)
         {
@@ -2998,8 +2998,8 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_delete", matches, result.rowCount ?? 0);
-            return new BulkResult { received = matches.Count, affected = result.rowCount ?? 0 };
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_delete", matches, (int)(result.rowCount ?? 0));
+            return new BulkResult { received = matches.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
         {
@@ -3099,8 +3099,8 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_purge", matches, result.rowCount ?? 0);
-            return new BulkResult { received = matches.Count, affected = result.rowCount ?? 0 };
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_purge", matches, (int)(result.rowCount ?? 0));
+            return new BulkResult { received = matches.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
         {
@@ -3240,8 +3240,8 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_restore", matches, result.rowCount ?? 0);
-            return new BulkResult { received = matches.Count, affected = result.rowCount ?? 0 };
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_restore", matches, (int)(result.rowCount ?? 0));
+            return new BulkResult { received = matches.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
         {
@@ -3508,8 +3508,8 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_update", updates, result.rowCount ?? 0);
-            return new BulkResult { received = updates.Count, affected = result.rowCount ?? 0 };
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_update", updates, (int)(result.rowCount ?? 0));
+            return new BulkResult { received = updates.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
         {

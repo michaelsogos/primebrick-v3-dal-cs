@@ -117,7 +117,7 @@ public sealed class RamQueryIndex
             {
                 return;
             }
-            state.versionByUuid[uuid] = version;
+            state.versionByUuid[uuid] = version.Value;
         }
         var existing = state.byUuid.MapGetOrNull(uuid);
         if (existing != null || state.byUuid.ContainsKey(uuid))
