@@ -565,7 +565,7 @@ public sealed class Repository
     {
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, exists = true });
         var r = await this.db.query(q.text, q.values);
-        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!)?.exists is true;
+        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!)?.GetOrNull("exists") is true;
     }
 
     /// <summary>Converted from the reference method findAll — see the reference documentation in the source module.</summary>
@@ -652,7 +652,7 @@ public sealed class Repository
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = limit, offset = offset, includeTotalRecordsWindow = true });
         var r = await this.db.query(q.text, q.values);
         var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
-        var total_records = rows[0]?._total_records ?? global::System.Numerics.BigInteger.Zero;
+        var total_records = (global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)rows[0])?.GetOrNull("_total_records") ?? global::System.Numerics.BigInteger.Zero;
         var entities = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, x => { var _total_records = x.GetOrNull("_total_records"); var rest = new global::PrimeBrick.Core.ExtJsonObject(); foreach (var restStripKv1 in x) { if (restStripKv1.Key != "_total_records") { rest[restStripKv1.Key] = restStripKv1.Value; } } return rest;}));
         return new global::PrimeBrick.Core.ExtJsonObject { ["entities"] = entities, ["total_records"] = total_records };
     }
@@ -669,7 +669,7 @@ public sealed class Repository
     {
         var table = options?.tableName is not null ? $"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity).tableSchema))}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(options.tableName))}" : global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
         var r = await this.db.query($"SELECT COUNT(*) AS n FROM {(table)}", []);
-        return (global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)r.rows?[0]).GetOrNull("n") ?? global::System.Numerics.BigInteger.Zero;
+        return (global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)r.rows?[0])?.GetOrNull("n") ?? global::System.Numerics.BigInteger.Zero;
     }
 
     /// <summary>Converted from the reference method sequenceAllocate — see the reference documentation in the source module.</summary>
@@ -696,7 +696,7 @@ public sealed class Repository
         {
             throw new ValidationError("sequenceAllocate: claim returned no row — identity constraint unreachable");
         }
-        return new SeqAllocationFrame { first = row.first, last = row.last };
+        return new SeqAllocationFrame { first = (global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("first"), last = (global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)row).GetOrNull("last") };
     }
 
     /// <summary>Converted from the reference method sequenceSet — see the reference documentation in the source module.</summary>
@@ -755,7 +755,7 @@ public sealed class Repository
             var label = global::System.String.Join("-", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where([nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3")], v => v != null)));
             var name = JsStr.Slice($"{(baseName)}#{(label)}", 0, 100);
             var ins = await q.query($"INSERT INTO {(table)}\n           (\"uuid\",\"name\",\"pattern\",\"step\",\"start\",\"tz\",\"sez\",\"sez2\",\"sez3\",\n            \"binding_key\",\"revive_every\",\"revive_grace\",\"revive_slot\",\n            \"expire_at\",\"switch_at\",\"default_from\",\n            \"revived_from\",\"revived_at\",\"revived_by\",\n            \"created_at\",\"created_by\",\"updated_at\",\"updated_by\",\"version\")\n         SELECT uuidv7(), $1, \"pattern\", \"step\", \"start\", \"tz\", $2, $3, $4,\n                \"binding_key\", $13, $14, \"revive_slot\",\n                $5, $6, $7, $8, $9, $10,\n                clock_timestamp(), $11, clock_timestamp(), $11, 1\n           FROM {(table)} WHERE \"uuid\" = $12\n         RETURNING \"uuid\"", [name, nextSez.GetOrNull("sez"), nextSez.GetOrNull("sez2"), nextSez.GetOrNull("sez3"), expire_at, switch_at, (global::System.DateTimeOffset?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("expire_at"), (string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), now, spec.actor, spec.actor, (string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), succ_every, succ_grace]);
-            var to_uuid = ins.rows[0]?.uuid;
+            var to_uuid = (string?)((global::PrimeBrick.Core.ExtJsonObject)ins.rows[0])?.GetOrNull("uuid");
             if (global::System.String.IsNullOrEmpty(to_uuid))
             {
                 throw new ValidationError($"sequenceRevive: predecessor {((string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"))} vanished mid-run");
@@ -763,7 +763,7 @@ public sealed class Repository
             revived.Add(new RevivedLinkFrame { from_uuid = (string?)((global::PrimeBrick.Core.ExtJsonObject)prev).GetOrNull("uuid"), to_uuid = to_uuid, name = name });
         }
         var switched = await q.query($"UPDATE {(table)} SET \"deleted_at\" = $1, \"deleted_by\" = $2\n        WHERE \"switch_at\" IS NOT NULL AND \"switch_at\" <= $1\n          AND \"deleted_at\" IS NULL\n        RETURNING \"uuid\"", [now, spec.actor]);
-        return new global::PrimeBrick.Core.ExtJsonObject { ["revived"] = revived, ["switched"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(switched.rows, r => r.uuid)) };
+        return new global::PrimeBrick.Core.ExtJsonObject { ["revived"] = revived, ["switched"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(switched.rows, r => (string?)((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("uuid"))) };
     }
 
     /// <summary>Converted from the reference method sequenceReviveAxesUpdate — see the reference documentation in the source module.</summary>
@@ -1126,7 +1126,7 @@ public sealed class Repository
         {
             return base(await this.LoadSequence(q, new UuidFrame { uuid = (string)s! }), new SequenceSpecForCtxFrame { partitions = new global::PrimeBrick.Core.ExtJsonObject() });
         }
-        SequenceSpecForCtxFrame ctx = Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["partitions"] = global::System.Linq.Enumerable.ToDictionary(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(["sez", "sez2", "sez3"], k => (k switch { "sez" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez"), "sez2" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez2"), "sez3" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez3"), _ => null }) != null)), k => k, k => (k switch { "sez" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez"), "sez2" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez2"), "sez3" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez3"), _ => null })!) }, Spread.Enumerate(s.at != null ? new SequenceSpecForCtxFrame { at = global::PrimeBrick.Core.JsDate.ParseOrNull(s.at) } : new SequenceSpecForCtxFrame {  }));
+        SequenceSpecForCtxFrame ctx = Spread.Merge(new global::System.Collections.Generic.Dictionary<string, object?> { ["partitions"] = global::System.Linq.Enumerable.ToDictionary(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(["sez", "sez2", "sez3"], k => (k switch { "sez" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez"), "sez2" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez2"), "sez3" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez3"), _ => null }) != null)), k => k, k => (k switch { "sez" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez"), "sez2" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez2"), "sez3" => ((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("sez3"), _ => null })!) }, Spread.Enumerate((string?)((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("at") != null ? new SequenceSpecForCtxFrame { at = global::PrimeBrick.Core.JsDate.ParseOrNull((string?)((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("at")) } : new SequenceSpecForCtxFrame {  }));
         if (((global::PrimeBrick.Core.ExtJsonObject)s).ContainsKey("uuid"))
         {
             return base(await this.LoadSequence(q, new UuidFrame { uuid = (string?)((global::PrimeBrick.Core.ExtJsonObject)s).GetOrNull("uuid") }), ctx);
