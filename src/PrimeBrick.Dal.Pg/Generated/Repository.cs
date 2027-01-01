@@ -1295,7 +1295,7 @@ public sealed class Repository
         }
         var rec = (global::PrimeBrick.Core.ExtJsonObject)row!;
         var keys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys), k => rec[k] != null));
-        if (pk is not null && meta.columns.MapGetOrNull(pk.sqlName)!?.usePostgresIdentity)
+        if (pk is not null && meta.columns.MapGetOrNull(pk.sqlName)!?.usePostgresIdentity is true)
         {
             keys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(keys, k => k != pk!.propertyKey));
         }
@@ -1493,7 +1493,7 @@ public sealed class Repository
         }
         foreach (var (name, cols) in named)
         {
-            cols.Sort((a, b) => ((global::PrimeBrick.Core.ExtJsonObject)a).GetOrNull("order") - ((global::PrimeBrick.Core.ExtJsonObject)b).GetOrNull("order"));
+            cols.Sort((a, b) => global::System.Math.Sign(((global::PrimeBrick.Core.ExtJsonObject)a).GetOrNull("order") - ((global::PrimeBrick.Core.ExtJsonObject)b).GetOrNull("order")));
             groups.Add(new UniqueConflictGroupsFrame { name = name, cols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(cols, x => ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("col"))) });
         }
         return groups;
@@ -2724,7 +2724,7 @@ public sealed class Repository
                 keys.Add(c.propertyKey);
             }
         }
-        if (pk is not null && meta.columns.MapGetOrNull(pk.sqlName)!?.usePostgresIdentity)
+        if (pk is not null && meta.columns.MapGetOrNull(pk.sqlName)!?.usePostgresIdentity is true)
         {
             keys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(keys, k => k != pk!.propertyKey));
         }

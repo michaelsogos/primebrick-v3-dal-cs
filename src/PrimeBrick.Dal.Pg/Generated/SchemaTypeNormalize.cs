@@ -220,7 +220,7 @@ public static partial class SchemaTypeNormalize
             var balanced = true;
             foreach (var c in inner)
             {
-                if (c == "'")
+                if (c == '\'')
                 {
                     q = !q;
                 }
@@ -228,11 +228,11 @@ public static partial class SchemaTypeNormalize
                 {
                     continue;
                 }
-                if (c == "(")
+                if (c == '(')
                 {
                     depth++;
                 }
-                else if (c == ")" && --depth < 0)
+                else if (c == ')' && --depth < 0)
                 {
                     balanced = false;
                     break;
