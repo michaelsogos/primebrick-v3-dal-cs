@@ -257,7 +257,7 @@ public sealed class RamQueryIndex
         var numeric = RamIndexOps.NumericTypes.Contains((col.pgType ?? "").ToLowerInvariant());
         var @out = new OrderedSet<string>();
         var upper = op.ToUpperInvariant();
-        if (upper == "=" && !(value is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>))
+        if (upper == "=" && !(value is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object>))
         {
             var key = global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!;
             foreach (var uuid in state.exact.MapGetOrNull(key) ?? [])
@@ -268,7 +268,7 @@ public sealed class RamQueryIndex
         }
         if (upper == "IN" || upper == "NOT IN")
         {
-            var list = value is global::System.Collections.Generic.List<object?> ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)value!, x => global::System.Convert.ToString(x, global::System.Globalization.CultureInfo.InvariantCulture))) : [global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!];
+            var list = value is global::System.Collections.Generic.List<object> ? global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object>)value!, x => global::System.Convert.ToString(x, global::System.Globalization.CultureInfo.InvariantCulture))) : [global::System.Convert.ToString(value, global::System.Globalization.CultureInfo.InvariantCulture)!];
             var inset = new OrderedSet<string>(list);
             foreach (var entry in state.entries)
             {

@@ -29,8 +29,8 @@ namespace PrimeBrick.Dal.Pg;
 /// </summary>
 public sealed class QueryResult
 {
-    /// <summary>The result rows — always present, empty when none.</summary>
-    public List<object?> rows { get; set; } = new List<object?>();
+    /// <summary>The result rows — always present, empty when none. Elements non-nullable: an SQL row is never null (columns may be, rows never — wave-2w census, the reference `any[]` mirror exact).</summary>
+    public List<object> rows { get; set; } = new List<object>();
 
     /// <summary>The affected-row count — null when the command carries none.</summary>
     public long? rowCount { get; set; }

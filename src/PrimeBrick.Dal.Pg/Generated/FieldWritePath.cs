@@ -246,7 +246,7 @@ public static partial class FieldWritePath
         }
         var colIdents = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(securedSqlNames, FieldWritePath.QuoteIdent)));
         var result = await execute($"SELECT {(colIdents)} FROM {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(schema))}.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent($"{(tableName)}_pii"))} WHERE entity_uuid = $1", [subject]);
-        var row = (global::System.Collections.Generic.Dictionary<string, string?>)((global::System.Collections.Generic.List<object?>)result.rows)[0]!;
+        var row = (global::System.Collections.Generic.Dictionary<string, string?>)((global::System.Collections.Generic.IReadOnlyList<object>)result.rows)[0]!;
         global::System.Collections.Generic.Dictionary<string, string?> @out = new global::System.Collections.Generic.Dictionary<string, string?>();
         foreach (var c in securedSqlNames)
         {

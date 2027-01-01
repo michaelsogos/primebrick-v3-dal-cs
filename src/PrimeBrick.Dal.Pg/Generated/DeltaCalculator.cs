@@ -55,11 +55,11 @@ public static partial class DeltaCalculator
             }
             return num;
         }
-        if (val is global::System.Collections.Generic.List<object?>)
+        if (val is global::System.Collections.Generic.List<object>)
         {
-            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)val!, DeltaCalculator.BigintToNumber));
+            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object>)val!, DeltaCalculator.BigintToNumber));
         }
-        if (val != null && val is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?> && val is global::PrimeBrick.Core.ExtJsonObject)
+        if (val != null && val is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object> && val is global::PrimeBrick.Core.ExtJsonObject)
         {
             global::PrimeBrick.Core.ExtJsonObject @out = new global::PrimeBrick.Core.ExtJsonObject();
             foreach (string k in ((global::PrimeBrick.Core.ExtJsonObject)val!).Keys)

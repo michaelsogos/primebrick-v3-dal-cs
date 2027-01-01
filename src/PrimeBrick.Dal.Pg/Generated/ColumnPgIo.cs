@@ -153,9 +153,9 @@ public static partial class ColumnPgIo
         {
             return ((global::PrimeBrick.Decimal.BigDecimal)value!).ToPG();
         }
-        if (value is global::System.Collections.Generic.List<object?> && ColumnPgIo.IsDecimalArrayColumn(h))
+        if (value is global::System.Collections.Generic.List<object> && ColumnPgIo.IsDecimalArrayColumn(h))
         {
-            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object?>)value!, v => v is global::PrimeBrick.Decimal.BigDecimal ? ((global::PrimeBrick.Decimal.BigDecimal)v!).ToPG() : v));
+            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<object>)value!, v => v is global::PrimeBrick.Decimal.BigDecimal ? ((global::PrimeBrick.Decimal.BigDecimal)v!).ToPG() : v));
         }
         if (value is Vector)
         {
@@ -171,15 +171,15 @@ public static partial class ColumnPgIo
         }
         if (ColumnPgIo.IsVectorColumn(h))
         {
-            if (value is global::System.Collections.Generic.List<object?>)
+            if (value is global::System.Collections.Generic.List<object>)
             {
-                return $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<object?>)value!))}]";
+                return $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<object>)value!))}]";
             }
             return value;
         }
         if (stor == "jsonb" || stor == "json")
         {
-            if (value is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object?>)
+            if (value is global::PrimeBrick.Core.ExtJsonObject or global::System.Collections.Generic.List<object>)
             {
                 return global::PrimeBrick.Core.ExtJson.Stringify(value);
             }

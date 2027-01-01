@@ -565,7 +565,7 @@ public sealed class Repository
     {
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, exists = true });
         var r = await this.db.query(q.text, q.values);
-        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)r.rows)[0]!)?.GetOrNull("exists") is true;
+        return ((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)r.rows)[0]!)?.GetOrNull("exists") is true;
     }
 
     /// <summary>Converted from the reference method findAll — see the reference documentation in the source module.</summary>
@@ -610,7 +610,7 @@ public sealed class Repository
         }
         var op = options?.distance ?? "<=>";
         var scoreAlias = options?.scoreAlias ?? (op == "<=>" ? "similarity" : "distance");
-        var vectorLiteral = queryVector is global::System.Collections.Generic.List<object?> ? $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<double>)queryVector!))}]" : (string)queryVector!;
+        var vectorLiteral = queryVector is global::System.Collections.Generic.List<object> ? $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<double>)queryVector!))}]" : (string)queryVector!;
         var hybrid = JsTruthy.Of((options?.lexical is not null || options?.keywordBoost?.terms?.Count is not null) is not null || options?.scoreAdjust is not null);
         if (hybrid)
         {
@@ -730,7 +730,7 @@ public sealed class Repository
         global::System.Collections.Generic.List<RevivedLinkFrame> revived = [];
         while (true)
         {
-            var due = await q.query($"SELECT s.\"uuid\", s.\"name\", s.\"tz\", s.\"pattern\", s.\"sez\", s.\"sez2\", s.\"sez3\",\n                s.\"revive_every\", s.\"revive_grace\", s.\"revive_slot\",\n                s.\"expire_at\", s.\"binding_key\"\n           FROM {(table)} s\n          WHERE s.\"revive_every\" IS NOT NULL AND s.\"deleted_at\" IS NULL\n            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != null ? "$1" : "clock_timestamp()")}\n            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != null ? "$2" : "$1")}" : "")}\n            AND NOT EXISTS (\n              SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"\n            )\n          ORDER BY s.\"expire_at\"\n          LIMIT 1\n          FOR UPDATE OF s", spec.now != null ? spec.only_uuid is not null ? (global::System.Collections.Generic.List<object?>)[now, spec.only_uuid] : [now] : spec.only_uuid is not null ? (global::System.Collections.Generic.List<string>)[spec.only_uuid] : []);
+            var due = await q.query($"SELECT s.\"uuid\", s.\"name\", s.\"tz\", s.\"pattern\", s.\"sez\", s.\"sez2\", s.\"sez3\",\n                s.\"revive_every\", s.\"revive_grace\", s.\"revive_slot\",\n                s.\"expire_at\", s.\"binding_key\"\n           FROM {(table)} s\n          WHERE s.\"revive_every\" IS NOT NULL AND s.\"deleted_at\" IS NULL\n            AND s.\"expire_at\" IS NOT NULL AND s.\"expire_at\" <= {(spec.now != null ? "$1" : "clock_timestamp()")}\n            {(spec.only_uuid is not null ? $"AND s.\"uuid\" = {(spec.now != null ? "$2" : "$1")}" : "")}\n            AND NOT EXISTS (\n              SELECT 1 FROM {(table)} n WHERE n.\"revived_from\" = s.\"uuid\"\n            )\n          ORDER BY s.\"expire_at\"\n          LIMIT 1\n          FOR UPDATE OF s", spec.now != null ? spec.only_uuid is not null ? (global::System.Collections.Generic.List<object>)[now, spec.only_uuid] : [now] : spec.only_uuid is not null ? (global::System.Collections.Generic.List<string>)[spec.only_uuid] : []);
             var prev = due.rows[0];
             if (prev is null)
             {
@@ -909,7 +909,7 @@ public sealed class Repository
             }
             var orx = "^" + global::System.String.Join("", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(opattern.segments, seg => { if (seg.kind == "literal") { return esc(seg.text!); } if (seg.kind == "counter") { return $"[0-9]{{{(seg.width!.Value > 0 ? $"{(seg.width!.Value)}," : "")}}}"; } if (seg.kind == "date") { return seg.token! == "q" ? "Q[1-4]" : $"[0-9]{{{(DATE_W.MapGetOrNull((string)seg.token!)!)}}}"; } if (seg.kind == "time") { return "[0-9]{2}"; } return "[A-Za-z0-9][A-Za-z0-9_.\\-/]*";}))) + "$";
             var hit = await q.query($"SELECT 1 FROM {(qualified)} t WHERE t.\"{(column)}\" ~ $1{(alive)} LIMIT 1", [orx]);
-            if (((global::System.Collections.Generic.List<object?>)hit.rows).Count > 0)
+            if (((global::System.Collections.Generic.IReadOnlyList<object>)hit.rows).Count > 0)
             {
                 ambiguous.Add((string)((string?)((global::PrimeBrick.Core.ExtJsonObject)o).GetOrNull("name"))!);
             }
@@ -1355,8 +1355,8 @@ public sealed class Repository
             }
             var pgVal = colMeta is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rawVal, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(colMeta)) : rawVal;
             values.Add(pgVal);
-            @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
-            attemptedParam[k] = $"${(((global::System.Collections.Generic.List<object?>)values).Count)}";
+            @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
+            attemptedParam[k] = $"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}";
         }
         if (auditable && actor != null)
         {
@@ -1374,8 +1374,8 @@ public sealed class Repository
             {
                 colsSql.Add(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(createdByCol.sqlName));
                 values.Add(actor);
-                @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
-                attemptedParam[createdByCol.propertyKey] = $"${(((global::System.Collections.Generic.List<object?>)values).Count)}";
+                @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
+                attemptedParam[createdByCol.propertyKey] = $"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}";
             }
             if (updatedAtCol is not null && !global::System.Linq.Enumerable.Contains(keys, updatedAtCol.propertyKey))
             {
@@ -1387,8 +1387,8 @@ public sealed class Repository
             {
                 colsSql.Add(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName));
                 values.Add(actor);
-                @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
-                attemptedParam[updatedByCol.propertyKey] = $"${(((global::System.Collections.Generic.List<object?>)values).Count)}";
+                @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
+                attemptedParam[updatedByCol.propertyKey] = $"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}";
             }
         }
         var onConflict = options.onConflict ?? "raise";
@@ -1420,7 +1420,7 @@ public sealed class Repository
             }
         }
         var result = await this.db.query(sql, values);
-        var insertedRawRow = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!;
+        var insertedRawRow = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)result.rows)[0]!;
         var inserted = insertedRawRow is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, insertedRawRow, ret.rowKeyToSqlName) : null;
         if (inserted is null && reporting)
         {
@@ -2016,7 +2016,7 @@ public sealed class Repository
             }
             if (updatedByCol is not null)
             {
-                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1)}");
                 values.Add(actor);
             }
             if (versionCol is not null)
@@ -2074,7 +2074,7 @@ public sealed class Repository
                 userFieldCount++;
                 continue;
             }
-            var @ref = $"${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}";
+            var @ref = $"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1)}";
             setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(sqlName))} = {(@ref)}");
             values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(value, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(colMeta)));
             paramRefByProp[key] = @ref;
@@ -2084,7 +2084,7 @@ public sealed class Repository
         {
             throw new ValidationError("update: no fields to update");
         }
-        var condParamStart = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+        var condParamStart = ((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1;
         foreach (var c in matchConds)
         {
             values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints));
@@ -2096,7 +2096,7 @@ public sealed class Repository
         {
             var oldSql = $"SELECT * FROM {(table)} WHERE {(RepositoryOps.IdentityWhere(matchConds, 1))}";
             var oldResult = await this.db.query(oldSql, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints))));
-            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)oldResult.rows)[0]! ?? null;
+            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)oldResult.rows)[0]! ?? null;
         }
         if (writeOnceTouched.Count > 0 && oldRecord != null)
         {
@@ -2109,7 +2109,7 @@ public sealed class Repository
         var whereClause = $"WHERE {(matchWhere)}";
         if (expectedVersion != null && versionCol is not null)
         {
-            var versionParamIndex = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+            var versionParamIndex = ((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1;
             values.Add(expectedVersion);
             whereClause += $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(versionParamIndex)}";
         }
@@ -2129,7 +2129,7 @@ public sealed class Repository
             var whereOr = global::System.String.Join("\n        OR ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniquePredicates, p => $"({(p.sql)})")));
             var constraintCase = global::System.String.Join(" ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniquePredicates, p => $"WHEN ({(p.sql)}) THEN {(RepositoryOps.EscapeLiteral(p.name))}")));
             var keysCase = global::System.String.Join(" ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(uniquePredicates, p => $"WHEN ({(p.sql)}) THEN jsonb_build_object({(global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(p.keyRefs, k => $"{(RepositoryOps.EscapeLiteral(k.sqlName))}, {(k.@ref)}"))))})")));
-            var t0Guard = expectedVersion != null && versionCol is not null ? $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count)}" : "";
+            var t0Guard = expectedVersion != null && versionCol is not null ? $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}" : "";
             sql = $"WITH {(guardCte)},\nt0 AS (\n  SELECT * FROM matched WHERE 1=1{(t0Guard)}\n),\nconflict AS (\n  SELECT {(uuidSel)} AS c_uuid, {(deletedSel)} AS c_deleted_at,\n         CASE {(constraintCase)} END AS c_constraint,\n         CASE {(keysCase)} END AS c_keys\n  FROM t0, {(table)} t\n  WHERE {(RepositoryOps.IdentitySelfExclusion(matchConds, condParamStart, "t"))}\n    AND ({(whereOr)})\n  LIMIT 1\n),\nraised AS (\n  SELECT public.pg_raise(\n    {(this.ConflictErrCode(entity, meta, "c.c_deleted_at", "c.c_constraint"))},\n    {(RepositoryOps.EscapeLiteral($"update: unique constraint violation on {(meta.entityClassName)}"))},\n    jsonb_build_object(\n      'entity', {(RepositoryOps.EscapeLiteral(meta.entityClassName))},\n      'table', {(RepositoryOps.EscapeLiteral($"{(meta.tableSchema)}.{(meta.tableName)}"))},\n      'uuid', c.c_uuid::text,\n      'constraint', c.c_constraint,\n      'keys', c.c_keys\n    )::text\n  ) AS _raised\n  FROM conflict c\n),\nupd AS (\n  UPDATE {(table)} SET {(global::System.String.Join(", ", setClauses))} {(whereClause)}\n    AND NOT EXISTS (SELECT 1 FROM raised)\n  {(ret.clause)}\n)\nSELECT * FROM upd";
         }
         var result = await this.db.query(sql, values);
@@ -2142,7 +2142,7 @@ public sealed class Repository
             await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
             throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
         }
-        var updatedRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!)!, ret.rowKeyToSqlName);
+        var updatedRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)result.rows)[0]!)!, ret.rowKeyToSqlName);
         var updated = RepositoryOps.RemapReturningRow(updatedRaw, ret.rowKeyToSqlName);
         SealedExtValues? fleUpdateSealed = null;
         global::System.Collections.Generic.Dictionary<string, string?>? fleUpdateOldCiphers = null;
@@ -2236,7 +2236,7 @@ public sealed class Repository
         }
         if (deletedByCol is not null && auditable && actor != null)
         {
-            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1)}");
             values.Add(actor);
         }
         if (updatedAtCol is not null && auditable && actor != null)
@@ -2245,7 +2245,7 @@ public sealed class Repository
         }
         if (updatedByCol is not null && auditable && actor != null)
         {
-            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1)}");
             values.Add(actor);
         }
         if (versionCol is not null && auditable)
@@ -2254,10 +2254,10 @@ public sealed class Repository
         }
         foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
         {
-            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1)}");
             values.Add(r.value);
         }
-        var condParamStart = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+        var condParamStart = ((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1;
         foreach (var c in matchConds)
         {
             values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints));
@@ -2268,12 +2268,12 @@ public sealed class Repository
         {
             var oldSql = $"SELECT * FROM {(table)} WHERE {(RepositoryOps.IdentityWhere(matchConds, 1))}";
             var oldResult = await this.db.query(oldSql, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints))));
-            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)oldResult.rows)[0]! ?? null;
+            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)oldResult.rows)[0]! ?? null;
         }
         var whereClause = $"WHERE {(matchWhere)}";
         if (expectedVersion != null && versionCol is not null)
         {
-            var versionParamIndex = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+            var versionParamIndex = ((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1;
             values.Add(expectedVersion);
             whereClause += $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(versionParamIndex)}";
         }
@@ -2289,7 +2289,7 @@ public sealed class Repository
             await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
             throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
         }
-        var deletedRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!)!, ret.rowKeyToSqlName);
+        var deletedRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)result.rows)[0]!)!, ret.rowKeyToSqlName);
         var deleted = RepositoryOps.RemapReturningRow(deletedRaw, ret.rowKeyToSqlName);
         if (auditable && options.audit is not null && actor != null && oldRecord is not null)
         {
@@ -2370,7 +2370,7 @@ public sealed class Repository
         }
         if (updatedByCol is not null && auditable && actor != null)
         {
-            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1)}");
             values.Add(actor);
         }
         if (versionCol is not null && auditable)
@@ -2379,10 +2379,10 @@ public sealed class Repository
         }
         foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
         {
-            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count + 1)}");
+            setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1)}");
             values.Add(r.value);
         }
-        var condParamStart = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+        var condParamStart = ((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1;
         foreach (var c in matchConds)
         {
             values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints));
@@ -2393,12 +2393,12 @@ public sealed class Repository
         {
             var oldSql = $"SELECT * FROM {(table)} WHERE {(RepositoryOps.IdentityWhere(matchConds, 1))}";
             var oldResult = await this.db.query(oldSql, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(c.value, c.hints))));
-            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)oldResult.rows)[0]! ?? null;
+            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)oldResult.rows)[0]! ?? null;
         }
         var whereClause = $"WHERE {(matchWhere)}";
         if (expectedVersion != null && versionCol is not null)
         {
-            var versionParamIndex = ((global::System.Collections.Generic.List<object?>)values).Count + 1;
+            var versionParamIndex = ((global::System.Collections.Generic.IReadOnlyList<object>)values).Count + 1;
             values.Add(expectedVersion);
             whereClause += $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(versionParamIndex)}";
         }
@@ -2414,7 +2414,7 @@ public sealed class Repository
             await this.AssertNoPartialIdentity(table, matchConds, meta.entityClassName);
             throw new NotFoundError($"No {(table)} found with {(global::System.String.Join(" AND ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchConds, c => $"{(c.sqlName)} = {(global::System.Convert.ToString(c.value, global::System.Globalization.CultureInfo.InvariantCulture)!)}"))))}");
         }
-        var restoredRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!)!, ret.rowKeyToSqlName);
+        var restoredRaw = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)result.rows)[0]!)!, ret.rowKeyToSqlName);
         var restored = RepositoryOps.RemapReturningRow(restoredRaw, ret.rowKeyToSqlName);
         if (auditable && options.audit is not null && actor != null && oldRecord is not null)
         {
@@ -2477,13 +2477,13 @@ public sealed class Repository
         {
             var oldSql = $"SELECT * FROM {(table)} WHERE {(matchWhere)}";
             var oldResult = await this.db.query(oldSql, values);
-            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)oldResult.rows)[0]! ?? null;
+            oldRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)oldResult.rows)[0]! ?? null;
         }
         var whereClause = $"WHERE {(matchWhere)}";
         if (expectedVersion != null && versionCol is not null)
         {
             values.Add(expectedVersion);
-            whereClause += $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)values).Count)}";
+            whereClause += $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(versionCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}";
         }
         var ret = RepositoryOps.BuildReturningClause(entity, options.returning);
         var hasSecuredColumns = global::System.Linq.Enumerable.Any(meta.columns.Values, c => c.fieldSecured is true);
@@ -2516,12 +2516,12 @@ public sealed class Repository
             _ = options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.HARD_DELETE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, version = oldVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", [err]);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
         {
-            var purgedRow = RepositoryOps.RemapReturningRow((global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!)!, ret.rowKeyToSqlName);
+            var purgedRow = RepositoryOps.RemapReturningRow((global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)result.rows)[0]!)!, ret.rowKeyToSqlName);
             var before = oldRecord is not null ? RepositoryOps.EventSafeRecord(oldRecord) : null;
             global::System.Collections.Generic.Dictionary<string, AuditParamsDeltaFrame>? evtDelta = before is not null ? global::System.Linq.Enumerable.ToDictionary(new global::System.Collections.Generic.List<string>(Spread.Enumerate(before).Keys), k => k, k => new global::PrimeBrick.Core.ExtJsonObject { ["old"] = before[k], ["new"] = null }) : null;
             this.EmitEntityEvent(entity, meta, options, new EmitEntityEventEvtFrame { action = "purge", uuid = (string?)purgedRow["uuid"] ?? (string?)oldRecord?["uuid"] ?? "", version = versionCol is not null ? (global::System.Numerics.BigInteger?)purgedRow[versionCol.sqlName] ?? (global::System.Numerics.BigInteger?)oldRecord?[versionCol.sqlName] : null, before = oldRecord ?? null, after = purgedRow, delta = evtDelta });
         }
-        return RepositoryOps.FinalizeReturningRow(meta, ret, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!)!);
+        return RepositoryOps.FinalizeReturningRow(meta, ret, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)result.rows)[0]!)!);
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
@@ -2563,7 +2563,7 @@ public sealed class Repository
         {
             throw new NotFoundError($"Source record not found with uuid {(sourceUuid)}");
         }
-        var sourceRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)sourceResult.rows)[0]!;
+        var sourceRecord = (global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)sourceResult.rows)[0]!;
         global::PrimeBrick.Core.ExtJsonObject clonedRecord = new global::PrimeBrick.Core.ExtJsonObject();
         var newUuid = global::PrimeBrick.Dal.Pg.Uuid.NewUuidV7();
         foreach (var (_, colMeta) in meta.columns)
@@ -2637,7 +2637,7 @@ public sealed class Repository
         {
             throw new global::System.Exception($"Failed to clone record for {(meta.tableName)}");
         }
-        var insertedRow = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)insertResult.rows)[0]!)!, ret.rowKeyToSqlName);
+        var insertedRow = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRow(meta, (global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.IReadOnlyList<object>)insertResult.rows)[0]!)!, ret.rowKeyToSqlName);
         SealedExtValues? fleCloneSealed = null;
         var fleCloneSecuredCols = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.fieldSecured is true));
         if (cloneTouchesSecured && fleCloneSecuredCols.Count > 0)
@@ -2803,7 +2803,7 @@ public sealed class Repository
                         }
                         var pgVal = colMeta is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rawVal, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(colMeta)) : rawVal;
                         values.Add(pgVal);
-                        @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     foreach (var ak in auditCols)
                     {
@@ -2829,7 +2829,7 @@ public sealed class Repository
                         {
                             values.Add(null);
                         }
-                        @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     tuples.Add($"({(global::System.String.Join(", ", @params))})");
                 }
@@ -2921,16 +2921,16 @@ public sealed class Repository
                     var m = batch[bi];
                     var rec = (global::PrimeBrick.Core.ExtJsonObject)m!;
                     values.Add(i + bi);
-                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.List<object?>)values).Count)}"];
+                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}"];
                     foreach (var c in matchCols)
                     {
                         values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[c.propertyKey], c.hints));
-                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        ph.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     if (versionGuard.guard)
                     {
                         values.Add(versionGuard.versions[i + bi]);
-                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        ph.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     tuples.Add($"({(global::System.String.Join(", ", ph))})");
                 }
@@ -2946,7 +2946,7 @@ public sealed class Repository
             if (deletedByCol is not null && auditable && actor != null)
             {
                 setValues.Add(actor);
-                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(deletedByCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)setValues).Count)}");
             }
             if (updatedAtCol is not null && auditable && actor != null)
             {
@@ -2955,7 +2955,7 @@ public sealed class Repository
             if (updatedByCol is not null && auditable && actor != null)
             {
                 setValues.Add(actor);
-                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)setValues).Count)}");
             }
             if (versionCol is not null && auditable)
             {
@@ -2964,7 +2964,7 @@ public sealed class Repository
             foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
             {
                 setValues.Add(r.value);
-                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)setValues).Count)}");
             }
             string? tmpOldName = null;
             var auditEnabled = auditable && actor != null && options.audit is not null;
@@ -3054,16 +3054,16 @@ public sealed class Repository
                     var m = batch[bi];
                     var rec = (global::PrimeBrick.Core.ExtJsonObject)m!;
                     values.Add(i + bi);
-                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.List<object?>)values).Count)}"];
+                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}"];
                     foreach (var c in matchCols)
                     {
                         values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[c.propertyKey], c.hints));
-                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        ph.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     if (versionGuard.guard)
                     {
                         values.Add(versionGuard.versions[i + bi]);
-                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        ph.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     tuples.Add($"({(global::System.String.Join(", ", ph))})");
                 }
@@ -3164,16 +3164,16 @@ public sealed class Repository
                     var m = batch[bi];
                     var rec = (global::PrimeBrick.Core.ExtJsonObject)m!;
                     values.Add(i + bi);
-                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.List<object?>)values).Count)}"];
+                    global::System.Collections.Generic.List<string> ph = [$"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}"];
                     foreach (var c in matchCols)
                     {
                         values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[c.propertyKey], c.hints));
-                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        ph.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     if (versionGuard.guard)
                     {
                         values.Add(versionGuard.versions[i + bi]);
-                        ph.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        ph.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     tuples.Add($"({(global::System.String.Join(", ", ph))})");
                 }
@@ -3197,7 +3197,7 @@ public sealed class Repository
             if (updatedByCol is not null && auditable && actor != null)
             {
                 setValues.Add(actor);
-                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(updatedByCol.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)setValues).Count)}");
             }
             if (versionCol is not null && auditable)
             {
@@ -3206,7 +3206,7 @@ public sealed class Repository
             foreach (var r in RepositoryOps.ResolveReasonSets(meta, options.reasons))
             {
                 setValues.Add(r.value);
-                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.List<object?>)setValues).Count)}");
+                setClauses.Add($"{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(r.sqlName))} = ${(((global::System.Collections.Generic.IReadOnlyList<object>)setValues).Count)}");
             }
             string? tmpOldName = null;
             var auditEnabled = auditable && actor != null && options.audit is not null;
@@ -3396,7 +3396,7 @@ public sealed class Repository
                     var rec = (global::PrimeBrick.Core.ExtJsonObject)row!;
                     global::System.Collections.Generic.List<string> @params = [];
                     values.Add(i + bi);
-                    @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                    @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     foreach (var k in allTmpKeys)
                     {
                         var sqlName = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k);
@@ -3404,7 +3404,7 @@ public sealed class Repository
                         if (matchProps.Contains(k))
                         {
                             values.Add(global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rec[k], global::System.Linq.Enumerable.FirstOrDefault(matchCols, c => c.propertyKey == k)!.hints));
-                            @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                            @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                         }
                         else if (auditable && actor != null)
                         {
@@ -3416,7 +3416,7 @@ public sealed class Repository
                             else if (col?.auditableType == AuditableFieldType.UPDATED_BY)
                             {
                                 values.Add(actor);
-                                @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                                @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                             }
                             else
                             {
@@ -3433,7 +3433,7 @@ public sealed class Repository
                                 {
                                     var pgVal = col is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rawVal, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(col)) : rawVal;
                                     values.Add(pgVal);
-                                    @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                                    @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                                 }
                             }
                         }
@@ -3452,14 +3452,14 @@ public sealed class Repository
                             {
                                 var pgVal = colMeta is not null ? global::PrimeBrick.Dal.Pg.ColumnPgIo.JsValueToPgParam(rawVal, global::PrimeBrick.Dal.Pg.ColumnPgIo.ColumnHintsFromMetaColumn(colMeta)) : rawVal;
                                 values.Add(pgVal);
-                                @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                                @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                             }
                         }
                     }
                     if (versionGuard.guard)
                     {
                         values.Add(versionGuard.versions[i + bi]);
-                        @params.Add($"${(((global::System.Collections.Generic.List<object?>)values).Count)}");
+                        @params.Add($"${(((global::System.Collections.Generic.IReadOnlyList<object>)values).Count)}");
                     }
                     tuples.Add($"({(global::System.String.Join(", ", @params))})");
                 }

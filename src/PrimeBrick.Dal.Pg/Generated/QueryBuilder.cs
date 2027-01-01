@@ -151,7 +151,7 @@ public sealed class ParamWriter
     public string Add(object? v)
     {
         this.values.Add(v);
-        return $"${(((global::System.Collections.Generic.List<object?>)this.values).Count)}";
+        return $"${(((global::System.Collections.Generic.IReadOnlyList<object>)this.values).Count)}";
     }
 
 }
@@ -456,9 +456,9 @@ public static partial class QueryBuilder
 
     internal static string ToVectorLiteral(object? v)
     {
-        if (v is global::System.Collections.Generic.List<object?>)
+        if (v is global::System.Collections.Generic.List<object>)
         {
-            return $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<object?>)v!))}]";
+            return $"[{(global::System.String.Join(",", (global::System.Collections.Generic.List<object>)v!))}]";
         }
         return global::System.Convert.ToString(v, global::System.Globalization.CultureInfo.InvariantCulture)!;
     }
@@ -499,7 +499,7 @@ public static partial class QueryBuilder
                 {
                     throw new global::System.Exception($"expr operand has more '?' markers than params: {(o.sql)}");
                 }
-                @out += w.Add(((global::System.Collections.Generic.List<object?>)o.@params!)[i++]);
+                @out += w.Add(((global::System.Collections.Generic.IReadOnlyList<object>)o.@params!)[i++]);
                 continue;
             }
             @out += ch;
@@ -639,18 +639,18 @@ public static partial class QueryBuilder
                     var left = (f.op! == "ILIKE" || f.op! == "LIKE") && QueryBuilder.LikeNeedsTextCast((FieldRef<object?, string>)f.left!) ? $"CAST({(baseLeft)} AS text)" : baseLeft;
                     if (f.op! == "IN" || f.op! == "NOT IN")
                     {
-                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? (global::System.Collections.Generic.List<object?>)f.right! : [f.right!];
+                        var arr = f.right! is global::System.Collections.Generic.List<object> ? (global::System.Collections.Generic.IReadOnlyList<object>)f.right! : [f.right!];
                         var @params = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(arr, v => w.Add(v))));
                         return $"{(left)} {(f.op!)} ({(@params)})";
                     }
                     if (f.op! == "BETWEEN")
                     {
-                        var arr = f.right! is global::System.Collections.Generic.List<object?> ? (global::System.Collections.Generic.List<object?>)f.right! : [f.right!];
-                        if (((global::System.Collections.Generic.List<object?>)arr).Count == 2)
+                        var arr = f.right! is global::System.Collections.Generic.List<object> ? (global::System.Collections.Generic.IReadOnlyList<object>)f.right! : [f.right!];
+                        if (((global::System.Collections.Generic.IReadOnlyList<object>)arr).Count == 2)
                         {
-                            return $"{(left)} BETWEEN {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[0]))} AND {(w.Add(((global::System.Collections.Generic.List<object?>)arr)[1]))}";
+                            return $"{(left)} BETWEEN {(w.Add(((global::System.Collections.Generic.IReadOnlyList<object>)arr)[0]))} AND {(w.Add(((global::System.Collections.Generic.IReadOnlyList<object>)arr)[1]))}";
                         }
-                        throw new global::System.Exception($"BETWEEN operator requires exactly 2 values, got {(((global::System.Collections.Generic.List<object?>)arr).Count)}");
+                        throw new global::System.Exception($"BETWEEN operator requires exactly 2 values, got {(((global::System.Collections.Generic.IReadOnlyList<object>)arr).Count)}");
                     }
                     if (f.op! == "IS" || f.op! == "IS NOT")
                     {
