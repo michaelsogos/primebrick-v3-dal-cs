@@ -113,7 +113,7 @@ public static partial class SecuredUniqueness
             {
                 var aliveFilter = input.deletable ? $" AND {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("deleted_at"))} IS NULL" : "";
                 var aliveRes = await input.execute($"SELECT {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("uuid"))} AS uuid FROM {(baseTable)} WHERE {(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("uuid"))} = ANY($1::uuid[]){(aliveFilter)}", [[.. candidates]]);
-                foreach (var row in (global::System.Collections.Generic.List<UuidFrame>)aliveRes.rows)
+                foreach (var row in global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<UuidFrame>(aliveRes.rows)))
                 {
                     conflicts.Add(row.uuid);
                 }
@@ -122,11 +122,11 @@ public static partial class SecuredUniqueness
             var deltaAliveFilter = input.deletable ? $" AND b.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("deleted_at"))} IS NULL" : "";
             var deltaSql = $"SELECT e.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("entity_uuid"))} AS entity_uuid, e.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(check.sqlName))} AS value " + $"FROM {(extTable)} e JOIN {(baseTable)} b ON b.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("uuid"))} = e.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("entity_uuid"))} " + $"WHERE e.{(global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent("entity_uuid"))} <> ALL($1::uuid[]){(deltaAliveFilter)}";
             var deltaRes = await input.execute(deltaSql, [known.Count > 0 ? known : ["00000000-0000-0000-0000-000000000000"]]);
-            var deltaRows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select((global::System.Collections.Generic.List<ExtScanRowFrame>)deltaRes.rows, r => new global::PrimeBrick.Core.ExtJsonObject { ["uuid"] = r.entity_uuid, [check.propertyKey] = r.value }));
+            var deltaRows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<ExtScanRowFrame>(deltaRes.rows)), r => new global::PrimeBrick.Core.ExtJsonObject { ["uuid"] = r.entity_uuid, [check.propertyKey] = r.value }));
             if (deltaRows.Count > 0)
             {
-                await global::PrimeBrick.Dal.Pg.FieldReadPath.OpenRowsSecuredInPlace(new OpenRowsInput { schema = input.schema, rows = (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)deltaRows, securedPropKeys = [check.propertyKey], custody = input.custody, execute = input.execute });
-                global::PrimeBrick.Dal.Pg.FieldReadPath.DeserializeSecuredScalarsInPlace((global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)deltaRows, [check.propertyKey], new global::PrimeBrick.Core.ExtJsonObject { [check.propertyKey] = check.pgType });
+                await global::PrimeBrick.Dal.Pg.FieldReadPath.OpenRowsSecuredInPlace(new OpenRowsInput { schema = input.schema, rows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(deltaRows)), securedPropKeys = [check.propertyKey], custody = input.custody, execute = input.execute });
+                global::PrimeBrick.Dal.Pg.FieldReadPath.DeserializeSecuredScalarsInPlace(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(deltaRows)), [check.propertyKey], new global::PrimeBrick.Core.ExtJsonObject { [check.propertyKey] = check.pgType });
                 foreach (var row in deltaRows)
                 {
                     index.UpdateRow((string)row.GetOrNull("uuid")!, new global::PrimeBrick.Core.ExtJsonObject { [check.propertyKey] = ((global::PrimeBrick.Core.ExtJsonObject)row!)[check.propertyKey] });

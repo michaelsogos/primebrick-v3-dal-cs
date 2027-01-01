@@ -469,7 +469,7 @@ public sealed class Repository
         }
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, filters = [Filter.fieldValue(global::PrimeBrick.Dal.Pg.Dsl.Field(entity, pk.propertyKey), "=", id)], deletedRecords = options?.deletedRecords });
         var r = await this.db.query(q.text, q.values);
-        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        var rows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<TResult>(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(r.rows ?? [])))));
         if (!throwIfNotFound)
         {
             return rows[0] ?? null;
@@ -509,7 +509,7 @@ public sealed class Repository
         }
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, filters = [Filter.fieldValue(global::PrimeBrick.Dal.Pg.Dsl.Field(entity, uuidCol.propertyKey), "=", uuid)], deletedRecords = options?.deletedRecords });
         var r = await this.db.query(q.text, q.values);
-        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        var rows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<TResult>(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(r.rows ?? [])))));
         if (!throwIfNotFound)
         {
             return rows[0] ?? null;
@@ -540,7 +540,7 @@ public sealed class Repository
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = 1 });
         var r = await this.db.query(q.text, q.values);
-        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        var rows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<TResult>(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(r.rows ?? [])))));
         if (rows.Count == 0)
         {
             if (throwIfNotFound)
@@ -588,7 +588,7 @@ public sealed class Repository
         }
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having });
         var r = await this.db.query(q.text, q.values);
-        return global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<TResult>(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(r.rows ?? [])))));
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
@@ -620,11 +620,11 @@ public sealed class Repository
             }
             var q__2 = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildVectorSearchQuery(new VectorHybridInput { entity = entity, field = vectorField, op = op, vectorLiteral = vectorLiteral, topK = topK, oversample = options?.oversample, filters = options?.filters, fields = options?.fields ?? null, deletedRecords = options?.deletedRecords, tableName = options?.tableName, lexical = options?.lexical, keywordBoost = options?.keywordBoost, scoreAdjust = options?.scoreAdjust });
             var r__2 = await this.db.query(q__2.text, q__2.values);
-            return global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r__2.rows ?? []));
+            return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<TResult>(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(r__2.rows ?? [])))));
         }
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = options?.fields ?? null, joins = options?.joins, filters = options?.filters, deletedRecords = options?.deletedRecords, tableName = options?.tableName, vectorOrder = new SelectQueryInputVectorOrderFrame { field = vectorField, op = op, vectorLiteral = vectorLiteral, scoreAlias = scoreAlias }, limit = topK });
         var r = await this.db.query(q.text, q.values);
-        return global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        return global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<TResult>(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(r.rows ?? [])))));
     }
 
     /// <summary>Forwarding overload — the exact mirror of the reference default type arguments (TResult = TEntity).</summary>
@@ -651,7 +651,7 @@ public sealed class Repository
         var offset = recordsPerPage * (page - 1);
         var q = global::PrimeBrick.Dal.Pg.QueryBuilder.BuildSelectQuery(new SelectQueryInput { entity = entity, fields = fields ?? null, joins = options?.joins, filters = options?.filters, sorting = options?.sorting, deletedRecords = options?.deletedRecords, tableName = options?.tableName, groupBy = options?.groupBy, having = options?.having, limit = limit, offset = offset, includeTotalRecordsWindow = true });
         var r = await this.db.query(q.text, q.values);
-        var rows = global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, (global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject>)(r.rows ?? []));
+        var rows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<TResult>(global::PrimeBrick.Dal.Pg.ColumnPgIo.HydrateEntityRows(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(r.rows ?? [])))));
         var total_records = (global::System.Numerics.BigInteger?)((global::PrimeBrick.Core.ExtJsonObject)rows[0])?.GetOrNull("_total_records") ?? global::System.Numerics.BigInteger.Zero;
         var entities = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rows, x => { var _total_records = x.GetOrNull("_total_records"); var rest = new global::PrimeBrick.Core.ExtJsonObject(); foreach (var restStripKv1 in x) { if (restStripKv1.Key != "_total_records") { rest[restStripKv1.Key] = restStripKv1.Value; } } return rest;}));
         return new global::PrimeBrick.Core.ExtJsonObject { ["entities"] = entities, ["total_records"] = total_records };
@@ -855,7 +855,7 @@ public sealed class Repository
         global::System.Numerics.BigInteger? max_value = null;
         foreach (var r in scan.rows)
         {
-            var m = (global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("m");
+            var m = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<string>((global::System.Collections.Generic.List<string>?)((global::PrimeBrick.Core.ExtJsonObject)r).GetOrNull("m")));
             var n = global::System.Numerics.BigInteger.Parse(m[seqIdx - 1], global::System.Globalization.CultureInfo.InvariantCulture);
             in_use += global::System.Numerics.BigInteger.One;
             if (max_value == null || n > max_value)
@@ -2773,7 +2773,7 @@ public sealed class Repository
         {
             if (seqCols.Count > 0)
             {
-                await this.ResolveSeqRows(client, meta, rows, actor!, "create");
+                await this.ResolveSeqRows(client, meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(rows)), actor!, "create");
             }
             var tmpName = $"tmp_add_{(meta.tableName)}_{(JsStr.Slice(global::System.Guid.NewGuid().ToString().Replace("-", ""), 0, 16))}";
             var tmpColsSql = global::System.String.Join(", ", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(allKeys, k => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k)))));
@@ -2856,7 +2856,7 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_create", rows, (int)affected);
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_create", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(rows)), (int)affected);
             return new BulkResult { received = rows.Count, affected = (int)affected };
         }
         catch (global::System.Exception err)
@@ -2886,7 +2886,7 @@ public sealed class Repository
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
-        var matchCols = this.ResolveBulkMatchColumns(meta, matches, options.matchBy, "deleteMany");
+        var matchCols = this.ResolveBulkMatchColumns(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), options.matchBy, "deleteMany");
         var auditable = RepositoryOps.IsAuditableEntity(meta);
         var actor = options.actor!;
         RepositoryOps.AssertWriteActor(meta, actor);
@@ -2900,7 +2900,7 @@ public sealed class Repository
         var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
         var updatedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_BY);
         var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
-        var versionGuard = this.ExtractExpectedVersions(meta, matches, matchCols[0].propertyKey, "deleteMany");
+        var versionGuard = this.ExtractExpectedVersions(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), matchCols[0].propertyKey, "deleteMany");
         var client = (await this.BulkBegin(options)).client;
         var deadline = (await this.BulkBegin(options)).deadline;
         var owned = (await this.BulkBegin(options)).owned;
@@ -2998,7 +2998,7 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_delete", matches, (int)(result.rowCount ?? 0));
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_delete", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), (int)(result.rowCount ?? 0));
             return new BulkResult { received = matches.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
@@ -3028,12 +3028,12 @@ public sealed class Repository
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
-        var matchCols = this.ResolveBulkMatchColumns(meta, matches, options.matchBy, "hardDeleteMany");
+        var matchCols = this.ResolveBulkMatchColumns(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), options.matchBy, "hardDeleteMany");
         var auditable = RepositoryOps.IsAuditableEntity(meta);
         var actor = options.actor!;
         RepositoryOps.AssertWriteActor(meta, actor);
         var versionCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.VERSION);
-        var versionGuard = auditable ? this.ExtractExpectedVersions(meta, matches, matchCols[0].propertyKey, "hardDeleteMany") : new ExtractExpectedVersionsFrame { guard = false, versions = [], versionColSqlName = "" };
+        var versionGuard = auditable ? this.ExtractExpectedVersions(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), matchCols[0].propertyKey, "hardDeleteMany") : new ExtractExpectedVersionsFrame { guard = false, versions = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<double>([])), versionColSqlName = "" };
         var client = (await this.BulkBegin(options)).client;
         var deadline = (await this.BulkBegin(options)).deadline;
         var owned = (await this.BulkBegin(options)).owned;
@@ -3099,7 +3099,7 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_purge", matches, (int)(result.rowCount ?? 0));
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_purge", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), (int)(result.rowCount ?? 0));
             return new BulkResult { received = matches.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
@@ -3129,7 +3129,7 @@ public sealed class Repository
         }
         var meta = global::PrimeBrick.Dal.Pg.EntityDecorators.GetEntityPersistenceMeta(entity);
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
-        var matchCols = this.ResolveBulkMatchColumns(meta, matches, options.matchBy, "restoreMany");
+        var matchCols = this.ResolveBulkMatchColumns(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), options.matchBy, "restoreMany");
         var auditable = RepositoryOps.IsAuditableEntity(meta);
         var actor = options.actor!;
         RepositoryOps.AssertWriteActor(meta, actor);
@@ -3138,7 +3138,7 @@ public sealed class Repository
         {
             throw new global::System.Exception($"Entity {(meta.entityClassName)} has no @DeletableField — cannot restore");
         }
-        var versionGuard = this.ExtractExpectedVersions(meta, matches, matchCols[0].propertyKey, "restoreMany");
+        var versionGuard = this.ExtractExpectedVersions(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), matchCols[0].propertyKey, "restoreMany");
         var deletedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_AT);
         var deletedByCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.deletableType == DeletableFieldType.DELETED_BY);
         var updatedAtCol = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.auditableType == AuditableFieldType.UPDATED_AT);
@@ -3240,7 +3240,7 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_restore", matches, (int)(result.rowCount ?? 0));
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_restore", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(matches)), (int)(result.rowCount ?? 0));
             return new BulkResult { received = matches.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
@@ -3280,7 +3280,7 @@ public sealed class Repository
             var uidPropU = global::System.Linq.Enumerable.FirstOrDefault(meta.columns.Values, c => c.sqlName == "uuid")?.propertyKey ?? "uuid";
             var schemaU = meta.tableSchema;
             global::System.Func<string, global::System.Collections.Generic.List<object?>, global::System.Threading.Tasks.Task<global::PrimeBrick.Dal.Pg.QueryResult>> executeU = (sql, @params) => this.db.query(sql, @params);
-            var splitsU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(updates, row => { var rec = Spread.TreeCopy((global::PrimeBrick.Core.ExtJsonObject)row!); if (!rowSecuredU(rec)) { return new global::PrimeBrick.Core.ExtJsonObject { ["base"] = rec, ["secured"] = [], ["subject"] = "" }; } if (rec[uidPropU] == null) { throw new FleSubjectRequiredError($"updateMany: secured write on {(meta.entityClassName)} requires uuid identity in every row — the key subject cannot be derived"); } var keysU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys), k => rec[k] != null)); var partition = global::PrimeBrick.Dal.Pg.FieldWritePath.PartitionSecuredKeys(meta.columns, k => global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k), keysU, rec); global::PrimeBrick.Core.ExtJsonObject @base = new global::PrimeBrick.Core.ExtJsonObject(); foreach (var k in new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys)) { var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k); if (meta.columns.MapGetOrNull(sqlN)!?.fieldSecured is null) { @base[k] = rec[k]; } } return new global::PrimeBrick.Core.ExtJsonObject { ["base"] = @base, ["secured"] = partition.secured, ["subject"] = global::System.Convert.ToString(rec[uidPropU], global::System.Globalization.CultureInfo.InvariantCulture)! };}));
+            var splitsU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(updates, row => { var rec = Spread.TreeCopy((global::PrimeBrick.Core.ExtJsonObject)row!); if (!rowSecuredU(rec)) { return new global::PrimeBrick.Core.ExtJsonObject { ["base"] = rec, ["secured"] = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<SecuredWriteValue>([])), ["subject"] = "" }; } if (rec[uidPropU] == null) { throw new FleSubjectRequiredError($"updateMany: secured write on {(meta.entityClassName)} requires uuid identity in every row — the key subject cannot be derived"); } var keysU = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys), k => rec[k] != null)); var partition = global::PrimeBrick.Dal.Pg.FieldWritePath.PartitionSecuredKeys(meta.columns, k => global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k), keysU, rec); global::PrimeBrick.Core.ExtJsonObject @base = new global::PrimeBrick.Core.ExtJsonObject(); foreach (var k in new global::System.Collections.Generic.List<string>(Spread.Enumerate(rec).Keys)) { var sqlN = global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k); if (meta.columns.MapGetOrNull(sqlN)!?.fieldSecured is null) { @base[k] = rec[k]; } } return new global::PrimeBrick.Core.ExtJsonObject { ["base"] = @base, ["secured"] = partition.secured, ["subject"] = global::System.Convert.ToString(rec[uidPropU], global::System.Globalization.CultureInfo.InvariantCulture)! };}));
             var withBaseWork = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(splitsU, x => global::System.Linq.Enumerable.Any(new global::System.Collections.Generic.List<string>(Spread.Enumerate(((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("base")).Keys), k => k != "uuid" && k != "version" && k != "id")));
             var resultU = withBaseWork.Count > 0 ? await this.UpdateMany(entity, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(withBaseWork, x => ((global::PrimeBrick.Core.ExtJsonObject)x).GetOrNull("base"))), options) : new global::PrimeBrick.Core.ExtJsonObject { ["received"] = updates.Count, ["affected"] = 0 };
             foreach (var x in splitsU)
@@ -3295,7 +3295,7 @@ public sealed class Repository
             return resultU;
         }
         var table = global::PrimeBrick.Dal.Pg.EntityDecorators.GetQualifiedTableName(entity);
-        var matchCols = this.ResolveBulkMatchColumns(meta, updates, options.matchBy, "updateMany");
+        var matchCols = this.ResolveBulkMatchColumns(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(updates)), options.matchBy, "updateMany");
         var matchProps = new OrderedSet<string>(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => c.propertyKey)));
         var auditable = RepositoryOps.IsAuditableEntity(meta);
         var actor = options.actor!;
@@ -3306,7 +3306,7 @@ public sealed class Repository
         {
             throw new ValidationError($"updateMany: seq-bound write on {(meta.entityClassName)} requires options.actor — the counter claim is audited");
         }
-        var versionGuard = this.ExtractExpectedVersions(meta, updates, matchCols[0].propertyKey, "updateMany");
+        var versionGuard = this.ExtractExpectedVersions(meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(updates)), matchCols[0].propertyKey, "updateMany");
         var first = (global::PrimeBrick.Core.ExtJsonObject)updates[0]!;
         var versionProp = versionGuard.guard ? RepositoryOps.FindVersionColumn(meta)!.propertyKey : "\u0000";
         var updateKeys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(new global::System.Collections.Generic.List<string>(Spread.Enumerate(first).Keys), k => !matchProps.Contains(k) && k != versionProp && first[k] != null));
@@ -3348,7 +3348,7 @@ public sealed class Repository
         {
             if (seqWrite)
             {
-                await this.ResolveSeqRows(client, meta, updates, actor!, "update");
+                await this.ResolveSeqRows(client, meta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(updates)), actor!, "update");
             }
             global::System.Collections.Generic.List<string> tmpSelCols = ["NULL::bigint AS row_ix", .. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(matchCols, c => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(c.sqlName))), .. global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(updateKeys, k => global::PrimeBrick.Dal.Pg.QueryBuilder.QuoteIdent(global::PrimeBrick.Dal.Pg.EntityDecorators.GetColumnName(entity, k))))];
             if (auditable && actor != null)
@@ -3508,7 +3508,7 @@ public sealed class Repository
             {
                 await client.query("COMMIT");
             }
-            this.EmitBulkEntityEvents(entity, meta, options, "bulk_update", updates, (int)(result.rowCount ?? 0));
+            this.EmitBulkEntityEvents(entity, meta, options, "bulk_update", global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Cast<global::PrimeBrick.Core.ExtJsonObject>(updates)), (int)(result.rowCount ?? 0));
             return new BulkResult { received = updates.Count, affected = (int)(result.rowCount ?? 0) };
         }
         catch (global::System.Exception err)
