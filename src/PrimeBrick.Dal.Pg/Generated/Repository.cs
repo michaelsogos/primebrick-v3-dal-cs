@@ -362,7 +362,7 @@ public sealed class Repository
             this.eventBuffer.Add(draft);
             return;
         }
-        options.events!.emit(draft).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Entity Event Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+        _ = options.events!.emit(draft).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Entity Event Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
     }
 
     /// <summary>Converted from the reference method emitBulkEntityEvents — see the reference documentation in the source module.</summary>
@@ -954,7 +954,7 @@ public sealed class Repository
             txRepo.eventBuffer = null;
             foreach (var d in drafts)
             {
-                options.events?.emit(d)?.ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Entity Event Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+                _ = options.events?.emit(d)?.ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Entity Event Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
             }
             return @out;
         }
@@ -1449,7 +1449,7 @@ public sealed class Repository
                 }
             }
             RepositoryOps.ApplyWriteOnlyAuditDelta(meta, delta, new global::System.Collections.Generic.List<string>(Spread.Enumerate((global::PrimeBrick.Core.ExtJsonObject)row!).Keys));
-            options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.INSERT, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, insertedRecord), version = global::System.Numerics.BigInteger.One, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            _ = options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.INSERT, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, insertedRecord), version = global::System.Numerics.BigInteger.One, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
         if (insertedRecord is not null && pk is not null)
         {
@@ -2188,7 +2188,7 @@ public sealed class Repository
                 }
             }
             RepositoryOps.ApplyWriteOnlyAuditDelta(meta, delta, new global::System.Collections.Generic.List<string>(Spread.Enumerate((global::PrimeBrick.Core.ExtJsonObject)finalUpdates!).Keys));
-            options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.UPDATE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, updated), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            _ = options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.UPDATE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, updated), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
         {
             var before = oldRecord is not null ? RepositoryOps.EventSafeRecord(oldRecord) : null;
@@ -2314,7 +2314,7 @@ public sealed class Repository
                 forcedFields.Add(updatedByCol.sqlName);
             }
             var delta = global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDeltaWithForcedFields(oldRecord, Spread.Merge(oldRecord, deleted), forcedFields);
-            options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.SOFT_DELETE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, deleted), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            _ = options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.SOFT_DELETE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, deleted), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
         {
             var before = oldRecord is not null ? RepositoryOps.EventSafeRecord(oldRecord) : null;
@@ -2439,7 +2439,7 @@ public sealed class Repository
                 forcedFields.Add(updatedByCol.sqlName);
             }
             var delta = global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDeltaWithForcedFields(oldRecord, Spread.Merge(oldRecord, restored), forcedFields);
-            options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.RESTORE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, restored), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            _ = options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.RESTORE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, entity_updated_at = RepositoryOps.EntityUpdatedAt(new EntityUpdatedAtMetaFrame { columns = meta.columns }, restored), version = newVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
         {
             var before = oldRecord is not null ? RepositoryOps.EventSafeRecord(oldRecord) : null;
@@ -2513,7 +2513,7 @@ public sealed class Repository
                 delta[key] = new AuditParamsDeltaFrame { old = oldVal, @new = null };
             }
             RepositoryOps.ApplyWriteOnlyAuditDelta(meta, delta, []);
-            options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.HARD_DELETE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, version = oldVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            _ = options.audit.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = entityId, entityUuid = entityUuid, action = AuditAction.HARD_DELETE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, version = oldVersion, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
         {
             var purgedRow = RepositoryOps.RemapReturningRow((global::PrimeBrick.Core.ExtJsonObject)((global::PrimeBrick.Core.ExtJsonObject)((global::System.Collections.Generic.List<object?>)result.rows)[0]!)!, ret.rowKeyToSqlName);
@@ -2662,7 +2662,7 @@ public sealed class Repository
                 }
             }
             RepositoryOps.ApplyWriteOnlyAuditDelta(meta, delta, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Where(meta.columns.Values, c => c.writeMode == "only" && clonedRecord.ContainsKey(c.sqlName))), c => c.propertyKey)));
-            options.audit!.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = RepositoryOps.AuditEntityId(insertedRow), entityUuid = newUuid, action = AuditAction.CLONE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, version = global::System.Numerics.BigInteger.One, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
+            _ = options.audit!.writeAudit(new AuditParams { entityClassName = meta.entityClassName, tableName = meta.tableName, entityId = RepositoryOps.AuditEntityId(insertedRow), entityUuid = newUuid, action = AuditAction.CLONE, changedAt = global::PrimeBrick.Dal.Pg.ColumnPgIo.DalNow, version = global::System.Numerics.BigInteger.One, changedBy = actor, delta = delta }).ContinueWith(t => { var err = t.Exception!; (options.logger ?? RepositoryOps.NoopLogger).error("[DAL Audit Error]", err);}, global::System.Threading.Tasks.TaskContinuationOptions.OnlyOnFaulted);
         }
         this.EmitEntityEvent(entity, meta, options, new EmitEntityEventEvtFrame { action = "duplicate", uuid = newUuid, version = global::System.Numerics.BigInteger.One, before = null, after = RepositoryOps.RemapReturningRow(insertedRow, ret.rowKeyToSqlName), delta = global::PrimeBrick.Dal.Pg.DeltaCalculator.CalculateDelta(new global::PrimeBrick.Core.ExtJsonObject(), RepositoryOps.RemapReturningRow(insertedRow, ret.rowKeyToSqlName)) });
         return RepositoryOps.FinalizeReturningRow(meta, ret, insertedRow);
@@ -3689,21 +3689,7 @@ public sealed class EntityUpdatedAtMetaFrame
 
     /// <summary>Wire field columns.</summary>
 
-    public global::System.Collections.Generic.Dictionary<string, EntityUpdatedAtMetaColumnsFrame> columns = null!;
-
-}
-
-/// <summary>Carrier materialized from the reference anonymous object shape — the frame-carrier idiom (round-4): type literals in signature positions mirror as flat field carriers, verbatim member names (D-CS5).</summary>
-public sealed class EntityUpdatedAtMetaColumnsFrame
-{
-
-    /// <summary>Wire field auditableType.</summary>
-
-    public object? auditableType;
-
-    /// <summary>Wire field sqlName.</summary>
-
-    public string sqlName = null!;
+    public global::System.Collections.Generic.Dictionary<string, EntityPersistenceColumnMeta> columns = null!;
 
 }
 
