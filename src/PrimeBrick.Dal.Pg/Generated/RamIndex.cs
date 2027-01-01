@@ -233,7 +233,7 @@ public sealed class RamQueryIndex
             this.DropRow(uuid);
             return;
         }
-        global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rawRows, r => Spread.Merge(r, new global::System.Collections.Generic.Dictionary<string, object?> { ["uuid"] = (string)r["entity_uuid"] })));
+        global::System.Collections.Generic.List<global::PrimeBrick.Core.ExtJsonObject> rows = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(rawRows, r => Spread.Merge(r, new global::System.Collections.Generic.Dictionary<string, object?> { ["uuid"] = (string)r["entity_uuid"]! })));
         await global::PrimeBrick.Dal.Pg.FieldReadPath.OpenRowsSecuredInPlace(new OpenRowsInput { schema = this.schema, rows = rows, securedPropKeys = global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(activeCols, c => c.propertyKey)), custody = this.ports.custody, execute = this.ports.execute });
         global::PrimeBrick.Dal.Pg.FieldReadPath.DeserializeSecuredScalarsInPlace(rows, global::System.Linq.Enumerable.ToList(global::System.Linq.Enumerable.Select(activeCols, c => c.propertyKey)), global::System.Linq.Enumerable.ToDictionary(activeCols, c => c.propertyKey, c => c.pgType));
         var row = rows[0]!;

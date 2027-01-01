@@ -1146,7 +1146,7 @@ public static partial class EntityDecorators
     /// </summary>
     public static bool IsEntityClass(object? value)
     {
-        return value is global::System.Type && EntityDecorators.Meta.MapGetOrNull((global::System.Type)value)?.tableName != null;
+        return value is global::System.Type && EntityDecorators.Meta.MapGetOrNull((global::System.Type)value!)?.tableName != null;
     }
 
     /// <summary>
